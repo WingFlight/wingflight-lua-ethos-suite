@@ -6531,6 +6531,12 @@
           "reverse_text": false,
           "max_length": 5
         },
+        "action_set_option": {
+          "english": "Set module option",
+          "translation": "Nastavit volbu modulu",
+          "needs_translation": false,
+          "max_length": 23
+        },
         "action_probe_only": {
           "english": "Probe only",
           "translation": "Jen sonda",
@@ -10685,6 +10691,138 @@
           "translation": "Sticks read %dus, outside %d-%dus.",
           "needs_translation": true,
           "reverse_text": false,
+          "max_length": 34
+        },
+        "rx_elrs_title": {
+          "english": "ELRS link",
+          "translation": "ELRS spojení",
+          "needs_translation": false,
+          "max_length": 17
+        },
+        "rx_elrs_text": {
+          "english": "The FC's link rate and telemetry ratio must match the ELRS module, or telemetry lags.",
+          "translation": "Rychlost spojení a poměr telemetrie FC musí odpovídat modulu ELRS, jinak telemetrie zaostává.",
+          "needs_translation": false,
+          "max_length": 112
+        },
+        "rx_elrs_fc": {
+          "english": "FC",
+          "translation": "FC",
+          "needs_translation": false,
+          "max_length": 2
+        },
+        "rx_elrs_module": {
+          "english": "Module",
+          "translation": "Modul",
+          "needs_translation": false,
+          "max_length": 6
+        },
+        "rx_elrs_rate": {
+          "english": "Rate",
+          "translation": "Rychlost",
+          "needs_translation": false,
+          "max_length": 9
+        },
+        "rx_elrs_ratio": {
+          "english": "Ratio",
+          "translation": "Poměr",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "rx_elrs_match": {
+          "english": "Match",
+          "translation": "Shoda",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "rx_elrs_differ": {
+          "english": "Differ",
+          "translation": "Liší se",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "rx_elrs_other": {
+          "english": "Other values",
+          "translation": "Jiné hodnoty",
+          "needs_translation": false,
+          "max_length": 14
+        },
+        "rx_elrs_set_both": {
+          "english": "Set on both",
+          "translation": "Nastavit oběma",
+          "needs_translation": false,
+          "max_length": 19
+        },
+        "rx_elrs_set_text": {
+          "english": "Choose a rate and a ratio. Set on both writes them to the module, reads each back, then the FC takes them.",
+          "translation": "Zvolte rychlost a poměr. Nastavit oběma je zapíše do modulu, každou přečte zpět, pak je převezme FC.",
+          "needs_translation": false,
+          "max_length": 111
+        },
+        "rx_elrs_confirm_fc": {
+          "english": "Set the module's packet rate and telemetry ratio to the FC's values?",
+          "translation": "Nastavit rychlost paketů a poměr telemetrie modulu na hodnoty FC?",
+          "needs_translation": false,
+          "max_length": 84
+        },
+        "rx_elrs_confirm_module": {
+          "english": "Set the FC's link rate and telemetry ratio to the module's values, and save them?",
+          "translation": "Nastavit rychlost spojení a poměr telemetrie FC na hodnoty modulu a uložit?",
+          "needs_translation": false,
+          "max_length": 93
+        },
+        "rx_elrs_confirm_both_fmt": {
+          "english": "Set the module to %s and %s, then let the FC take them and save them?",
+          "translation": "Nastavit modul na %s a %s, pak je nechat převzít FC a uložit?",
+          "needs_translation": false,
+          "max_length": 80
+        },
+        "rx_elrs_confirm_note": {
+          "english": "The link may drop for a moment. Unsaved wizard changes are saved before the FC is written.",
+          "translation": "Spojení může krátce vypadnout. Neuložené změny průvodce se uloží před zápisem do FC.",
+          "needs_translation": false,
+          "max_length": 112
+        },
+        "rx_elrs_both_done": {
+          "english": "Module and FC set.",
+          "translation": "Modul a FC nastaveny.",
+          "needs_translation": false,
+          "max_length": 23
+        },
+        "rx_elrs_both_failed": {
+          "english": "Module refused a value. FC not changed.",
+          "translation": "Modul odmítl hodnotu. FC nezměněn.",
+          "needs_translation": false,
+          "max_length": 47
+        },
+        "rx_elrs_both_fc_failed": {
+          "english": "Module set. The FC did not take it.",
+          "translation": "Modul nastaven. FC to nepřevzal.",
+          "needs_translation": false,
+          "max_length": 46
+        },
+        "rx_elrs_use_fc": {
+          "english": "Copy to module",
+          "translation": "Do modulu",
+          "needs_translation": false,
+          "max_length": 16
+        },
+        "rx_elrs_use_module": {
+          "english": "Copy to FC",
+          "translation": "Do FC",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "rx_elrs_rate_help": {
+          "english": "Packet rate of the module",
+          "translation": "Rychlost paketů modulu",
+          "needs_translation": false,
+          "max_length": 30
+        },
+        "rx_elrs_ratio_help": {
+          "english": "Telemetry ratio of the module",
+          "translation": "Poměr telemetrie modulu",
+          "needs_translation": false,
           "max_length": 34
         },
         "air_title": {
