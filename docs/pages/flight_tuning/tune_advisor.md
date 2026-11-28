@@ -98,8 +98,11 @@ restart the flight controller to undo the part already sent, then press *Save* a
 switch profile while it reads back, the changes are already saved and a restart does not undo them: it reports that
 the read-back did not confirm the change, so check the values on *PIDs*, *Rates* and *Flight Feel*.
 
-If writing fails, nothing is saved and restarting the flight controller undoes any part already sent. If the
-read-back does not confirm the change, check the values on *PIDs*, *Rates* and *Flight Feel*.
+If writing fails, nothing is saved and restarting the flight controller undoes any part already sent. If every
+change was written but saving is not confirmed, the changes are active and may already be stored: the answer to the
+save can be lost after the flight controller stored them, and a flight controller armed at that moment refuses the
+save but stores the changes when it disarms. Restart it, then check the values on *PIDs*, *Rates* and *Flight Feel*.
+If the read-back does not confirm the change, check the same values.
 
 The saved flights are kept. The next flight is on the new tune, so the page starts again from it and leaves the
 older flights out. Each change written is added to `changes.csv` beside the flight history (date, axis, setting,
@@ -110,13 +113,14 @@ Once an Apply leaves `changes.csv` above 16 KiB, it is started afresh: it keeps 
 
 ## Adjustment functions
 
-In-flight adjustments (*Setup* → *Controls* → *Adjustments*) can change the same settings the advisor measures and writes:
-P, F, RC Rate and Relax per axis, and the PID and rate profile. The firmware applies an adjustment straight
-away and saves it when you disarm.
+In-flight adjustments (*Setup* → *Controls* → *Adjustments*) can change settings the advisor compares (P, F, RC Rate
+and Relax per axis) and can switch the PID and rate profile. *Save* never switches a profile: it only checks that the
+active ones are those the flights were flown on. The firmware applies an adjustment straight away and saves it when
+you disarm.
 
 - **Adjusting during a flight starts the measurements again.** On firmware that has wingflight-firmware pull
   request #270, a PID or rate profile switch during a flight, or a change to a P, I, D, F, B or O gain, a master
-  gain, Relax, a rate or an expo, makes the flight controller drop what it has measured and start again on the new
+  gain, Relax, the PID mode, a rate or an expo, makes the flight controller drop what it has measured and start again on the new
   tune. That holds for an adjustment and for a write from the radio or the configurator alike. The flight is then
   saved with only the part flown after the last change: a change shortly before landing leaves too little, or
   nothing, to save. A flight the radio has not read yet is dropped with it. Leave these adjustments alone while
@@ -125,13 +129,19 @@ away and saves it when you disarm.
   request the flight controller checks the tune only when you arm, so a flight where you adjusted one of these
   settings (or switched profile) is measured partly on the old value and saved as if flown on the value you ended
   on. If you did use one, press *Clear* and fly again.
-- **Adjusting between flights is fine.** A switch (stepped) adjustment is saved at disarm, so the next flight is on
-  a new tune and the advisor starts again from it, as it does after *Save*.
+- **Adjusting between flights is fine for what the advisor compares.** A switch (stepped) adjustment is saved at
+  disarm, so the next flight is on a new tune. After a change to P, F, B, RC Rate or Relax the advisor starts again
+  from it on that axis, as it does after *Save*. An I or D gain, a master gain, Shape and RC Expo are not among
+  what it compares: after a change to one of them, the flights from before can stay combined with the next ones, and
+  one the flight controller still holds can instead be left out (see *Notes*). Press *Clear* after such a change if
+  the advice should rest on the new tune only.
 - **A knob or slider (continuous) adjustment overrides Apply.** It sets the value from the knob's position: once the
   knob moves, and at every power-up while its range is enabled, the value goes back to what the knob says. A value
   written by *Save* then lasts only until that happens. Before applying advice to a setting, remove its continuous
   adjustment or turn it off, or leave the knob where it gives the new value.
-- *Save* checks the values before it writes, so an adjustment made since the flights stops it with nothing changed.
+- Before its first write, *Save* checks the profiles, the compared settings of the shown axis and each change's
+  starting value, so an adjustment to one of those made since the flights stops it with nothing changed. An
+  adjustment to an I or D gain, a master gain, Shape or RC Expo does not stop it.
   It checks the profiles before each write: a switch before the first write stops it with nothing changed, and a
   switch between two writes stops it with nothing saved (see *Applying the changes*).
 
@@ -163,7 +173,15 @@ away and saves it when you disarm.
   - After a link loss or a radio restart. A fresh pack restarts the flight controller, and the radio cannot
     tell that apart from the same flight continuing. The reading is then saved beside the earlier flight
     unmarked, and both count.
-  - A tune changed in flight and changed back.
+  - A change the reading does not carry. The tune the radio compares is what the flight controller reports: P, F,
+    B, Relax and RC Rate. A change that makes the flight controller start its measurements again but is not among
+    these (an I, D or O gain, a master gain, the PID mode, Shape or RC Expo) erases the earlier flight from
+    it too. It needs no change back: made between flights it restarts the measurements when you arm, and made
+    during a flight it does so on firmware with #270. On that firmware a value the reading does carry, or the
+    profile, changed during the flight and set back does the same. A longer next reading on the same profiles and
+    tune is then taken as holding the earlier flight, and the page leaves the earlier flight out of the advice; it
+    stays saved. If the reading has exactly the earlier flight's seconds, it is taken as nothing new flown and is
+    not saved.
   - A clear the flight controller did but whose answer was lost.
 
   In the last two cases one real flight can be left out of the advice.
