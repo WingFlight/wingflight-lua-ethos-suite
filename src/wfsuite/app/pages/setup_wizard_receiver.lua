@@ -20,15 +20,36 @@
 --           centre, a hint shows when they don't match rc_center.
 --
 -- A reversed bar is fixed on the radio, not here, as the configurator says.
+--
+--   elrs    only with a CRSF / ELRS receiver: after the check, the FC's link
+--           rate and telemetry ratio beside the transmitter module's, in a
+--           table with one result. "Copy to module" and "Copy to FC" make one
+--           side take the other's values; Other values (elrs_set) chooses a
+--           rate and a ratio, and Set on both writes them to the module one at
+--           a time, reads each back, and only then lets the FC take the
+--           module's values. A value the module does not take stops there and
+--           leaves the FC alone. Every change asks first (elrs_confirm). The
+--           protocol work is lib/elrslink_task.lua's, the same as Diagnostics >
+--           ELRS Telemetry: it writes and saves the FC's side itself, so unsaved
+--           wizard changes are saved first.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local bus = requireModule("lib/bus.lua")
 local ui = requireModule("app/setup_wizard_ui.lua")
 -- Freed when the step closes (app/setup_wizard_ui.lua's notLoaded()).
-local OWNED = ui.notLoaded({"wfsuite.lib.setup_wizard_controls", "wfsuite.lib.msp_rx_map", "wfsuite.lib.msp_rc_config"})
+local OWNED = ui.notLoaded({"wfsuite.lib.setup_wizard_controls", "wfsuite.lib.msp_rx_map", "wfsuite.lib.msp_rc_config",
+  "wfsuite.lib.msp_rx_config", "wfsuite.lib.msp_feature_config"})
 local controls = requireModule("lib/setup_wizard_controls.lua")
 local rxMap = requireModule("lib/msp_rx_map.lua")
 local rcConfig = requireModule("lib/msp_rc_config.lua")
+local rxConfigCodec = requireModule("lib/msp_rx_config.lua")
+local featureCodec = requireModule("lib/msp_feature_config.lua")
+
+-- The firmware's SERIALRX_CRSF provider (rx/rx.h, CRSF and ExpressLRS), and the
+-- serial receiver feature bit that makes it the receiver in use.
+local SERIALRX_CRSF = 9
+local FEATURE_SERIAL_RX = 3
+local NEXT = "@i18n(app.modules.setup_wizard.btn_next)@"
 
 local T = {
   title = "@i18n(app.modules.setup_wizard.rx_title)@",
@@ -52,6 +73,28 @@ local T = {
   centreTrimFmt = "@i18n(app.modules.setup_wizard.rx_centre_trim_fmt)@",
   centreRangeFmt = "@i18n(app.modules.setup_wizard.rx_centre_range_fmt)@",
   centreWriteFailed = "@i18n(app.msg_save_failed_title)@",
+  elrsTitle = "@i18n(app.modules.setup_wizard.rx_elrs_title)@",
+  elrsText = "@i18n(app.modules.setup_wizard.rx_elrs_text)@",
+  elrsFc = "@i18n(app.modules.setup_wizard.rx_elrs_fc)@",
+  elrsModule = "@i18n(app.modules.setup_wizard.rx_elrs_module)@",
+  elrsRate = "@i18n(app.modules.setup_wizard.rx_elrs_rate)@",
+  elrsRatio = "@i18n(app.modules.setup_wizard.rx_elrs_ratio)@",
+  elrsMatch = "@i18n(app.modules.setup_wizard.rx_elrs_match)@",
+  elrsDiffer = "@i18n(app.modules.setup_wizard.rx_elrs_differ)@",
+  elrsUseFc = "@i18n(app.modules.setup_wizard.rx_elrs_use_fc)@",
+  elrsUseModule = "@i18n(app.modules.setup_wizard.rx_elrs_use_module)@",
+  elrsOther = "@i18n(app.modules.setup_wizard.rx_elrs_other)@",
+  elrsSetBoth = "@i18n(app.modules.setup_wizard.rx_elrs_set_both)@",
+  elrsSetText = "@i18n(app.modules.setup_wizard.rx_elrs_set_text)@",
+  elrsRateHelp = "@i18n(app.modules.setup_wizard.rx_elrs_rate_help)@",
+  elrsRatioHelp = "@i18n(app.modules.setup_wizard.rx_elrs_ratio_help)@",
+  elrsConfirmFc = "@i18n(app.modules.setup_wizard.rx_elrs_confirm_fc)@",
+  elrsConfirmModule = "@i18n(app.modules.setup_wizard.rx_elrs_confirm_module)@",
+  elrsConfirmBoth = "@i18n(app.modules.setup_wizard.rx_elrs_confirm_both_fmt)@",
+  elrsConfirmNote = "@i18n(app.modules.setup_wizard.rx_elrs_confirm_note)@",
+  elrsBothDone = "@i18n(app.modules.setup_wizard.rx_elrs_both_done)@",
+  elrsBothFailed = "@i18n(app.modules.setup_wizard.rx_elrs_both_failed)@",
+  elrsBothFcFailed = "@i18n(app.modules.setup_wizard.rx_elrs_both_fc_failed)@",
 }
 
 -- Stick centre sampling: one sample every SAMPLE_SECONDS; the live hint
@@ -113,12 +156,19 @@ local function new(wiz)
   local sampling, sampleCount, sampleReads = false, 0, 0
   local hint = nil
   local resultStatus, resultCentre, resultAxis, resultApplied = nil, nil, nil, false
+  -- The receiver protocol as the FC uses it: CRSF / ELRS gets the ELRS link card.
+  local crsfReceiver = false
 
   wiz.fetch({
     map = function(ok, err) return rxMap.buildReadMessage(ok, err) end,
     rc = function(ok, err) return rcConfig.buildReadMessage(ok, err) end,
+    rx = function(ok, err) return rxConfigCodec.buildReadMessage(ok, err) end,
+    feature = function(ok, err) return featureCodec.buildReadMessage(ok, err) end,
   }, function(results)
     map = results.map and rxMap.toList(results.map) or {0, 1, 2, 3, 4, 5, 6, 7}
+    crsfReceiver = results.rx ~= nil and results.feature ~= nil
+      and tonumber(results.rx.serialrx_provider) == SERIALRX_CRSF
+      and featureCodec.getBit(results.feature.enabledFeatures, FEATURE_SERIAL_RX)
     if results.rc then
       rc = results.rc
       centre = results.rc.rc_center or centre
@@ -302,6 +352,316 @@ local function new(wiz)
     end
   end
 
+  -- ELRS link (a CRSF receiver only) -----------------------------------------
+
+  -- lib/elrslink_task.lua, loaded when the card first opens: not freed with the
+  -- step, as it caches itself and holds a session subscription (as on
+  -- Diagnostics > ELRS Telemetry).
+  local elrsTask = nil
+  local function elrs()
+    if not elrsTask then elrsTask = requireModule("lib/elrslink_task.lua") end
+    return elrsTask
+  end
+  local function isElrsScreen(name) return name == "elrs" or name == "elrs_set" or name == "elrs_confirm" end
+
+  local elrsAction = nil       -- what elrs_confirm asks for: "useFc", "useModule" or "both"
+  local elrsNotice = nil       -- the card's own result line; nil shows the task's status
+  local elrsDraft = {}         -- "rate" / "ratio" -> the option index (0-based) chosen
+  local elrsPlan = nil         -- Set on both: {steps =, at =, started =, readBack =}
+  local elrsPlanSteps = {}     -- the plan's steps, reused
+  local elrsRewalk = false     -- read both sides again once the running task ends
+  -- The table, as drawn: strings made at build, paint only draws them.
+  local elrsCells = {"--", "--", "--", "--"}   -- FC rate, module rate, FC ratio, module ratio
+  local elrsResult, elrsResultGood = "--", nil
+  -- What the card last showed, for the change check in wakeup.
+  local seenStatus, seenRunning, seenFc, seenLink, seenRate, seenRatio = nil, nil, nil, nil, nil, nil
+
+  local function goScreen(name)
+    if isElrsScreen(screen) and not isElrsScreen(name) then
+      -- Leaving the card: nothing of it carries on (an unfinished Set on both ends here).
+      if elrsTask then elrsTask.reset() end
+      elrsPlan, elrsRewalk, elrsNotice = nil, false, nil
+      for k in pairs(elrsDraft) do elrsDraft[k] = nil end
+    elseif name == "elrs" and not isElrsScreen(screen) then
+      -- Entering it: both sides are read.
+      elrsNotice, elrsRewalk = nil, true
+    end
+    screen = name
+    wiz.rebuild()
+  end
+
+  local function elrsFcValues()
+    local fc = elrs().getFcSummary()
+    if not fc or not fc.linkRate or not fc.linkRatio then return nil end
+    return fc.linkRate, fc.linkRatio
+  end
+  local function elrsModuleValues()
+    local link = elrs().getLinkSummary()
+    if not link or not link.packetRate then return nil end
+    return link.packetRate, link.telemetryRatio, link.telemetryRatioLabel
+  end
+
+  -- The table's strings and the one result: unknown ("--") while a side is missing, never a match.
+  local function elrsTable()
+    local fcRate, fcRatio = elrsFcValues()
+    local mRate, mRatio, mRatioLabel = elrsModuleValues()
+    elrsCells[1] = fcRate and string.format("%d Hz", fcRate) or "--"
+    elrsCells[2] = mRate and string.format("%d Hz", mRate) or "--"
+    elrsCells[3] = fcRatio and string.format("1:%d", fcRatio) or "--"
+    elrsCells[4] = mRatio and string.format("1:%d", mRatio) or (mRate and mRatioLabel) or "--"
+    if fcRate and mRate and mRatio then
+      local same = fcRate == mRate and fcRatio == mRatio
+      elrsResult, elrsResultGood = same and T.elrsMatch or T.elrsDiffer, same
+    else
+      elrsResult, elrsResultGood = "--", nil
+    end
+  end
+
+  -- paint: the two sides as columns, the rate and the ratio as rows, the result under them.
+  local function drawElrs(x, y, w, h, colors)
+    lcd.font(FONT_S)
+    local _, th = lcd.getTextSize("Ag")
+    local rowH = math.max(th + 4, math.min(th + 10, math.floor(h / 5)))
+    if h < rowH * 4 then return end
+    local labelW = math.floor(w * 0.34)
+    local colW = math.floor((w - labelW) / 2)
+    lcd.color(colors.muted)
+    lcd.drawText(x + labelW, y, T.elrsFc, LEFT)
+    lcd.drawText(x + labelW + colW, y, T.elrsModule, LEFT)
+    lcd.drawFilledRectangle(x, y + rowH - 2, w, 1)
+    lcd.color(colors.text)
+    local ry = y + rowH
+    lcd.drawText(x, ry, T.elrsRate, LEFT)
+    lcd.drawText(x + labelW, ry, elrsCells[1], LEFT)
+    lcd.drawText(x + labelW + colW, ry, elrsCells[2], LEFT)
+    ry = ry + rowH
+    lcd.drawText(x, ry, T.elrsRatio, LEFT)
+    lcd.drawText(x + labelW, ry, elrsCells[3], LEFT)
+    lcd.drawText(x + labelW + colW, ry, elrsCells[4], LEFT)
+    ry = ry + rowH
+    lcd.color(colors.muted)
+    lcd.drawFilledRectangle(x, ry - 2, w, 1)
+    lcd.color((elrsResultGood == true and colors.good) or (elrsResultGood == false and colors.bad) or colors.muted)
+    lcd.drawText(x + labelW, ry, elrsResult, LEFT)
+  end
+
+  -- Changes need a linked, disarmed FC, and no task or Set on both running.
+  local function elrsWritable()
+    return wiz.canMove() and not wiz.armed() and elrsPlan == nil and not elrs().isRunning()
+  end
+
+  local function elrsStopPlan(notice)
+    elrsPlan, elrsNotice = nil, notice
+    wiz.rebuild()
+  end
+
+  -- One step of Set on both, from wakeup once the task is idle: the module's options one at a
+  -- time, each read back by a probe; then the FC takes the module's values.
+  local function elrsRunPlan()
+    local task = elrs()
+    local plan = elrsPlan
+    local step = plan.steps[plan.at]
+    if not step then
+      for k in pairs(elrsDraft) do elrsDraft[k] = nil end
+      return elrsStopPlan(T.elrsBothDone)
+    end
+    if not plan.started then
+      plan.started, plan.readBack = true, false
+      local ok
+      if step.kind == "fc" then
+        ok = task.start(task.MODE_ELRS_TO_FC)
+      else
+        ok = task.start(task.MODE_SELECT_OPTION, step.kind, step.index)
+      end
+      -- Not started (no link, armed...): the task's status says why.
+      if not ok then elrsStopPlan(nil) end
+      return
+    end
+    if step.kind == "fc" then
+      if task.statusIs("fcUpdated") or task.statusIs("fcMatchesElrs") then
+        plan.at, plan.started = plan.at + 1, false
+        return
+      end
+      return elrsStopPlan(T.elrsBothFcFailed)
+    end
+    if not plan.readBack then
+      -- The write went out: read the module again before anything else.
+      plan.readBack = true
+      if not task.start(task.MODE_PROBE) then elrsStopPlan(T.elrsBothFailed) end
+      return
+    end
+    local field = step.kind == "rate" and task.getRateField() or task.getRatioField()
+    if not field or field.selectedIndex ~= step.index then
+      -- The module did not take it: stop here, the FC is left alone.
+      return elrsStopPlan(T.elrsBothFailed)
+    end
+    plan.at, plan.started = plan.at + 1, false
+  end
+
+  local function elrsStartAction(action)
+    local task = elrs()
+    elrsNotice = nil
+    if action == "useFc" then
+      -- The module's options are written without a read back: read both sides after.
+      task.start(task.MODE_FC_TO_ELRS)
+      elrsRewalk = true
+    elseif action == "useModule" then
+      task.start(task.MODE_ELRS_TO_FC)
+    else
+      for k in pairs(elrsPlanSteps) do elrsPlanSteps[k] = nil end
+      if elrsDraft.rate then elrsPlanSteps[#elrsPlanSteps + 1] = {kind = "rate", index = elrsDraft.rate} end
+      if elrsDraft.ratio then elrsPlanSteps[#elrsPlanSteps + 1] = {kind = "ratio", index = elrsDraft.ratio} end
+      elrsPlanSteps[#elrsPlanSteps + 1] = {kind = "fc"}
+      elrsPlan = {steps = elrsPlanSteps, at = 1, started = false, readBack = false}
+    end
+    goScreen("elrs")
+  end
+
+  -- The confirmed action. The task saves the FC's side itself, which would store the wizard's
+  -- unsaved changes too: they are saved first.
+  local function elrsConfirmed()
+    if not elrsWritable() then return end
+    local action = elrsAction
+    wiz.saveThen(function() elrsStartAction(action) end)
+  end
+
+  local function elrsAsk(action)
+    if not elrsWritable() then return end
+    elrsAction = action
+    goScreen("elrs_confirm")
+  end
+
+  local function elrsField(kind)
+    local task = elrs()
+    if kind == "rate" then return task.getRateField() end
+    return task.getRatioField()
+  end
+
+  -- A field's options as a drop-down's list ({{name, index}, ...}), only those the FC can take:
+  -- a packet rate with a number, a ratio of 1:n or Std (not Off or Race). Without the module's
+  -- sensitivity, "(-105dBm)": the name fits the drop-down.
+  local function elrsChoices(kind)
+    local task = elrs()
+    local field = elrsField(kind)
+    local list = {}
+    if not field or not field.options then return list end
+    local rate = elrsModuleValues()
+    for i, label in ipairs(field.options) do
+      local usable
+      if kind == "rate" then
+        usable = task.packetRateOf(label) ~= nil
+      else
+        usable = label ~= "" and task.ratioOf(label, rate) ~= nil
+      end
+      if usable then list[#list + 1] = {(label:gsub("%s*%b()", "")), i - 1} end
+    end
+    return list
+  end
+
+  local function elrsChoiceSpec(kind, help)
+    local values = elrsChoices(kind)
+    if #values == 0 then return {text = "--", help = help, disabled = true, press = function() end} end
+    return {values = values, help = help, disabled = not elrsWritable(),
+      get = function()
+        if elrsDraft[kind] then return elrsDraft[kind] end
+        local field = elrsField(kind)
+        return field and field.selectedIndex or values[1][2]
+      end,
+      set = function(v)
+        local field = elrsField(kind)
+        -- The module's own value is no change: only a different one is written.
+        elrsDraft[kind] = (field and field.selectedIndex ~= v) and v or nil
+        wiz.rebuild()
+      end}
+  end
+
+  -- The label of a chosen option, or the module's own, for the question.
+  local function elrsChosenLabel(kind)
+    local field = elrsField(kind)
+    if not field or not field.options then return "--" end
+    local index = elrsDraft[kind] or field.selectedIndex
+    local label = field.options[(index or -1) + 1]
+    return label and (label:gsub("%s*%b()", "")) or "--"
+  end
+
+  local function elrsStatusLine()
+    if elrsNotice then return elrsNotice end
+    return elrs().getStatus()
+  end
+
+  local function elrsWakeup()
+    local task = elrs()
+    if task.isRunning() then
+      task.wakeup()
+    elseif elrsPlan then
+      elrsRunPlan()
+    elseif elrsRewalk then
+      elrsRewalk = false
+      task.refreshFcConfig()
+      task.start(task.MODE_PROBE)
+    end
+    -- Rebuilt only when something shown changed (a read replaces the task's tables).
+    local status, running = task.getStatus(), task.isRunning()
+    local fc, link, rate, ratio = task.getFcSummary(), task.getLinkSummary(), task.getRateField(), task.getRatioField()
+    if status ~= seenStatus or running ~= seenRunning or fc ~= seenFc or link ~= seenLink
+        or rate ~= seenRate or ratio ~= seenRatio then
+      seenStatus, seenRunning, seenFc, seenLink = status, running, fc, link
+      seenRate, seenRatio = rate, ratio
+      wiz.rebuild()
+    end
+  end
+
+  local function buildElrs()
+    -- Not a CRSF receiver any more: the card is not there.
+    if not crsfReceiver then
+      goScreen("check")
+      return nil
+    end
+    elrsTable()
+    local writable = elrsWritable()
+    if screen == "elrs" then
+      -- Each way needs the side it copies from read first (the module's lists for the FC's values).
+      local fcKnown = elrsFcValues() ~= nil and elrs().getRateField() ~= nil
+      local moduleKnown = elrsModuleValues() ~= nil
+      scr:text(T.elrsTitle, T.elrsText, elrsStatusLine())
+      scr:draw(drawElrs, nil, true)
+      return scr:row(function() goScreen("check") end, {
+        {text = T.elrsUseFc, small = true, weight = 1.25, disabled = not writable or not fcKnown,
+          press = function() elrsAsk("useFc") end},
+        {text = T.elrsUseModule, small = true, disabled = not writable or not moduleKnown,
+          press = function() elrsAsk("useModule") end},
+        {text = T.elrsOther, small = true, disabled = not writable or not elrs().getRateField(),
+          press = function() goScreen("elrs_set") end},
+      })
+    end
+    if screen == "elrs_set" then
+      scr:text(T.elrsSetBoth, T.elrsSetText, elrsStatusLine())
+      local focus = scr:choices({
+        elrsChoiceSpec("rate", T.elrsRateHelp),
+        elrsChoiceSpec("ratio", T.elrsRatioHelp),
+      })
+      local rowField = scr:row(function() goScreen("elrs") end, {
+        {text = T.elrsSetBoth, primary = true, disabled = not writable or (not elrsDraft.rate and not elrsDraft.ratio),
+          press = function() elrsAsk("both") end},
+      }, false)
+      return focus or rowField
+    end
+    -- elrs_confirm: the question, and the action named by what it does.
+    local question, answer
+    if elrsAction == "useFc" then
+      question, answer = T.elrsConfirmFc, T.elrsUseFc
+    elseif elrsAction == "useModule" then
+      question, answer = T.elrsConfirmModule, T.elrsUseModule
+    else
+      question = string.format(T.elrsConfirmBoth, elrsChosenLabel("rate"), elrsChosenLabel("ratio"))
+      answer = T.elrsSetBoth
+    end
+    scr:text(T.elrsTitle, question, T.elrsConfirmNote)
+    scr:draw(drawElrs, nil, true)
+    return scr:row(function() goScreen(elrsAction == "both" and "elrs_set" or "elrs") end,
+      {{text = answer, primary = true, disabled = not writable, press = elrsConfirmed}}, false)
+  end
+
   function self.build()
     scr:begin()
     if not map then
@@ -319,8 +679,9 @@ local function new(wiz)
       return scr:row(nil, {
         {text = T.wrong, press = startDetect},
         {text = T.centreBtn, press = openCentre, disabled = rc == nil},
-      })
+      }, crsfReceiver and {text = NEXT, press = function() goScreen("elrs") end} or nil)
     end
+    if isElrsScreen(screen) then return buildElrs() end
     if screen == "centre" then
       scr:text(T.centreTitle, T.centreText .. " " .. string.format(T.centreFmt, centre), centreStatus())
       scr:live(drawBars, BARS_LINES)
@@ -342,6 +703,10 @@ local function new(wiz)
   local lastShown = {}
 
   function self.wakeup()
+    if isElrsScreen(screen) then
+      elrsWakeup()
+      return
+    end
     if map and screen ~= "detect" then
       local now = os.clock()
       if now >= nextSampleAt then
@@ -382,6 +747,12 @@ local function new(wiz)
   end
 
   function self.released() scr:refresh() end
+
+  -- An ELRS task or Set on both does not outlive the step.
+  function self.leave()
+    if elrsTask then elrsTask.reset() end
+    elrsPlan, elrsRewalk = nil, false
+  end
 
   return self
 end

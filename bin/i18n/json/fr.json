@@ -6531,6 +6531,12 @@
           "reverse_text": false,
           "max_length": 5
         },
+        "action_set_option": {
+          "english": "Set module option",
+          "translation": "Régler option module",
+          "needs_translation": false,
+          "max_length": 23
+        },
         "action_probe_only": {
           "english": "Probe only",
           "translation": "Sonde uniq",
@@ -10685,6 +10691,138 @@
           "translation": "Sticks read %dus, outside %d-%dus.",
           "needs_translation": true,
           "reverse_text": false,
+          "max_length": 34
+        },
+        "rx_elrs_title": {
+          "english": "ELRS link",
+          "translation": "Liaison ELRS",
+          "needs_translation": false,
+          "max_length": 17
+        },
+        "rx_elrs_text": {
+          "english": "The FC's link rate and telemetry ratio must match the ELRS module, or telemetry lags.",
+          "translation": "Le débit et le ratio de télémétrie du FC doivent égaler ceux du module ELRS, sinon la télémétrie traîne.",
+          "needs_translation": false,
+          "max_length": 112
+        },
+        "rx_elrs_fc": {
+          "english": "FC",
+          "translation": "FC",
+          "needs_translation": false,
+          "max_length": 2
+        },
+        "rx_elrs_module": {
+          "english": "Module",
+          "translation": "Module",
+          "needs_translation": false,
+          "max_length": 6
+        },
+        "rx_elrs_rate": {
+          "english": "Rate",
+          "translation": "Débit",
+          "needs_translation": false,
+          "max_length": 9
+        },
+        "rx_elrs_ratio": {
+          "english": "Ratio",
+          "translation": "Ratio",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "rx_elrs_match": {
+          "english": "Match",
+          "translation": "Identiques",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "rx_elrs_differ": {
+          "english": "Differ",
+          "translation": "Différents",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "rx_elrs_other": {
+          "english": "Other values",
+          "translation": "Autres valeurs",
+          "needs_translation": false,
+          "max_length": 14
+        },
+        "rx_elrs_set_both": {
+          "english": "Set on both",
+          "translation": "Régler les deux",
+          "needs_translation": false,
+          "max_length": 19
+        },
+        "rx_elrs_set_text": {
+          "english": "Choose a rate and a ratio. Set on both writes them to the module, reads each back, then the FC takes them.",
+          "translation": "Choisissez débit et ratio. Régler les deux les écrit au module, relit chacun, puis le FC les prend.",
+          "needs_translation": false,
+          "max_length": 111
+        },
+        "rx_elrs_confirm_fc": {
+          "english": "Set the module's packet rate and telemetry ratio to the FC's values?",
+          "translation": "Régler le débit et le ratio de télémétrie du module sur ceux du FC ?",
+          "needs_translation": false,
+          "max_length": 84
+        },
+        "rx_elrs_confirm_module": {
+          "english": "Set the FC's link rate and telemetry ratio to the module's values, and save them?",
+          "translation": "Régler le débit et le ratio de télémétrie du FC sur ceux du module, et les enregistrer ?",
+          "needs_translation": false,
+          "max_length": 93
+        },
+        "rx_elrs_confirm_both_fmt": {
+          "english": "Set the module to %s and %s, then let the FC take them and save them?",
+          "translation": "Régler le module sur %s et %s, puis les faire prendre et enregistrer par le FC ?",
+          "needs_translation": false,
+          "max_length": 80
+        },
+        "rx_elrs_confirm_note": {
+          "english": "The link may drop for a moment. Unsaved wizard changes are saved first.",
+          "translation": "La liaison peut couper un instant. Les changements non enregistrés le sont d'abord.",
+          "needs_translation": false,
+          "max_length": 88
+        },
+        "rx_elrs_both_done": {
+          "english": "Module and FC set.",
+          "translation": "Module et FC réglés.",
+          "needs_translation": false,
+          "max_length": 23
+        },
+        "rx_elrs_both_failed": {
+          "english": "Module refused a value. FC not changed.",
+          "translation": "Le module a refusé une valeur. FC inchangé.",
+          "needs_translation": false,
+          "max_length": 47
+        },
+        "rx_elrs_both_fc_failed": {
+          "english": "Module set. The FC did not take it.",
+          "translation": "Module réglé. Le FC ne l'a pas pris.",
+          "needs_translation": false,
+          "max_length": 46
+        },
+        "rx_elrs_use_fc": {
+          "english": "Copy to module",
+          "translation": "Vers le module",
+          "needs_translation": false,
+          "max_length": 16
+        },
+        "rx_elrs_use_module": {
+          "english": "Copy to FC",
+          "translation": "Vers le FC",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "rx_elrs_rate_help": {
+          "english": "Packet rate of the module",
+          "translation": "Débit de paquets du module",
+          "needs_translation": false,
+          "max_length": 30
+        },
+        "rx_elrs_ratio_help": {
+          "english": "Telemetry ratio of the module",
+          "translation": "Ratio de télémétrie du module",
+          "needs_translation": false,
           "max_length": 34
         },
         "air_title": {
