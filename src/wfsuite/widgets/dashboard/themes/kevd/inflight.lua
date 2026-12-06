@@ -475,7 +475,7 @@ local function buildBoxes(W)
                 {value = "SPOOLUP", textcolor = colorMode.accentcolor},
                 {value = "RECOVERY", textcolor = colorMode.fillwarncolor},
                 {value = "ACTIVE", textcolor = colorMode.fillcolor},
-                {value = "@i18n(widgets.governor.THROFF)@", textcolor = colorMode.fillcritcolor}
+                {value = "THR OFF", textcolor = colorMode.fillcritcolor}
             }
         },
 
