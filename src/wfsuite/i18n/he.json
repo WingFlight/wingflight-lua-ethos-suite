@@ -1855,6 +1855,27 @@
           "reverse_text": true,
           "translation": "טלמטריה ELRS"
         },
+        "rate_hz": {
+          "english": "%d Hz",
+          "max_length": 8,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "%d Hz"
+        },
+        "ratio_effective": {
+          "english": "(effective 1:%d)",
+          "max_length": 16,
+          "needs_translation": false,
+          "reverse_text": true,
+          "translation": "(בפועל 1:%d)"
+        },
+        "ratio_n": {
+          "english": "1:%d",
+          "max_length": 6,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "1:%d"
+        },
         "status": {
           "english": "Status",
           "max_length": 6,
