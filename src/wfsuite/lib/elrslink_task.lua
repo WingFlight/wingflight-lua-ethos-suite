@@ -82,6 +82,9 @@ local WRITE_DELAY_SECONDS = 0.25
 local SYNC_MODE_OFF = 0
 local SYNC_MODE_FC_TO_ELRS = 1
 local SYNC_MODE_ELRS_TO_FC = 2
+-- One option of the module (its packet rate or its telemetry ratio) set to a chosen value: the
+-- Setup Wizard's Set on both, which reads it back with a probe before the FC takes it.
+local SYNC_MODE_SELECT_OPTION = 3
 local STD_TLM_RATIO_BY_PACKET_RATE = {
   [25] = 8,
   [50] = 16,
@@ -116,6 +119,8 @@ local pendingWrites = {}
 local pendingWriteCount = 0
 local pendingWriteIndex = 1
 local manualSyncMode = SYNC_MODE_OFF
+-- SYNC_MODE_SELECT_OPTION: the field ("rate" or "ratio") and the option index (0-based) chosen.
+local selectKind, selectIndex = nil, nil
 local statusText = "Idle"
 
 -- Populated by ensureFcConfig() below (this rebuild's own read of
@@ -127,6 +132,9 @@ local statusText = "Idle"
 local fcConfigData = nil
 local fcConfig = nil
 local fcConfigRequested = false
+-- The FC took a sync but its EEPROM save failed: its RAM then matches the module, and a later
+-- sync that finds the match saves it instead of reporting it as done.
+local fcSaveOwed = false
 
 -- The {packetRateLabel, packetRate, telemetryRatioLabel, ...} summary the
 -- page displays -- this rebuild's local stand-in for the original's
@@ -136,6 +144,7 @@ local linkConfig = nil
 local T = {
   actionFcToElrs = "@i18n(app.modules.elrs_telemetry.action_wf_to_elrs)@",
   actionElrsToFc = "@i18n(app.modules.elrs_telemetry.action_elrs_to_wf)@",
+  actionSetOption = "@i18n(app.modules.elrs_telemetry.action_set_option)@",
   actionProbeOnly = "@i18n(app.modules.elrs_telemetry.action_probe_only)@",
   idle = "@i18n(app.modules.elrs_telemetry.status_idle)@",
   writingElrs = "@i18n(app.modules.elrs_telemetry.status_writing_elrs)@",
@@ -198,6 +207,8 @@ bus.subscribe("session.update", function(snapshot)
     fcConfig = nil
     fcConfigRequested = false
     linkConfig = nil
+    -- A save owed to the FC that is gone: the next aircraft owes nothing.
+    fcSaveOwed = false
   end
 end)
 
@@ -226,11 +237,12 @@ end
 local function syncModeLabel(mode)
   if mode == SYNC_MODE_FC_TO_ELRS then return T.actionFcToElrs end
   if mode == SYNC_MODE_ELRS_TO_FC then return T.actionElrsToFc end
+  if mode == SYNC_MODE_SELECT_OPTION then return T.actionSetOption end
   return T.actionProbeOnly
 end
 
 local function normalizeSyncMode(mode)
-  if mode == SYNC_MODE_FC_TO_ELRS or mode == SYNC_MODE_ELRS_TO_FC then
+  if mode == SYNC_MODE_FC_TO_ELRS or mode == SYNC_MODE_ELRS_TO_FC or mode == SYNC_MODE_SELECT_OPTION then
     return mode
   end
   return SYNC_MODE_OFF
@@ -566,6 +578,24 @@ local function syncElrsToFc(fc, moduleRate, moduleRateText, moduleRatioText, rat
   end
 
   if fc.linkRate == moduleRate and fc.linkRatio == effectiveRatio then
+    if fcSaveOwed then
+      -- The values are in RAM from a sync whose save failed: save them now.
+      log("Wingflight follows ELRS but its last save failed: saving again")
+      setStatus(T.savingFc)
+      local saveOperation = operationId
+      state = "fc_write"
+      bus.publish("msp.request", eeprom.buildWriteMessage(function()
+        if saveOperation ~= operationId or taskComplete then return end
+        fcSaveOwed = false
+        setStatus(T.fcUpdated)
+        completeTask()
+      end, function()
+        if saveOperation ~= operationId or taskComplete then return end
+        setStatus(T.fcSaveFailed)
+        completeTask()
+      end))
+      return
+    end
     log("Wingflight already follows ELRS numerically")
     setStatus(T.fcMatchesElrs)
     completeTask()
@@ -590,9 +620,11 @@ local function syncElrsToFc(fc, moduleRate, moduleRateText, moduleRatioText, rat
     fc.linkRatio = effectiveRatio
     log("Wingflight telemetry now matches ELRS: mode=" .. telemetryModeLabel(fc.mode) .. ", rate=" .. tostring(moduleRate) .. ", ratio=1:" .. tostring(effectiveRatio))
     setStatus(T.savingFc)
+    fcSaveOwed = true
 
     bus.publish("msp.request", eeprom.buildWriteMessage(function()
       if not writeIsActive() then return end
+      fcSaveOwed = false
       log("Saved Wingflight telemetry sync to EEPROM")
       setStatus(T.fcUpdated)
       completeTask()
@@ -608,6 +640,35 @@ local function syncElrsToFc(fc, moduleRate, moduleRateText, moduleRatioText, rat
     setStatus(T.fcWriteFailed)
     completeTask()
   end))
+end
+
+-- SYNC_MODE_SELECT_OPTION: writes the chosen option of one field, when the module has it and it is
+-- not already set. The FC is not touched; the caller reads the module again to see it taken.
+local function selectOption()
+  clearPendingWrites()
+  if not isElrsVerified or not deviceId then
+    setStatus(T.statusNotElrs)
+    completeTask()
+    return
+  end
+  local field = (selectKind == "rate" and rateField) or (selectKind == "ratio" and ratioField) or nil
+  local label = field and type(selectIndex) == "number" and field.options[selectIndex + 1] or nil
+  if not label then
+    log("ELRS select: the module has no " .. tostring(selectKind) .. " option " .. tostring(selectIndex))
+    setStatus(T.elrsProbeComplete)
+    completeTask()
+    return
+  end
+  if field.selectedIndex == selectIndex then
+    setStatus(T.elrsProbeComplete)
+    completeTask()
+    return
+  end
+  enqueueWrite(selectKind, field, selectIndex, label)
+  log("ELRS select: " .. tostring(field.name) .. " -> " .. tostring(label))
+  setStatus(T.writingElrs)
+  state = "write"
+  nextActionAt = 0
 end
 
 local function finalize()
@@ -653,6 +714,11 @@ local function finalize()
 
   if syncMode == SYNC_MODE_ELRS_TO_FC then
     syncElrsToFc(fcConfig, moduleRate, moduleRateLabel, moduleRatioLabel, ratioKind, effectiveRatio)
+    return
+  end
+
+  if syncMode == SYNC_MODE_SELECT_OPTION then
+    selectOption()
     return
   end
 
@@ -721,6 +787,13 @@ end
 -- warm the Wingflight summary before a probe/sync is ever started --
 -- silently does nothing if not connected via CRSF, already cached, or
 -- already in flight.
+-- Drops the cached FC config (not while a read of it is out), so the next task reads it fresh:
+-- the FC's values may have changed since (another page, the Configurator).
+function elrslink.forgetFcConfig()
+  if fcConfigRequested then return end
+  fcConfigData, fcConfig = nil, nil
+end
+
 function elrslink.refreshFcConfig()
   if not session.connected or session.mspTransport ~= "crsf" then return end
   ensureFcConfig(function() end, function() end)
@@ -944,8 +1017,11 @@ function elrslink.wakeup()
   end
 end
 
-function elrslink.start(mode)
+-- kind and index only for MODE_SELECT_OPTION: "rate" or "ratio", and the option's index (0-based)
+-- in that field's options (getRateField() / getRatioField() after a probe).
+function elrslink.start(mode, kind, index)
   manualSyncMode = normalizeSyncMode(mode)
+  selectKind, selectIndex = kind, index
   resetState()
 
   if system.getVersion().simulation == true then
@@ -983,6 +1059,9 @@ end
 
 function elrslink.reset()
   manualSyncMode = SYNC_MODE_OFF
+  selectKind, selectIndex = nil, nil
+  -- The page or card is left: a save still owed is not made later behind the pilot's back.
+  fcSaveOwed = false
   resetState()
   taskComplete = true
   setStatus(T.idle)
@@ -1023,9 +1102,38 @@ function elrslink.isVerified()
   return isElrsVerified
 end
 
+-- The module's packet-rate and telemetry-ratio fields from the last probe: {id, name, options
+-- (labels, 1-based), selectedIndex (0-based), selectedLabel}, or nil when the probe did not find one.
+function elrslink.getRateField()
+  return rateField
+end
+
+function elrslink.getRatioField()
+  return ratioField
+end
+
+-- The packet rate a rate label gives, and whether a telemetry ratio label gives the FC a number
+-- (1:n, or Std, counted at the packet rate): what an option means to the flight controller.
+function elrslink.packetRateOf(label)
+  return extractFirstInteger(label)
+end
+
+function elrslink.ratioOf(label, packetRate)
+  local explicitRatio, ratioKind = parseRatioLabel(label)
+  if ratioKind == "race" then return nil end
+  return resolveEffectiveRatio(packetRate, ratioKind, explicitRatio)
+end
+
+-- Whether the status is the one named (a key of T above: "fcUpdated", "fcMatchesElrs"...): how a
+-- caller tells the outcome of a finished task.
+function elrslink.statusIs(key)
+  return T[key] ~= nil and statusText == T[key]
+end
+
 elrslink.MODE_PROBE = SYNC_MODE_OFF
 elrslink.MODE_FC_TO_ELRS = SYNC_MODE_FC_TO_ELRS
 elrslink.MODE_ELRS_TO_FC = SYNC_MODE_ELRS_TO_FC
+elrslink.MODE_SELECT_OPTION = SYNC_MODE_SELECT_OPTION
 
 resetState()
 taskComplete = true

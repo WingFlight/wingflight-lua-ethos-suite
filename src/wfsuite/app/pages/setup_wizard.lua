@@ -995,6 +995,12 @@ local function open(opts)
     rebuildWanted = true
   end
 
+  -- Saves the wizard's changes, then runs onSaved (straight away when there is nothing to save; not
+  -- at all if the save fails): for a step whose own work saves the FC's EEPROM (the ELRS link card).
+  function wiz.saveThen(onSaved) requestSave(onSaved) end
+  -- Changes not yet saved to EEPROM.
+  function wiz.hasPending() return pending == true end
+
   function wiz.saveAndReboot()
     if armed or rebootWait then return end
     requestSave(startReboot)
