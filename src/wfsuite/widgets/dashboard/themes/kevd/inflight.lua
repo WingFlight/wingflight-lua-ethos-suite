@@ -500,7 +500,7 @@ local function buildBoxes(W)
             max = getThemeValue("rpm_max"),
             thickness = math.max(3, opts.thickness - - 3),
             unit = "",
-            maxprefix = "Max: ",
+            maxprefix = "@i18n(widgets.dashboard.max)@: ",
             font = "FONT_XL",
             maxpaddingtop = opts.maxpaddingtop + 14,
             maxpaddingleft = opts.maxpaddingleft + -13,
@@ -538,7 +538,7 @@ local function buildBoxes(W)
             thickness = math.max(3, math.floor((opts.thickness - 10) )), -- throttle arc ring thickness
             font = "FONT_XL",                -- throttle main value font size
             maxfont = arcMaxFont,            -- throttle max value font size
-            maxprefix = "Max: ",
+            maxprefix = "@i18n(widgets.dashboard.max)@: ",
             maxpaddingtop = 8, -- throttle max value vertical position; this tile sits flush against the bottom of the 10-row grid (row 6 + rowspan 5), so unlike the other two arcs it has no slack below it and needs the smallest legal value here to avoid the "Max: X%" text clipping past the tile's bottom edge
             maxpaddingleft = opts.maxpaddingleft - 12, -- moves throttle max text right 10 px
             gaugepadding = 17,               -- throttle arc size; larger = smaller arc, smaller = larger arc. 17 is 15% shrink
@@ -577,7 +577,7 @@ local function buildBoxes(W)
             valuepaddingbottom = math.max(0, opts.valuepaddingbottom - 6),
             maxpaddingleft = opts.maxpaddingleft - 17,
             maxpaddingtop = math.max(8, opts.maxpaddingtop + 8),
-            maxprefix = "Max: ",
+            maxprefix = "@i18n(widgets.dashboard.max)@: ",
             maxfont = arcMaxFont,
             font = "FONT_XL",
             gaugepadding = math.max(0, opts.gaugepadding + 3),

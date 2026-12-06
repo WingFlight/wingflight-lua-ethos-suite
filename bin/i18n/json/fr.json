@@ -14376,7 +14376,7 @@
       },
       "max": {
         "english": "Max",
-        "translation": "Maximum",
+        "translation": "Max",
         "needs_translation": false,
         "max_length": 3,
         "reverse_text": false
