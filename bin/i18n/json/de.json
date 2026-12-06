@@ -9623,8 +9623,8 @@
         },
         "err_save": {
           "english": "Saving was not confirmed. The changes are active and may already be stored: restart the flight controller, then check PIDs, Rates and Flight Feel.",
-          "translation": "Saving was not confirmed. The changes are active and may already be stored: restart the flight controller, then check PIDs, Rates and Flight Feel.",
-          "needs_translation": true,
+          "translation": "Speichern nicht bestätigt. Die Änderungen sind aktiv und vielleicht schon gespeichert: Flugcontroller neu starten, dann PIDs, Drehraten und Flight Feel prüfen.",
+          "needs_translation": false,
           "reverse_text": false,
           "max_length": 146
         },
