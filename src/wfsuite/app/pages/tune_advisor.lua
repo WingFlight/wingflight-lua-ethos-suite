@@ -745,6 +745,9 @@ local function open(opts)
       if disposed or not applying then return end
       local source = SOURCES[index]
       if not source then
+        -- Every write was acknowledged: the FC holds the changes from here on,
+        -- whatever the commit and the read-back answer (rotorflight-lua-ethos-suite #2837)
+        applying.allWritten = true
         checkProfiles(T.errWrite, T.errSwitched, function()
           applyStage = T.stageSave
           -- A failed commit is not a failed save: its answer can be lost
@@ -821,10 +824,16 @@ local function open(opts)
     local result, done = applyResult, applying
     applyResult, applying = nil, nil
     closeApplyDialog()
-    if result == true then
+    if result == true or done.allWritten then
+      -- Recorded once every write was acknowledged, also when the commit or the
+      -- read-back then failed: the commit's answer can be lost after the FC stored
+      -- the values, and an armed FC stores them at the disarm. Without the record
+      -- the next advice took the advised values as the pilot's own
+      -- (rotorflight-lua-ethos-suite #2837). A row the FC did not keep costs
+      -- nothing: pilotValue() stops at a row that does not end at the current value.
       tuneHistory.logChanges(mcuId, done.axis, done.changes)
       changeLog = tuneHistory.readChanges(mcuId)
-      applied[done.axis] = true
+      if result == true then applied[done.axis] = true end
       render()
     end
     -- Give the form its focus back before the outcome dialog opens: Ethos drops
