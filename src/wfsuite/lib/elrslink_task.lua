@@ -207,6 +207,8 @@ bus.subscribe("session.update", function(snapshot)
     fcConfig = nil
     fcConfigRequested = false
     linkConfig = nil
+    -- A save owed to the FC that is gone: the next aircraft owes nothing.
+    fcSaveOwed = false
   end
 end)
 
@@ -1058,6 +1060,8 @@ end
 function elrslink.reset()
   manualSyncMode = SYNC_MODE_OFF
   selectKind, selectIndex = nil, nil
+  -- The page or card is left: a save still owed is not made later behind the pilot's back.
+  fcSaveOwed = false
   resetState()
   taskComplete = true
   setStatus(T.idle)

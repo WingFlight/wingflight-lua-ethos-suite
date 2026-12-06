@@ -466,6 +466,10 @@ local function new(wiz)
     if not plan.holdUntil then plan.holdUntil = now + PLAN_HOLD end
     return now < plan.holdUntil
   end
+  -- A wait that has run out: the step is not started again, even with the link back just after.
+  local function elrsExpired(plan)
+    return plan.holdUntil ~= nil and os.clock() >= plan.holdUntil
+  end
 
   -- One step of Set on both, from wakeup once the task is idle: the module's options one at a
   -- time, each read back by a probe; then the wizard's own unsaved changes are saved (the task
@@ -482,6 +486,7 @@ local function new(wiz)
     end
     if wiz.armed() then return elrsStopPlan(nil) end
     if not plan.started then
+      if elrsExpired(plan) then return elrsStopPlan(step.kind == "fc" and T.elrsBothFcFailed or nil) end
       local ok
       if step.kind == "fc" then
         -- Only now, with every module value taken: a refusal leaves the wizard's changes unsaved.
@@ -524,6 +529,7 @@ local function new(wiz)
         if elrsHold(plan) then return end
         return elrsStopPlan(T.elrsBothFailed)
       end
+      if elrsExpired(plan) then return elrsStopPlan(T.elrsBothFailed) end
       if task.start(task.MODE_PROBE) then
         plan.readBack = true
         return
@@ -617,6 +623,17 @@ local function new(wiz)
   local function elrsChoiceSpec(kind, help)
     local values = elrsChoices(kind)
     if #values == 0 then return {text = "--", help = help, disabled = true, press = function() end} end
+    -- The module's own ratio not in the list (Race, Off): the first one the FC can take is shown,
+    -- and is what Set on both sets. A new rate alone would otherwise save the FC with Race's
+    -- disarmed ratio while the module stays on Race.
+    if kind == "ratio" and not elrsDraft.ratio then
+      local field = elrsField(kind)
+      local own, listed = field and field.selectedIndex, false
+      for i = 1, #values do
+        if values[i][2] == own then listed = true break end
+      end
+      if not listed then elrsDraft.ratio = values[1][2] end
+    end
     return {values = values, help = help, disabled = not elrsWritable(),
       get = function()
         if elrsDraft[kind] then return elrsDraft[kind] end
@@ -698,8 +715,13 @@ local function new(wiz)
         elrsChoiceSpec("rate", T.elrsRateHelp),
         elrsChoiceSpec("ratio", T.elrsRatioHelp),
       })
+      -- Without a ratio chosen the module keeps its own, which the FC must be able to take.
+      local ratioField = elrs().getRatioField()
+      local ratioOk = elrsDraft.ratio ~= nil
+        or (ratioField ~= nil and elrs().ratioOf(ratioField.selectedLabel or "", elrsModuleValues()) ~= nil)
       local rowField = scr:row(function() goScreen("elrs") end, {
-        {text = T.elrsSetBoth, primary = true, disabled = not writable or (not elrsDraft.rate and not elrsDraft.ratio),
+        {text = T.elrsSetBoth, primary = true,
+          disabled = not writable or (not elrsDraft.rate and not elrsDraft.ratio) or not ratioOk,
           press = function() elrsAsk("both") end},
       }, false)
       return focus or rowField

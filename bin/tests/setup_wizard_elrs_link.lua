@@ -21,7 +21,15 @@
 --      written or saved;
 --   5. "Copy to FC" writes the FC from the module.
 --
--- --self-test makes the read-back check always pass, and requires check 4 to go red.
+-- Every check runs twice: with the FC answering inside publish and the module holding only the two
+-- fields, and again as on a radio, with 20 more module parameters after the ratio and MSP answered
+-- one request at a time, in order, 0.3 s after the previous one (the MSP queue keeps one message
+-- in flight). In the second setup, leaving the card while the FC write is out must not save the FC
+-- afterwards (16).
+--
+-- --self-test makes the read-back check always pass, and requires check 4 to go red; then removes
+-- each review fix in turn (the Race ratio of Set on both, the 15 s bound, the owed save cleared on
+-- a disconnect) and requires its check to go red.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -36,10 +44,13 @@ for _, a in ipairs(arg or {}) do if a == "--self-test" then SELF_TEST = true end
 -- The page loads "lib/x.lua" relative to the suite's folder, as on the radio. The self-test swaps
 -- the page's source for a mutant.
 local realLoadfile = loadfile
-local pageOverride = nil
+local pageOverride, taskOverride = nil, nil
 loadfile = function(path, ...)
   if pageOverride and path == "app/pages/setup_wizard_receiver.lua" then
     return load(pageOverride, "@" .. SRC .. path)
+  end
+  if taskOverride and path == "lib/elrslink_task.lua" then
+    return load(taskOverride, "@" .. SRC .. path)
   end
   if type(path) == "string" and not path:match("^/") and not path:match("^%a:") then
     path = SRC .. path
@@ -60,10 +71,14 @@ local RATIOS = {"Std", "Off", "1:128", "1:64", "1:32", "1:16", "1:8", "1:4", "1:
 local module, frames, moduleWrites
 local reconnectAt = nil   -- the link comes back at this clock (a write dropped it)
 local log   -- what the module and the FC were sent, in order
+local moduleExtra = 0     -- further parameters the module reports after the ratio
 local function resetModule()
   -- Field 1 the packet rate (500 Hz), field 2 the telemetry ratio (1:128).
   module = {fields = {{name = "Packet Rate", options = RATES, value = 5},
     {name = "Telem Ratio", options = RATIOS, value = 2}}, refuse = {}}
+  for i = 1, moduleExtra do
+    module.fields[#module.fields + 1] = {name = "Other " .. i, options = {"On", "Off"}, value = 0}
+  end
   frames, moduleWrites = {}, {}
 end
 resetModule()
@@ -134,6 +149,42 @@ resetFc()
 local retained = {}
 local handlers = {}
 local codec   -- lib/msp_telemetry_config.lua, loaded with the page
+-- MSP: answered inside publish (mspDelay 0), or queued and answered one at a time, in order,
+-- mspDelay seconds after the previous one (serveMsp(), from settle()).
+local mspDelay = 0
+local mspQueue, mspHeadAt = {}, nil
+local function answerMsp(m)
+  if m.command == codec.READ_COMMAND then
+    log[#log + 1] = "fc_read"
+    m.processReply(nil, codec.encodeFull(fc))
+  elseif m.command == codec.WRITE_COMMAND then
+    log[#log + 1] = "fc_write"
+    local buf = {}
+    for i, b in ipairs(m.payload) do buf[i] = b end
+    fc = codec.decodeFull(buf)
+    m.processReply(nil, {})
+  elseif m.command == 250 then
+    log[#log + 1] = "fc_save"
+    if fcFailSave then
+      if m.errorHandler then m.errorHandler("nack") end
+    else
+      m.processReply(nil, {})
+    end
+  end
+end
+local function serveMsp()
+  local head = mspQueue[1]
+  if not head then return end
+  if not mspHeadAt then mspHeadAt = clock + mspDelay end
+  if clock + 1e-9 < mspHeadAt then return end
+  table.remove(mspQueue, 1)
+  mspHeadAt = nil
+  answerMsp(head)
+end
+local function mspQueued(command)
+  for _, m in ipairs(mspQueue) do if m.command == command then return true end end
+  return false
+end
 package.loaded["wfsuite.lib.bus"] = {
   publish = function(topic, m)
     if topic == "session.update" then
@@ -142,22 +193,10 @@ package.loaded["wfsuite.lib.bus"] = {
       return
     end
     if topic ~= "msp.request" then return end
-    if m.command == codec.READ_COMMAND then
-      log[#log + 1] = "fc_read"
-      m.processReply(nil, codec.encodeFull(fc))
-    elseif m.command == codec.WRITE_COMMAND then
-      log[#log + 1] = "fc_write"
-      local buf = {}
-      for i, b in ipairs(m.payload) do buf[i] = b end
-      fc = codec.decodeFull(buf)
-      m.processReply(nil, {})
-    elseif m.command == 250 then
-      log[#log + 1] = "fc_save"
-      if fcFailSave then
-        if m.errorHandler then m.errorHandler("nack") end
-      else
-        m.processReply(nil, {})
-      end
+    if mspDelay > 0 then
+      mspQueue[#mspQueue + 1] = m
+    else
+      answerMsp(m)
     end
   end,
   subscribe = function(topic, h)
@@ -203,7 +242,8 @@ end
 
 local T = function(key) return "@i18n(app.modules.setup_wizard." .. key .. ")@" end
 
-local function run(provider)
+-- slow: the module reports 20 more parameters and MSP is answered 0.3 s late, one at a time.
+local function run(provider, slow)
   local failures, checks = 0, 0
   local function check(label, ok, detail)
     checks = checks + 1
@@ -221,6 +261,8 @@ local function run(provider)
     end
   end
   codec = assert(loadfile("lib/msp_telemetry_config.lua"))()
+  moduleExtra, mspDelay = slow and 20 or 0, slow and 0.3 or 0
+  mspQueue, mspHeadAt = {}, nil
   resetModule()
   resetFc()
 
@@ -257,15 +299,17 @@ local function run(provider)
 
   step = page.new(wiz)
   step.build()
-  local function settle(limit)
-    for _ = 1, limit or 400 do
-      clock = clock + 0.1
-      if reconnectAt and clock >= reconnectAt then
-        reconnectAt = nil
-        package.loaded["wfsuite.lib.bus"].publish("session.update", {connected = true, isArmed = false, mspTransport = "crsf"})
-      end
-      step.wakeup(clock)
+  local function tick()
+    clock = clock + 0.1
+    if reconnectAt and clock >= reconnectAt then
+      reconnectAt = nil
+      package.loaded["wfsuite.lib.bus"].publish("session.update", {connected = true, isArmed = false, mspTransport = "crsf"})
     end
+    step.wakeup(clock)
+    serveMsp()
+  end
+  local function settle(limit)
+    for _ = 1, limit or 400 do tick() end
   end
   local function button(text)
     for _, s in ipairs(shown.specs or {}) do
@@ -321,7 +365,7 @@ local function run(provider)
     return failures, checks
   end
 
-  print("the ELRS link card")
+  print(slow and "the ELRS link card, 20 more module parameters, MSP 0.3 s late" or "the ELRS link card")
   check("2a. the check screen's Next goes to the ELRS card", shown.forward ~= nil and shown.forward.press ~= nil)
   shown.forward.press()
   check("2b. Next opens the ELRS card", shown.title == T("rx_elrs_title"), shown.title)
@@ -480,6 +524,108 @@ local function run(provider)
   check("12. the FC already has the values in RAM, so the retry saves them", count("fc_save") == 1
     and count("fc_write") == 0, table.concat(log, ","))
 
+  print("a failed FC save is not owed to the next aircraft, nor once the card is left")
+  local bus = package.loaded["wfsuite.lib.bus"]
+  resetModule()
+  resetFc()
+  reenter()
+  fcFailSave = true
+  button(T("rx_elrs_use_module")).press()
+  button(T("rx_elrs_use_module")).press()
+  settle()
+  fcFailSave = false
+  bus.publish("session.update", {connected = false, isArmed = false, mspTransport = "crsf"})
+  settle(5)
+  bus.publish("session.update", {connected = true, isArmed = false, mspTransport = "crsf"})
+  settle(5)
+  log = {}
+  button(T("rx_elrs_use_module")).press()
+  button(T("rx_elrs_use_module")).press()
+  settle()
+  check("13a. after a disconnect, an FC that already has the values is not saved", count("fc_save") == 0
+    and count("fc_write") == 0, table.concat(log, ","))
+  fcFailSave = true
+  resetFc()
+  reenter()
+  button(T("rx_elrs_use_module")).press()
+  button(T("rx_elrs_use_module")).press()
+  settle()
+  fcFailSave = false
+  reenter()
+  log = {}
+  button(T("rx_elrs_use_module")).press()
+  button(T("rx_elrs_use_module")).press()
+  settle()
+  check("13b. after the card is left and opened again, it is not saved either", count("fc_save") == 0
+    and count("fc_write") == 0, table.concat(log, ","))
+
+  print("Set on both with a new rate only, the module's ratio on Race")
+  resetModule()
+  resetFc()
+  module.fields[2].value = optionIndex(RATIOS, "Race")
+  reenter()
+  log = {}
+  setBoth("333Hz Full(-105dBm)", nil)
+  settle()
+  local raceBoth = drawnTexts()
+  check("14a. the module leaves Race for the ratio shown (Std), and the FC takes 333 Hz 1:128: a match",
+    module.fields[2].value == optionIndex(RATIOS, "Std") and fc.crsf_telemetry_link_rate == 333
+    and fc.crsf_telemetry_link_ratio == 128 and raceBoth[T("rx_elrs_match")] and status("rx_elrs_both_done"),
+    "module ratio " .. module.fields[2].value .. ", FC " .. fc.crsf_telemetry_link_rate .. " Hz 1:"
+    .. fc.crsf_telemetry_link_ratio .. ", " .. table.concat(drawn, " | ") .. ", " .. tostring(shown.accent))
+  resetModule()
+  resetFc()
+  module.fields[2].options, module.fields[2].value = {"Off", "Race"}, 1
+  reenter()
+  button(T("rx_elrs_other")).press()
+  choice(T("rx_elrs_rate_help")).set(optionIndex(RATES, "333Hz Full(-105dBm)"))
+  check("14b. with no ratio the FC can take, Set on both is off", button(T("rx_elrs_set_both")).disabled == true)
+  shown.back()
+
+  print("a Set on both wait that runs out just as the link comes back")
+  resetModule()
+  resetFc()
+  reenter()
+  local elrsTask = package.loaded["wfsuite.lib.elrslink_task"]
+  module.dropOnWrite = true
+  log = {}
+  setBoth("333Hz Full(-105dBm)", nil)
+  for _ = 1, 400 do
+    tick()
+    if #moduleWrites > 0 then break end
+  end
+  reconnectAt = nil
+  for _ = 1, 400 do
+    tick()
+    if elrsTask.statusIs("connectFirst") then break end
+  end
+  -- The read-back's first failed start began the 15 s wait: the link is back on its last tick.
+  reconnectAt = clock + 15
+  settle()
+  check("17. the plan stops at its 15 s bound, not on the link that comes back then: the FC is not written",
+    count("fc_write") == 0 and status("rx_elrs_both_failed"), table.concat(log, ","))
+
+  if slow then
+    print("leaving the card while the FC write is out")
+    resetModule()
+    resetFc()
+    reenter()
+    log = {}
+    button(T("rx_elrs_use_module")).press()
+    button(T("rx_elrs_use_module")).press()
+    for _ = 1, 400 do
+      tick()
+      if mspQueued(codec.WRITE_COMMAND) then break end
+    end
+    local writeOut = mspQueued(codec.WRITE_COMMAND)
+    shown.back()
+    settle()
+    check("16. Back while the FC write is out: the FC is not saved afterwards", writeOut
+      and count("fc_save") == 0, table.concat(log, ","))
+    shown.forward.press()
+    settle()
+  end
+
   print("back to the check")
   shown.back()
   check("6. Back on the ELRS card goes to the check screen", shown.title == "@i18n(app.modules.setup_wizard.rx_title)@",
@@ -490,7 +636,8 @@ end
 local function runAll()
   local f1, c1 = run(0)
   local f2, c2 = run(9)
-  return f1 + f2, c1 + c2
+  local f3, c3 = run(9, true)
+  return f1 + f2 + f3, c1 + c2 + c3
 end
 
 if SELF_TEST then
@@ -516,6 +663,39 @@ if SELF_TEST then
     os.exit(1)
   end
   print("OK  self-test: check 4c went red without the read-back check")
+
+  -- Each review fix removed in turn: its checks must go red.
+  f = assert(io.open(SRC .. "lib/elrslink_task.lua", "rb"))
+  local taskSource = f:read("a")
+  f:close()
+  local function mutate(text, find, replace, max)
+    local out, count = text:gsub(find, replace, max)
+    if count == 0 then
+      print("self-test: not found to remove: " .. find)
+      os.exit(1)
+    end
+    return out
+  end
+  local function mustGoRed(what, page, task, labels)
+    pageOverride, taskOverride = page, task
+    failedLabels = {}
+    print("--self-test: " .. what)
+    runAll()
+    pageOverride, taskOverride = nil, nil
+    for _, label in ipairs(labels) do
+      if not failedLabels[label] then
+        print("self-test: check " .. label .. " did not go red " .. what)
+        os.exit(1)
+      end
+    end
+    print("OK  self-test: check " .. table.concat(labels, ", ") .. " went red " .. what)
+  end
+  mustGoRed("without the ratio Set on both sets for a Race module",
+    mutate(source, "if not listed then elrsDraft%.ratio = values%[1%]%[2%] end", "", 1), nil, {"14a"})
+  mustGoRed("with Set on both started again after its wait ran out",
+    mutate(source, "if elrsExpired%(plan%) then return elrsStopPlan%(T%.elrsBothFailed%) end", "", 1), nil, {"17"})
+  mustGoRed("without the owed save cleared on a disconnect",
+    nil, mutate(taskSource, "aircraft owes nothing%.(%s+)fcSaveOwed = false", "aircraft owes nothing.%1", 1), {"13a"})
   os.exit(0)
 end
 
