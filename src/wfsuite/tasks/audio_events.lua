@@ -88,13 +88,10 @@ local SPEAK_WAV_SECONDS = 0.45
 -- Minimum gap between "control limit" callouts while the surfaces keep
 -- hitting their limit.
 local CONTROL_LIMIT_REPEAT_SECONDS = 3
--- What separates "the pack is gone" from "the pack is low". A disconnected
--- main battery reads as no voltage at all, and the lowest a flight pack is
--- ever taken to is far above this, so nothing a discharge can reach falls
--- inside the window. The same number and the same test the EdgeTX suite uses
--- (lib/audio.lua, MAIN_POWER_LOST_VOLTS / Audio.mainPowerLost), and the same
--- test the Rotorflight Ethos suite gained with its own main-power alert.
-local MAIN_POWER_LOST_VOLTS = mainPower.THRESHOLD_VOLTS
+-- What separates "the pack is gone" from "the pack is low" is decided in
+-- lib/main_power.lua (the 1.0 V test the EdgeTX suite's lib/audio.lua uses,
+-- plus a per-cell threshold and the unplug pattern since Rotorflight Ethos
+-- suite #2840); this task only reads the published flags.
 -- How often a main-power alert repeats while the pack stays gone.
 local MAIN_POWER_REPEAT_SECONDS = 10
 -- The sound each main-power announcement would like the sound packs to gain,
@@ -218,6 +215,7 @@ local AUDIO_SESSION_KEYS = {
   "tempEsc",
   "becVoltage",
   "mainPowerLost",
+  "mainPowerFalling",
   "fuelPercent",
   "adjFunction",
   "adjValue",
@@ -807,6 +805,17 @@ local function hapticFor(group)
   if events[group .. "_haptic"] then haptic() end
 end
 
+-- An unplugged pack does not read 0 V at once: the ESC's capacitors discharge slowly and
+-- the reading passes every battery threshold on the way down (Rotorflight Ethos suite #2840). While the session
+-- sees that happening (mainPowerFalling) or has already called it (mainPowerLost), Low
+-- voltage and the SmartFuel callouts stay quiet, so the pilot hears Main power lost first
+-- instead of a run of battery warnings. Only while the main power alert is switched on:
+-- with it off, holding them back would leave the pilot with nothing at all.
+local function batteryWarningsHeld()
+  if not events.main_power_lost then return false end
+  return session.mainPowerLost == true or session.mainPowerFalling == true
+end
+
 local function announceVoltage(now)
   if not events.voltage then
     lastAlertAt.voltage = nil
@@ -815,6 +824,12 @@ local function announceVoltage(now)
     return
   end
   if session.connected ~= true then
+    lowVoltageHoldStart = nil
+    return
+  end
+  -- Restart the hold too: a fall that turns out to be a sag after all gets the full
+  -- voltage_hold before Low voltage, as any other dip does.
+  if batteryWarningsHeld() then
     lowVoltageHoldStart = nil
     return
   end
@@ -883,15 +898,18 @@ end
 -- pack voltage is the one sensor with nothing behind it. Nothing else in this
 -- file would notice the machine is flying on its backup.
 --
--- The test itself is lib/main_power.lua: three things true together (the pack
--- reads gone, it has read a real voltage this connection, a BEC voltage is
--- there beside it). tasks/session.lua evaluates it on every voltage change and
--- publishes session.mainPowerLost, so the audio alert and the dashboard banner
--- cannot disagree, and the pack-seen latch lives with the session, where it sees
--- every reading -- including those that arrive while the alert is switched off,
--- and the ones before the first wakeup (Rotorflight Ethos suite #2358).
--- Not armed-gated: a pack that goes while the model sits on the ground is still
--- a fault, and the latch keeps a bench setup with no pack attached quiet.
+-- Three things have to be true together, and the second is what keeps a model
+-- whose pack is not measured at all quiet: the pack reads as gone rather than
+-- merely low, it has read a real voltage at some point this connection, and a
+-- BEC voltage is there beside it -- without one there is no evidence anything
+-- is still powered. It started as the same test as the EdgeTX suite's
+-- lib/audio.lua (Audio.mainPowerLost); Rotorflight Ethos suite #2840 added a per-cell threshold and
+-- the unplug pattern, see lib/main_power.lua. Not armed-gated, for the same
+-- reason it is not there: the pack-seen latch already keeps a bench setup with
+-- no pack attached quiet, and a pack that goes while the model sits on the
+-- ground is still a fault. The test itself is lib/main_power.lua, evaluated by
+-- tasks/session.lua on every telemetry tick (Rotorflight Ethos suite #2358, #2840), so the audio alert
+-- and the dashboard banner cannot disagree.
 local function mainPowerLost()
   return session.mainPowerLost == true
 end
@@ -914,7 +932,11 @@ local function announceMainPowerLost(now)
   if voltage == nil then return end
 
   if not mainPowerLost() then
-    if voltage > MAIN_POWER_LOST_VOLTS and mainPowerLostActive then
+    -- Above the pack-gone threshold for this cell count (Rotorflight Ethos suite #2840), not merely above 1 V:
+    -- with the per-cell test the flag clears only once the pack reads above it.
+    local config = session.batteryConfig
+    local backAbove = mainPower.threshold(config and config.cellCount)
+    if voltage > backAbove and mainPowerLostActive then
       mainPowerLostActive = false
       lastAlertAt.main_power = nil
       -- The voice goes out whether or not a sound file resolves, the same as
@@ -1087,6 +1109,10 @@ end
 local function announceSmartfuel(now)
   if not events.smartfuel then return end
   if session.connected ~= true then return end
+  -- A voltage-based SmartFuel runs down to 0 % while an unplugged pack's capacitors
+  -- discharge (Rotorflight Ethos suite #2840). Nothing is recorded while held, so a pack that comes back is
+  -- compared against what was last announced, as before.
+  if batteryWarningsHeld() then return end
 
   if batteryAbsent() then
     -- Start over once a pack is detected, so its first reading is seeded.
