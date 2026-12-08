@@ -94,6 +94,9 @@ local session = {
   -- true while the flight pack is gone and the receiver runs on backup power.
   -- Evaluated in updateMainPower(); the audio alert and the dashboard both read it.
   mainPowerLost = false,
+  -- true while the pack voltage falls the way an unplugged pack does, before that is
+  -- confirmed as mainPowerLost (Rotorflight Ethos suite #2840). The audio task holds back the battery warnings.
+  mainPowerFalling = false,
   mcuId = nil,
   craftName = nil,
   clockSynced = false,
@@ -417,6 +420,7 @@ local function flush()
     apiVersionMinor = session.apiVersionMinor,
     apiVersionSupported = session.apiVersionSupported,
     mainPowerLost = session.mainPowerLost,
+    mainPowerFalling = session.mainPowerFalling,
     mcuId = session.mcuId,
     craftName = session.craftName,
     batteryConfig = copyBatteryConfig(session.batteryConfig),
@@ -975,7 +979,8 @@ local function setConnected(value, mspQueue, protocol)
     session.tempMcu = nil
     session.becVoltage = nil
     session.mainPowerLost = false
-    mainPowerLatch.packSeen = false
+    session.mainPowerFalling = false
+    mainPower.resetLatch(mainPowerLatch)
     session.smartfuelMode = nil
     session.smartfuelVoltageFallPerSecond = nil
     session.smartfuelChargeDropPerSecond = nil
@@ -1031,11 +1036,23 @@ local function setConnected(value, mspQueue, protocol)
   publish()
 end
 
--- Main power lost (Rotorflight Ethos suite #2358): evaluated on every voltage change, so the
--- latch sees each reading.
-local function updateMainPower()
-  session.mainPowerLost = mainPower.evaluate(
-    tonumber(session.voltage), tonumber(session.becVoltage), mainPowerLatch)
+-- Main power lost (Rotorflight Ethos suite #2358): evaluated on every telemetry tick, after the voltage, current
+-- and BEC readings of that tick, so the latch sees each reading (the latch itself is
+-- declared with the requires, above setConnected()). Every tick and not only on a voltage
+-- change since Rotorflight Ethos suite #2840: the unplug pattern is about time as well as voltage, and a reading
+-- that stops changing is what ends a fall that is only a sag.
+local function updateMainPower(now)
+  local config = session.batteryConfig
+  local armed = session.isArmed
+  if armed ~= true and armed ~= false then armed = nil end
+  local lost, falling = mainPower.evaluate(
+    tonumber(session.voltage), tonumber(session.becVoltage), mainPowerLatch,
+    tonumber(config and config.cellCount), tonumber(session.current), now, armed)
+  if lost ~= session.mainPowerLost or falling ~= session.mainPowerFalling then
+    session.mainPowerLost = lost
+    session.mainPowerFalling = falling
+    publish()
+  end
 end
 
 local function updateVoltage(protocol)
@@ -1043,7 +1060,6 @@ local function updateVoltage(protocol)
   local value = telemetrySensors.getValue(protocol, "voltage")
   if value ~= session.voltage then
     session.voltage = value
-    updateMainPower()
     publish()
   end
 end
@@ -1208,7 +1224,6 @@ local function updateBecVoltage(protocol)
   local value = telemetrySensors.getValue(protocol, "bec_voltage")
   if value ~= session.becVoltage then
     session.becVoltage = value
-    updateMainPower()
     publish()
   end
 end
@@ -1580,6 +1595,7 @@ local function wakeup(mspQueue, protocol, transport, simSensors)
       updateEscStatus(sensorProtocol)
       updateMcuTemp(sensorProtocol)
       updateBecVoltage(sensorProtocol)
+      updateMainPower(now)
       updateFuel(sensorProtocol)
     end
 

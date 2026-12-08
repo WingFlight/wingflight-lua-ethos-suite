@@ -39,6 +39,10 @@ Available without a flight controller connection; the background task must be ru
   is detected: one reading later than before, not silenced.
 - Percentage callouts are unchanged: one per step of the callout range, as the
   reading falls past it.
+- **An unplugged pack is not announced as empty.** While *Main power lost* (Settings → Audio →
+  Events → Voltage) is on and the suite sees the pack falling away or gone, the fuel callouts
+  stay quiet, so the pilot hears *Main power lost* instead of a run of percentages and
+  *Battery empty*.
 
 ## Source
 

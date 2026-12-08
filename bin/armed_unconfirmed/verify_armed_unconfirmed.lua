@@ -126,7 +126,9 @@ local function installRequireStub()
     elseif name == "lib/system_status.lua" then
       return dofile(SUITE .. "/lib/system_status.lua")
     elseif name == "lib/main_power.lua" then
-      return { newLatch = function() return { update = function() end, isMainPowerLost = function() return false end, reset = function() end } end }
+      -- The real module: tasks/session.lua evaluates it on every telemetry tick since
+      -- Rotorflight Ethos suite #2840, and a stand-in without evaluate() would stop the tick.
+      return dofile(SUITE .. "/lib/main_power.lua")
     end
     return anyStub()
   end
