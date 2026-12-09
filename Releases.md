@@ -1,3 +1,14 @@
+# 0.0.45
+
+Use with the 0.0.45 firmware (MSP API 22.16, unchanged); the 0.0.43 and 0.0.44 firmware works too.
+Add an ELRS link card to the Setup Wizard's Receiver step with a CRSF / ELRS receiver: it compares the FC's link rate and telemetry ratio with the transmitter module's, and copies one side to the other or sets new values on both.
+Add stick center detection to the Setup Wizard's Receiver step: Center averages the centered sticks and sets rc_center.
+Set the Motor Stop PWM default to 980us, as in the 0.0.45 firmware.
+Fix Main power lost being announced only after Low voltage and Battery empty when the flight pack is unplugged.
+Fix the Tune Advisor losing an Apply's changes when the commit's answer was lost, and report a failed EEPROM save as not confirmed rather than undone.
+Fix SmartFuel's radio-side estimate no longer falling when a drop rate is 0.
+Fix dashboard governor state colours outside English and THR OFF in every language, and translate the arc maximum prefix and the ELRS Telemetry summary rows.
+
 # 0.0.44
 
 Use with the 0.0.44 firmware (MSP API 22.16, unchanged); the 0.0.43 firmware works too. On the 0.0.44 firmware the Setup Wizard's gyro check moves the surfaces much further when the model is tilted.
