@@ -107,10 +107,15 @@ local tuneHistory = requireModule("lib/tune_history.lua")
 -- Each reply is the simulator fixture with these overrides. wrongAxis[name] = {n = times, axis = a}:
 -- that many answers to that axis's request name axis a instead (rfsuite #2787).
 local reply = {seconds = 147, F = 100, releases = nil, wrongAxis = nil}
+-- The profiles the FC says the flight was flown on: {pid, rate, seconds?}; nil: firmware that
+-- cannot tell, an MSP error
+local flown = nil
+local flownAsked = 0              -- how often it was asked and answered, an MSP error included
 local asking = nil                -- the axis name of the request being answered
 local realDecode = tuneAdvisor.decode
 tuneAdvisor.decode = function(buf)
-  local data = realDecode(buf)
+  local data, reason, refused = realDecode(buf)
+  if not data then return data, reason, refused end
   data.seconds = reply.seconds
   data.a.F = reply.F
   if reply.releases then data.a.releases = reply.releases end
@@ -136,6 +141,7 @@ local handlers, requests, saved, states, task
 local function load()
   handlers, requests, saved, states = {}, {}, {}, {}
   reply.F, reply.releases = 100, nil
+  flown, flownAsked = nil, 0
   profiles.pid, profiles.rate = 1, 1
   for k in pairs(files) do files[k] = nil end
   for i = #iniWrites, 1, -1 do iniWrites[i] = nil end
@@ -163,7 +169,18 @@ end
 -- name to {n = times, reason = errorHandler reason}: that many of its sends
 -- fail instead. `limit` stops after that many requests. Returns what was asked,
 -- e.g. "roll,pitch,yaw,clear", and the clock at each request.
+-- The request for the profiles flown is answered too (fail.flown applies), but kept out of that list.
+-- A fail entry with `reply` answers with those bytes instead.
 local NAMES = {"roll", "pitch", "yaw"}
+local function isFlown(msg)
+  return msg.command == tuneAdvisor.READ_COMMAND and msg.payload[1] == 3
+end
+local function answerFlown(msg)
+  flownAsked = flownAsked + 1
+  if not flown then msg.errorHandler(true) return end
+  local s = flown.seconds or reply.seconds
+  msg.processReply(msg, {2, 3, s % 256, s // 256, flown.pid, flown.rate})
+end
 local function pump(fail, limit, seconds)
   local asked, times = {}, {}
   local stopAt = clock + (seconds or 30)
@@ -172,14 +189,19 @@ local function pump(fail, limit, seconds)
     update({isArmed = false})
     while requests[1] and not (limit and #asked >= limit) do
       local msg = table.remove(requests, 1)
-      local name = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
-      asked[#asked + 1] = name
-      times[#times + 1] = clock
+      local name = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or isFlown(msg) and "flown"
+        or NAMES[msg.payload[1] + 1]
+      if name ~= "flown" then
+        asked[#asked + 1] = name
+        times[#times + 1] = clock
+      end
       asking = name
       local f = fail and fail[name]
       if f and f.n > 0 then
         f.n = f.n - 1
-        msg.errorHandler(f.reason)
+        if f.reply then msg.processReply(msg, f.reply) else msg.errorHandler(f.reason) end
+      elseif name == "flown" then
+        answerFlown(msg)
       else
         msg.processReply(msg, msg.simulatorResponse)
       end
@@ -358,13 +380,64 @@ do
     task.wakeup()
     while requests[1] do
       local msg = table.remove(requests, 1)
-      asked[#asked + 1] = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
-      msg.processReply(msg, msg.simulatorResponse)
+      if isFlown(msg) then
+        answerFlown(msg)
+      else
+        asked[#asked + 1] = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
+        msg.processReply(msg, msg.simulatorResponse)
+      end
     end
   end
   asked = table.concat(asked, ",")
   check("a quiet session still captures, on the task's clock", asked == "roll,pitch,yaw,clear"
     and #lines() == 4, asked .. " / " .. #lines() .. " lines")
+end
+
+-- The FC keeps a flight through a profile switch and says what it was flown on
+do
+  local FLOWN = {pid = 3, rate = 2}
+  local function kept(n)
+    local flight = tuneHistory.read(MCU)[n or 1]
+    local a = flight and flight.axes[1] or {}
+    return a.pidProfile == 3 and a.rateProfile == 2
+  end
+
+  load()
+  flown = FLOWN
+  local asked = fly(147)          -- landed on PID 1, rates 1
+  check("landed on another profile: saved with the profiles flown", asked == "roll,pitch,yaw,clear" and kept()
+    and flownAsked == 1, asked .. " / " .. flownAsked)
+  asked = fly(150)
+  check("the next flight too", asked == "roll,pitch,yaw,clear" and kept(2), asked)
+
+  load()
+  asked = fly(147)
+  local a = tuneHistory.read(MCU)[1].axes[1]
+  check("firmware that cannot tell: the active profiles", asked == "roll,pitch,yaw,clear" and flownAsked == 1
+    and a.pidProfile == 1 and a.rateProfile == 1, asked)
+
+  local function disarmWith(fail, seconds)
+    load()
+    flown = FLOWN
+    update({isArmed = true})
+    update({isArmed = false})
+    return pump(fail, nil, seconds)
+  end
+  asked = disarmWith({flown = {n = 1, reason = "max_retries"}})
+  check("that answer lost on the link: asked again, not saved with the active profiles",
+    asked == "roll,pitch,yaw,clear" and kept(), asked)
+  asked = disarmWith({flown = {n = 99, reason = "max_retries"}}, 120)
+  check("lost three times: nothing saved, nothing cleared", asked == "roll,pitch,yaw" and files[HISTORY] == nil
+    and states[#states] == "failed", asked .. " / " .. table.concat(states, ","))
+  asked = disarmWith({flown = {n = 1, reply = tuneAdvisor.buildReadMessage(3, function() end).simulatorResponse}})
+  check("a late axis reply is not taken for that answer: asked again", asked == "roll,pitch,yaw,clear" and kept(),
+    asked)
+  asked = disarmWith({roll = {n = 1, reply = {2, 3, 147, 0, 3, 2}}})
+  check("that answer late, in reply to an axis read, is not a refused layout: the axis is asked again",
+    asked == "roll,roll,pitch,yaw,clear" and kept(), asked)
+  asked = disarmWith({flown = {n = 1, reply = {2, 3, 12, 0, 3, 2}}}, 40)
+  check("another flight time: the axes are read again before the save",
+    asked == "roll,pitch,yaw,roll,pitch,yaw,clear" and kept(), asked)
 end
 
 -- An FC that restarted between two reads answers with another flight

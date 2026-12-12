@@ -287,6 +287,39 @@ do
   check("reported as changed settings", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil)
 end
 
+print("Flown on one profile, landed on another: nothing to save there")
+do
+  local OTHER, HINT = "tune_advisor.other_profile_fmt", "tune_advisor.apply_hint"
+  local function shown()
+    local out, real = {}, lcd.drawText
+    lcd.drawText = function(_, _, text) out[#out + 1] = tostring(text) end
+    paintFn()
+    lcd.drawText = real
+    return table.concat(out, "\n")
+  end
+  local function activate(pid, rate)
+    session.pidProfile, session.rateProfile = pid, rate
+    subs["session.update"](session)
+    pump()
+  end
+  resetFc()
+  flightRoll = {pidProfile = 2, rateProfile = 1}
+  session.pidProfile = 2
+  openPage()
+  pump()
+  check("(control) the flown profile active: Save is on", saveEnabled == true
+    and shown():find(OTHER, 1, true) == nil and shown():find(HINT, 1, true) ~= nil, shown())
+  activate(1, 1)
+  check("another PID profile active: Save is off and the page names the one to switch to", saveEnabled == false
+    and shown():find(OTHER, 1, true) ~= nil and shown():find(HINT, 1, true) == nil, shown())
+  activate(2, 2)
+  check("another rate profile active: the same", saveEnabled == false and shown():find(OTHER, 1, true) ~= nil)
+  activate(2, 1)
+  check("switched back: Save is on again", saveEnabled == true and shown():find(OTHER, 1, true) == nil)
+  flightRoll = nil
+  activate(1, 1)
+end
+
 print("A failed or short read writes nothing")
 do
   resetFc()

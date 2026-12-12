@@ -23,6 +23,13 @@ as the newest one: a flight before a change to P, F, B, Relax or RC Rate on that
 advice is worked out against the tune you fly now. A flight on another PID or rate profile is left out too, even
 with the same values on that axis, and flights are only combined when the radio knew both profiles.
 
+You can fly on one PID or rate profile and land on another when the firmware keeps a flight through a profile
+switch. The flight controller then measures two profile pairs side by side and tells the radio which one the numbers
+belong to: the one with the most rate flight since you armed. The flight is saved under those profiles. While other
+profiles are active than the newest flight's, the suggestions end with "Flown on PID 2, rates 1. Switch to them to
+save." and *Save* is greyed out. On older firmware such a flight is lost or cut short (see *Adjustment functions*):
+stay on the profiles you flew until the flight is saved.
+
 > [!NOTE] After an update
 > The flight history file gains two columns (PID profile, rate profile). The page does not read a history with the
 > old columns, so its flights are not shown after the update. The file is replaced at the next saved flight.
@@ -118,11 +125,14 @@ Once an Apply leaves `changes.csv` above 16 KiB, it is started afresh: it keeps 
 ## Adjustment functions
 
 In-flight adjustments (*Setup* → *Controls* → *Adjustments*) can change settings the advisor compares (P, F, RC Rate
-and Relax per axis) and can switch the PID and rate profile. *Save* never switches a profile: it writes to the PID and
-rate profile that are active when you press it, and stops if they change while it reads and writes. It does not
-compare them with the profiles the flights were flown on, only the values. The firmware applies an adjustment
+and Relax per axis) and can switch the PID and rate profile. *Save* never switches a profile: it is available only
+while the PID and rate profile of the newest flight are active (when the radio knows them), and stops if they change
+while it reads and writes. The firmware applies an adjustment
 straight away and saves it when you disarm.
 
+- **A profile switch during a flight keeps the flight** on firmware that tells the radio which profiles were flown
+  (see the top of this page). It keeps two profile pairs; a third one replaces the pair with the least data. What the
+  next points say about a profile switch is for firmware without that.
 - **Adjusting during a flight starts the measurements again.** On firmware that has wingflight-firmware pull
   request #270, a PID or rate profile switch during a flight, or a change to a P, I, D, F, B or O gain, a master
   gain, Relax, the PID mode, a rate or an expo, makes the flight controller drop what it has measured and start again on the new

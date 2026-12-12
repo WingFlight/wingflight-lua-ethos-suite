@@ -82,6 +82,7 @@ local T = {
   unsupported = "@i18n(app.modules.tune_advisor.unsupported)@",
   reading = "@i18n(app.modules.tune_advisor.reading)@",
   notRead = "@i18n(app.modules.tune_advisor.not_read)@",
+  otherProfileFmt = "@i18n(app.modules.tune_advisor.other_profile_fmt)@",
   clearPrompt = "@i18n(app.modules.tune_advisor.clear_prompt)@",
   response = "@i18n(app.modules.tune_advisor.response)@",
   stops = "@i18n(app.modules.tune_advisor.stops)@",
@@ -559,7 +560,21 @@ local function open(opts)
       for i = 1, #actions do view.actions[i] = actions[i] end
       for i = 1, #whys do view.whys[i] = whys[i] end
       -- After the changes, so the compact Changes view never cuts it
-      if #view.changes > 0 then view.actions[#view.actions + 1] = T.applyHint end
+      if #view.changes > 0 then
+        -- A flight can be flown on one profile and landed on another (tasks/tune_history.lua).
+        -- Save writes to the active profiles: not the ones this advice is for then
+        local newest = flights[#flights].axes[axis]
+        local flownPid = newest and (newest.pidProfile or 0) > 0 and newest.pidProfile or link.pidProfile
+        local flownRate = newest and (newest.rateProfile or 0) > 0 and newest.rateProfile or link.rateProfile
+        local otherPid = link.pidProfile ~= nil and link.pidProfile ~= flownPid
+        local otherRate = link.rateProfile ~= nil and link.rateProfile ~= flownRate
+        if not IS_SIM and (otherPid or otherRate) then
+          clearList(view.changes)
+          view.actions[#view.actions + 1] = string.format(T.otherProfileFmt, flownPid or 0, flownRate or 0)
+        else
+          view.actions[#view.actions + 1] = T.applyHint
+        end
+      end
     end
     if capture == "failed" then table.insert(view.actions, 1, T.notRead) end
     changed()
@@ -594,14 +609,20 @@ local function open(opts)
 
   local function onSession(snapshot)
     if disposed then return end
+    local profileChanged = false
     if snapshot then
       link.connected = snapshot.connected == true
       link.armed = snapshot.isArmed == true
+      profileChanged = link.pidProfile ~= snapshot.pidProfile or link.rateProfile ~= snapshot.rateProfile
       link.pidProfile, link.rateProfile = snapshot.pidProfile, snapshot.rateProfile
     end
     -- A link loss keeps the aircraft: its saved flights do not need the link
     local nextMcuId = snapshot and snapshot.mcuId or nil
-    if nextMcuId == nil or nextMcuId == mcuId then return end
+    if nextMcuId == nil or nextMcuId == mcuId then
+      -- Whether the advice can be saved depends on the active profiles
+      if profileChanged then render() end
+      return
+    end
     mcuId = nextMcuId
     unsupported = false
     load()
