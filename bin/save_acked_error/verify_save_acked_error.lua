@@ -231,6 +231,32 @@ rt4:performSave(function() end)
 check("4. a page closed mid-save still restarts the flight controller",
   published[#published] == "reboot", table.concat(published, ","))
 
+-- 5. A page that restarts the FC after a save owes that restart whatever else happens.
+local function rebootCount()
+  local count = 0
+  for _, kind in ipairs(published) do if kind == "reboot" then count = count + 1 end end
+  return count
+end
+scenario = {}
+dialogs, published = {}, {}
+local rt5a, getWakeup5a = newRuntime({sourceFor("mixer", true)})
+rt5a.rebootAfterSave = true
+rt5a.onSaved = function() error("not enough memory") end
+rt5a:performSave(function() end)
+for _ = 1, 5 do getWakeup5a()() end
+check("5a. an error in the page's own work still restarts the FC, once", rebootCount() == 1, rebootCount())
+
+published = {}
+local rt5b = newRuntime({sourceFor("mixer", true)})
+rt5b.rebootAfterSave = true
+local savedWith
+rt5b.onSaved = function(rt) savedWith = rt.data.mixer.value end
+rt5b:performSave(function() end)
+rt5b:dispose()
+check("5b. a page closed between the acknowledgement and its next wakeup still restarts the FC",
+  rebootCount() == 1, rebootCount())
+check("5c. ... and its onSaved ran with the saved data", savedWith == 1, savedWith)
+
 if SELF_TEST then
   if failures > 0 then
     print("OK  self-test: with the old reply callback the checks go red (" .. failures .. " failed checks)")
