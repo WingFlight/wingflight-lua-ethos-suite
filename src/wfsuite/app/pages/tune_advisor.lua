@@ -62,6 +62,7 @@ local closeKey = requireModule("app/close_key.lua")
 local header = requireModule("app/header.lua")
 local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
 local tuneHistory = requireModule("lib/tune_history.lua")
+local historyReader = requireModule("lib/tune_history_reader.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local progressDialog = requireModule("app/progress_dialog.lua")
 local pidTuning = requireModule("lib/msp_pid_tuning.lua")
@@ -81,6 +82,7 @@ local T = {
   noAircraft = "@i18n(app.modules.tune_advisor.no_aircraft)@",
   unsupported = "@i18n(app.modules.tune_advisor.unsupported)@",
   reading = "@i18n(app.modules.tune_advisor.reading)@",
+  loading = "@i18n(app.msg_loading)@",
   notRead = "@i18n(app.modules.tune_advisor.not_read)@",
   clearPrompt = "@i18n(app.modules.tune_advisor.clear_prompt)@",
   response = "@i18n(app.modules.tune_advisor.response)@",
@@ -472,6 +474,9 @@ local function clearList(list)
   for i = #list, 1, -1 do list[i] = nil end
 end
 
+-- A setting the Apply record holds no row for
+local NO_ROWS = {}
+
 local function open(opts)
   opts = opts or {}
   local disposed = false
@@ -483,8 +488,9 @@ local function open(opts)
   local capture = "idle"
   local toolEnabled = nil
   local mcuId = nil               -- the session's aircraft
-  local flights = nil             -- lib/tune_history.lua read(), nil until loaded
-  local changeLog = nil           -- lib/tune_history.lua readChanges(), loaded with flights
+  local flights = nil             -- the saved flights, nil until loaded
+  local changeLog = nil           -- the Apply record by setting (reader.byKey), loaded with flights
+  local loader = nil              -- lib/tune_history_reader.lua while it reads them
   local selected = 1              -- index into AXES
   local section = SECTION_CHANGES -- compact screens only
   local actions, whys = {}, {}
@@ -524,12 +530,20 @@ local function open(opts)
     changed()
   end
 
+  -- The pilot's own value of one setting on this axis (tune_history.pilotValue()),
+  -- following only that setting's rows of the Apply record
+  local function ownValue(axis, key, value)
+    local rows = changeLog and changeLog[axis .. "|" .. key] or NO_ROWS
+    return tuneHistory.pilotValue(rows, axis, key, value)
+  end
+
   local function render()
     if disposed then return end
     if unsupported then showOnly(T.unsupported) return end
     if not mcuId then showOnly(T.noAircraft) return end
     -- The advice would change in a few seconds: show none until it does
     if capture == "reading" then showOnly(T.reading) return end
+    if loader then showOnly(T.loading) return end
     if not flights then return end
 
     local axis = AXES[selected][2]
@@ -540,11 +554,11 @@ local function open(opts)
     clearList(actions)
     clearList(whys)
     clearList(view.changes)
-    local pilotP = tuneHistory.pilotValue(changeLog, axis, "P", a.P)
+    local pilotP = ownValue(axis, "P", a.P)
     -- The pilot's own F and RC Rate on this axis, followed back the same way (rfsuite #2788)
     local own = {
-      F = tuneHistory.pilotValue(changeLog, axis, "F", a.F),
-      rcRate = tuneHistory.pilotValue(changeLog, axis, "rcRate", a.rcRate),
+      F = ownValue(axis, "F", a.F),
+      rcRate = ownValue(axis, "rcRate", a.rcRate),
     }
     view.response, view.stops = advise(a, axis, AXES[selected][1], pilotP, actions, whys, view.changes, own)
     view.axis = axis
@@ -565,10 +579,33 @@ local function open(opts)
     changed()
   end
 
-  local function load()
-    flights = mcuId and tuneHistory.read(mcuId) or nil
-    changeLog = mcuId and tuneHistory.readChanges(mcuId) or nil
-    for k in pairs(applied) do applied[k] = nil end
+  local function stopLoad()
+    if loader then loader:close() end
+    loader = nil
+  end
+
+  -- Starts reading the saved flights and the Apply record, or with
+  -- changesOnly the record alone. Nothing is parsed here: the page's wakeup
+  -- steps the reader and renders once it is done. load() also runs from bus
+  -- handlers, inside the background task's tick, where parsing both files in
+  -- one go passed Ethos' 20000-instruction limit (issue #322).
+  local function load(changesOnly)
+    stopLoad()
+    if not changesOnly then
+      flights = nil
+      for k in pairs(applied) do applied[k] = nil end
+    end
+    changeLog = nil
+    -- flights is still nil when this replaces a read that had not finished
+    if mcuId then loader = historyReader.new(mcuId, flights == nil, true) end
+    render()
+  end
+
+  -- Wakeup side of load()
+  local function stepLoad()
+    if not loader or not loader:step() then return end
+    flights, changeLog = loader.flights or flights, loader.byKey
+    loader = nil
     render()
   end
 
@@ -832,9 +869,9 @@ local function open(opts)
       -- (rotorflight-lua-ethos-suite #2837). A row the FC did not keep costs
       -- nothing: pilotValue() stops at a row that does not end at the current value.
       tuneHistory.logChanges(mcuId, done.axis, done.changes)
-      changeLog = tuneHistory.readChanges(mcuId)
       if result == true then applied[done.axis] = true end
-      render()
+      -- The record is read again over the next wakeups, as on open
+      load(true)
     end
     -- Give the form its focus back before the outcome dialog opens: Ethos drops
     -- it when the progress dialog closes (app/header.lua). Done after the
@@ -868,6 +905,7 @@ local function open(opts)
   local function goBack()
     disposed = true
     unsubscribe()
+    stopLoad()
     closeApplyDialog()
     if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
     if opts.setPaintHandler then opts.setPaintHandler(nil) end
@@ -980,6 +1018,7 @@ local function open(opts)
     opts.setCleanupHandler(function()
       disposed = true
       unsubscribe()
+      stopLoad()
       closeApplyDialog()
       applying = nil
       flights = nil
@@ -989,6 +1028,7 @@ local function open(opts)
   end
   if opts.setWakeupHandler then
     opts.setWakeupHandler(function()
+      stepLoad()
       updateApply()
       local canSave = canApply()
       if saveEnabled ~= canSave then
