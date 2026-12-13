@@ -80,7 +80,10 @@ do
   HEADER = table.concat(names, ",")
 end
 
-local tuneHistory = {MAX_FLIGHTS = MAX_FLIGHTS, AXIS_COUNT = AXIS_COUNT, TUNE_KEYS = TUNE_KEYS}
+-- FIELDS, HEADER, MARK and AXIS_NAMES are for lib/tune_history_reader.lua,
+-- which parses the file this module writes.
+local tuneHistory = {MAX_FLIGHTS = MAX_FLIGHTS, AXIS_COUNT = AXIS_COUNT, TUNE_KEYS = TUNE_KEYS,
+  FIELDS = FIELDS, HEADER = HEADER, MARK = MARK, AXIS_NAMES = AXIS_NAMES}
 
 local function safeMkdir(path)
   if os and os.mkdir then pcall(os.mkdir, path) end
@@ -246,6 +249,22 @@ local function axisOf(name)
   return nil
 end
 
+-- One line of the record, with or without its terminator: the row's axis (1..3), setting, from,
+-- to and date, or nil for a line that is not a row.
+function tuneHistory.parseChangeRow(line)
+  local date, axisName, key, from, to = line:gsub("[\r\n]+$", ""):match(ROW_PATTERN)
+  local axis = axisOf(axisName)
+  if not axis then return nil end
+  return axis, key, tonumber(from), tonumber(to), date
+end
+
+-- The record opened for reading, or nil when there is none. An interrupted restart leaves only
+-- the backup.
+function tuneHistory.openChanges(mcuId)
+  local path = changesPath(mcuId)
+  return io.open(path, "rb") or io.open(backupPath(path), "rb")
+end
+
 -- Calls fn(date, axis, key, from, to) for every row that parses, oldest first, reading the file
 -- line by line rather than as one string. Returns the bytes read and the rows that parsed, or nil
 -- when the file cannot be opened or a read fails (a failed read is not taken for the end of the
@@ -261,11 +280,10 @@ local function eachRow(path, fn)
       break
     end
     bytes = bytes + #line
-    local date, axisName, key, from, to = line:gsub("[\r\n]+$", ""):match(ROW_PATTERN)
-    local axis = axisOf(axisName)
+    local axis, key, from, to, date = tuneHistory.parseChangeRow(line)
     if axis then
       rows = rows + 1
-      if fn then fn(date, axis, key, tonumber(from), tonumber(to)) end
+      if fn then fn(date, axis, key, from, to) end
     end
   end
   pcall(function() file:close() end)
@@ -397,42 +415,13 @@ end
 -- contains}, contains being the {date, seconds} of a saved flight this one's
 -- reading also holds (a mark line, see the top of this file), else nil.
 -- A missing or foreign file reads as no flights.
+-- All in one call, which is too much work for one Ethos callback beside anything
+-- else: the page reads through lib/tune_history_reader.lua a flight per wakeup
+-- instead, and the parser lives there, out of this boot-resident module.
 function tuneHistory.read(mcuId)
-  local flights = {}
-  local text = ini.load_file_as_string(tuneHistory.path(mcuId))
-  if not text then return flights end
-  local lines = splitLines(text)
-  if lines[1] ~= HEADER then return flights end
-
-  local current, lastWasRow = nil, false
-  for i = 2, #lines do
-    local cols = {}
-    for v in (lines[i] .. ","):gmatch("([^,]*),") do cols[#cols + 1] = v end
-    local axis = nil
-    for n = 1, AXIS_COUNT do
-      if AXIS_NAMES[n] == cols[3] then axis = n end
-    end
-    local isRow = axis ~= nil and #cols == #FIELDS + 3
-    if not isRow and lastWasRow then
-      -- A mark belongs to the flight whose row is just before it
-      local markDate, markSeconds = markOf(lines[i])
-      if markDate then current.contains = {date = markDate, seconds = markSeconds} end
-    end
-    lastWasRow = isRow
-    if isRow then
-      if not current or current.date ~= cols[1] or current.axes[axis] then
-        current = {date = cols[1], seconds = tonumber(cols[2]) or 0, axes = {}}
-        flights[#flights + 1] = current
-      end
-      local a = newAxis()
-      for n, f in ipairs(FIELDS) do
-        local v = tonumber(cols[n + 3]) or 0
-        if f.band then a[f.band][f.index][f[2]] = v else a[f[2]] = v end
-      end
-      current.axes[axis] = a
-    end
-  end
-  return flights
+  local reader = requireModule("lib/tune_history_reader.lua").new(mcuId, true, false)
+  while not reader:step() do end
+  return reader.flights
 end
 
 -- Flights are combined only on the same tune and the same PID and rate profile, and only when

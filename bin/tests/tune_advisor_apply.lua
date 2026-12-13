@@ -116,6 +116,25 @@ tuneHistory.read = function() return fixtureFlights() end
 tuneHistory.logChanges = function(_, axis, changes) logged[#logged + 1] = {axis = axis, changes = changes} end
 local changeLog = {}              -- what changes.csv holds: {axis, key, from, to} rows
 tuneHistory.readChanges = function() return changeLog end
+-- The page reads both files through lib/tune_history_reader.lua, a step per
+-- wakeup; the fixtures above are handed over grouped by setting, as the real
+-- reader does. readerSteps is how many steps a read takes.
+local readerSteps = 1
+local realReader = assert(loadfile(ROOT .. "lib/tune_history_reader.lua"))()
+cache["lib/tune_history_reader.lua"] = {new = function(mcuId, history, changes)
+  local rows = changes and tuneHistory.readChanges(mcuId) or nil
+  local left = readerSteps
+  return {
+    flights = history and tuneHistory.read(mcuId) or nil,
+    changes = rows,
+    byKey = rows and realReader.group(rows) or nil,
+    step = function()
+      left = left - 1
+      return left <= 0
+    end,
+    close = function() end,
+  }
+end}
 
 -- The FC: each codec's simulator fixture, decoded
 local fc
@@ -498,6 +517,39 @@ do
   local sent = applyNow(function(m) if m.command == 204 then writes = writes + 1 return "error" end end)
   check("tried a bounded number of times", writes == 6 and not has(sent, EEPROM), writes .. " attempts")
   check("reported as a failed write", lastMessage():find("tune_advisor.err_write", 1, true) ~= nil, lastMessage())
+end
+
+print("Save waits while the flights are read again after a save")
+do
+  resetFc()
+  openPage()
+  pump()
+  check("Save is enabled before the save", saveEnabled == true)
+  readerSteps = 3
+  subs["tune_history.saved"](session.mcuId)
+  readerSteps = 1
+  wakeup()
+  check("Save is off while the flights are read again", saveEnabled == false)
+  wakeup()
+  wakeup()
+  check("Save comes back once the flights are read", saveEnabled == true)
+end
+
+print("A flight saved during an Apply is still read when the Apply ends first")
+do
+  resetFc()
+  openPage()
+  pump()
+  applyNow(function(m)
+    if m.command ~= EEPROM then return nil end
+    readerSteps = 1000            -- this read is still open when the Apply ends
+    subs["tune_history.saved"](session.mcuId)
+    readerSteps = 1
+    return "error"                -- not confirmed: the advice stays available
+  end)
+  wakeup()
+  wakeup()
+  check("the flights are read, and the advice is back", saveEnabled == true)
 end
 
 print("A failed write is never committed")
