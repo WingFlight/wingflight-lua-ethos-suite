@@ -24,7 +24,7 @@ M.STYLES = {
   -- XA (extreme aerobatics): every axis at or above 615 deg/s, where the
   -- default F (65) asks for full surface throw, so full stick reaches full
   -- throw in MANUAL and with the gyro gain turned down.
-  {key = "xa", rate = {roll = 800, pitch = 650, yaw = 625}, expo = 40, relax = 7, relaxLevel = 15},
+  {key = "xa", rate = {roll = 800, pitch = 650, yaw = 625}, expo = 60, relax = 7, relaxLevel = 15},
 }
 
 M.AXES = {"roll", "pitch", "yaw"}
