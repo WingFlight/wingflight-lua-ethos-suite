@@ -11680,6 +11680,13 @@
           "reverse_text": false,
           "translation": "Trainer"
         },
+        "sty_xa": {
+          "english": "XA",
+          "max_length": 2,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "XA"
+        },
         "surface_aileron": {
           "english": "Aileron",
           "max_length": 7,
