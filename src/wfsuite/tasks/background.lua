@@ -42,8 +42,10 @@
 --    (the single biggest step) dropped from ~1.0s while contending with
 --    the boot storm to ~0.68s once deferred past it -- back to the same
 --    number measured with no staging at all.
--- 2. Once past the defer window, taskWakeup() runs every remaining step
---    to completion in that one call -- no further per-tick splitting.
+-- 2. Once past the defer window, taskWakeup() runs the remaining steps
+--    back to back, and yields to the next tick only when a call has used
+--    LOAD_INSTRUCTION_LIMIT percent of the instructions Ethos allows it
+--    (it aborts the call at 100%). Nothing is split finer than that:
 --    An earlier version DID split further, spending only up to a small
 --    time budget per call and yielding the rest to later ticks, on the
 --    theory that system.registerTask()'s wakeup() cadence might still be
@@ -189,11 +191,9 @@ local function onSettingsUpdate(snapshot)
   memoryLogsEnabled = settingsStore.memoryLogsEnabled(snapshot)
 end
 
--- system.registerTask's `init` runs once for this task's whole lifetime,
--- not per model switch -- so if the radio's active model changes to one
--- with a different receiver protocol (S.Port <-> CRSF/ELRS) without the
--- background task itself reloading, `protocol`/`transport` would otherwise
--- stay stuck at whatever runDeferredInit() first saw.
+-- The active model's receiver protocol (S.Port <-> CRSF/ELRS) can change
+-- without a model switch, when the pilot enables another RF module, and Ethos
+-- calls this task's `init` only at boot and on a model switch.
 --
 -- Detect-and-hold: only ACTS when detect()'s answer actually differs from
 -- the held `protocol` -- but still polls detect() itself every tick this
@@ -312,11 +312,6 @@ local function runDeferredInit()
   end
   pendingMspRequests = {}
 
-  lastMemoryLogAt = nil
-  -- A reloaded task (a model switch reloads it) starts a fresh window rather
-  -- than reporting a minimum from its previous life. Guarded: on a first boot
-  -- that has never logged a line, the probe was never loaded.
-  if stackProbe then stackProbe.reset() end
   registerSubtasks()
 
   -- Published last, once mspQueue/msp.request/scheduler jobs are all
@@ -325,8 +320,8 @@ local function runDeferredInit()
   publishTaskStatus()
 end
 
--- All run to completion in a single taskWakeup() call, once past the
--- boot-storm defer window -- see the header comment above. mspQueue/
+-- Run by taskWakeup() in as few calls as the instruction limit allows, once
+-- past the boot-storm defer window -- see the header comment above. mspQueue/
 -- session/logging/audio_events/audio_switches are all handed the
 -- bus/settingsStore/debugLog/mspCommon instances already loaded earlier
 -- in this same list explicitly, rather than loadfile()'ing their own
@@ -392,6 +387,10 @@ local loadSteps = {
 local loadStepIndex = 1
 local loadComplete = false
 
+-- Optional Ethos 26.1.3+ instruction budget; older radios load in one go.
+local getInstructionsUsage = system and system.getInstructionsUsage
+local LOAD_INSTRUCTION_LIMIT = 50
+
 -- Boot-storm defer: don't even attempt the first load step until
 -- BOOT_DEFER_S has passed since this task's init(). The previous commit
 -- found taskWakeup()'s own cadence unpredictably slow specifically during
@@ -410,7 +409,40 @@ local loadComplete = false
 local BOOT_DEFER_S = 2.0
 local bootDeferUntil
 
+-- Ethos calls `init` again on every model switch, in the same Lua state: the
+-- modules, their bus subscriptions and the settings are all still there. Doing
+-- the first-time setup again would add a second handler for each subscription
+-- and spend most of a callback's instruction limit, so only what belongs to the
+-- model that was left is dropped here.
+local function resumeAfterModelSwitch()
+  -- Through the old transport, as in checkTransportChange().
+  mspQueue:clear()
+  transport, protocol, moduleNumber = mspTransportSelect.select()
+  mspCommon.setTransport(transport)
+  telemetrySensors.reset()
+  session.onModelSwitch()
+  -- Makes it look its switch sources up again.
+  audioSwitches.setSettings(settingsStore.load())
+  lastMemoryLogAt = nil
+  -- A fresh window rather than a minimum from the previous model. Guarded: if
+  -- no line was ever logged, the probe was never loaded.
+  if stackProbe then stackProbe.reset() end
+  -- A tick cut off by the switch is not a stall.
+  watchdog:beat()
+  registerSubtasks()
+  publishTaskStatus()
+end
+
+local started = false -- the one-time part of taskInit() has run
+
 local function taskInit()
+  if started then
+    -- Not complete: the first load is still under way and simply carries on.
+    if loadComplete then resumeAfterModelSwitch() end
+    return
+  end
+  started = true
+
   -- Deliberately kept to trivial, near-instant work -- see the header
   -- comment on why: everything else real happens in taskWakeup(), the one
   -- callback here unambiguously driven per-tick by Ethos.
@@ -440,13 +472,14 @@ local function taskWakeup()
       -- not even a step, until it passes.
       return
     end
-    -- Past the defer window: run every remaining step to completion in
-    -- this one call, no further per-tick splitting -- see the header
-    -- comment on why that was tried and reverted.
-    for i = loadStepIndex, #loadSteps do
-      loadSteps[i]()
+    -- Past the defer window: see point 2 of the header comment.
+    while loadStepIndex <= #loadSteps do
+      loadSteps[loadStepIndex]()
+      loadStepIndex = loadStepIndex + 1
+      if getInstructionsUsage and getInstructionsUsage() >= LOAD_INSTRUCTION_LIMIT then return end
     end
-    loadStepIndex = #loadSteps + 1
+    -- runDeferredInit() needs the settings; they are read a slice per tick.
+    if not settingsStore.loadStep() then return end
     loadComplete = true
     runDeferredInit()
     return
@@ -469,6 +502,8 @@ local function taskWakeup()
   if not lastTaskStatusAt or (now - lastTaskStatusAt) >= TASK_STATUS_INTERVAL then
     publishTaskStatus(now)
   end
+  -- Reads settings.ini again after a page saved it; nothing to do otherwise.
+  settingsStore.loadStep()
 end
 
 local function taskEvent()
