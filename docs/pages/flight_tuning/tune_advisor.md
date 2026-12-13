@@ -34,7 +34,9 @@ with the stick centred after each one, which one flight may or may not give.
 *Configuration* → *Flight Tuning* → *Tune Advisor*
 
 Requires a running background task. The page works from the flights saved for the connected model, and
-updates when a flight is saved while it is open, about 10 seconds after you disarm. Until then it shows "Reading
+updates when a flight is saved while it is open, about 10 seconds after you disarm. When the page opens,
+after a flight is saved and after *Save*, it reads the saved flights and the record of applied changes over a
+moment, and shows "Loading..." in place of the advice until it is done. After a disarm it shows "Reading
 the last flight..." in place of the advice, with *Save* and the erase button greyed out. If the radio could not
 read or save the flight, the advice from the saved flights comes back with "Last flight not saved. Retry at the
 next disarm." above it until you arm again. Without a model connected since the page opened it shows "Connect to
