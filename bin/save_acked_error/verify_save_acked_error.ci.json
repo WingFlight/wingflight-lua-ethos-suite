@@ -1,0 +1,7 @@
+{
+  "id": "save-acked-error",
+  "name": "Save acknowledged, then a page error",
+  "step": "Check that an error after an acknowledged save is not reported as a failed save",
+  "script": "bin/save_acked_error/verify_save_acked_error.lua",
+  "rationale": "The MSP queue reports an error raised in a reply callback to the message's errorHandler as\n\"callback_error\". The EEPROM write's reply callback ran the page's own clean-up, so running out of\nmemory or instructions there showed \"Save failed\" about values the flight controller had stored.\n\nThe harness drives the real page_runtime against a bus that reports callback errors the same way. It\npins that such an error opens no failure dialog and leaves the page usable, that an answered dialog is\nlet go of, and that a refused EEPROM write still fails and a page closed mid-save still restarts."
+}
