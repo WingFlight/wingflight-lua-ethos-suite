@@ -1,7 +1,7 @@
 -- Setup Wizard step: Flying style. Opened by app/pages/setup_wizard.lua.
 --
 -- The radio's copy of wingflight-configurator's StepStyle.svelte: Trainer,
--- Sport or 3D, each a set of rates (deg/s at full stick, expo) and I-term
+-- Sport, 3D or XA, each a set of rates (deg/s at full stick, expo) and I-term
 -- relax for roll, pitch and yaw (lib/setup_wizard_styles.lua). Applied to the
 -- current rate and PID profiles: MSP_SET_RC_TUNING and MSP_SET_PID_PROFILE
 -- with the whole records read back, only the style's fields changed.
@@ -28,6 +28,7 @@ local NAMES = {
   trainer = "@i18n(app.modules.setup_wizard.sty_trainer)@",
   sport = "@i18n(app.modules.setup_wizard.sty_sport)@",
   ["3d"] = "@i18n(app.modules.setup_wizard.sty_3d)@",
+  xa = "@i18n(app.modules.setup_wizard.sty_xa)@",
 }
 
 local function copy(t)

@@ -92,7 +92,7 @@ only when something stops the wizard moving the surfaces (see below), including
 | 13. Gyro direction | The wizard switches ANGLE on. For each axis, move the model as the screen says; the surfaces should push back the way the arrows show. If one doesn't, the board orientation is wrong: run the Sensors step again (the step list). Don't reverse servos for this. |
 | 14. Trim and gain | Trim: trim buttons on one channel (the flight controller keeps the trim), a channel per trim (the radio keeps it), or Auto trim only. The screen says what to set up in the radio's mixes, then **Detect** finds the channel when you press a trim button. Gain: one knob, one per axis, or none; turn the knob end to end to find it (0–150 %, centre 75 %). |
 | 15. Mode switches | One screen per mode the flight controller offers (ARM, MANUAL, ATT HOLD, TRAINER, AUTO TRIM, PASSTHROUGH): **Assign** / **Change**, then flick the switch to its on position; **Remove** clears it. Only ARM is required. |
-| 16. Flying style | Trainer, Sport or 3D: rates (°/s at full stick, expo) and I-term relax for roll, pitch and yaw, on the current rate and PID profiles. |
+| 16. Flying style | Trainer, Sport, 3D or XA: rates (°/s at full stick, expo) and I-term relax for roll, pitch and yaw, on the current rate and PID profiles. |
 | 17. Finish | What the model has (type, surfaces, ESC protocol, throws, style, ARM switch), then the checks before the first flight, and **Save and finish**. |
 
 ## Direction

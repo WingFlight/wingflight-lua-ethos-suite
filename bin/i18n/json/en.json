@@ -10522,6 +10522,12 @@
           "needs_translation": false,
           "max_length": 2
         },
+        "sty_xa": {
+          "english": "XA",
+          "translation": "XA",
+          "needs_translation": false,
+          "max_length": 2
+        },
         "fin_title": {
           "english": "Finish",
           "translation": "Finish",
