@@ -107,10 +107,15 @@ local tuneHistory = requireModule("lib/tune_history.lua")
 -- Each reply is the simulator fixture with these overrides. wrongAxis[name] = {n = times, axis = a}:
 -- that many answers to that axis's request name axis a instead (rfsuite #2787).
 local reply = {seconds = 147, F = 100, releases = nil, wrongAxis = nil}
+-- The profiles the FC says the flight was flown on: {pid, rate, seconds?}; nil: firmware that
+-- cannot tell, an MSP error
+local flown = nil
+local flownAsked = 0              -- how often it was asked and answered, an MSP error included
 local asking = nil                -- the axis name of the request being answered
 local realDecode = tuneAdvisor.decode
 tuneAdvisor.decode = function(buf)
-  local data = realDecode(buf)
+  local data, reason, refused = realDecode(buf)
+  if not data then return data, reason, refused end
   data.seconds = reply.seconds
   data.a.F = reply.F
   if reply.releases then data.a.releases = reply.releases end
@@ -128,14 +133,18 @@ os.clock = function() return clock end
 os.date = function() return string.format("2026-11-16 %08.1f", clock) end
 
 local MCU = "abc123"
+local OTHER = "def456"            -- a second aircraft, for the swap cases
 local HISTORY = "LOGS:/wfsuite/tune/" .. MCU .. "/history.csv"
+local currentMcu = MCU            -- the FC the link is connected to
 
 -- The active profiles every session update reports; false: unknown
 local profiles = {pid = 1, rate = 1}
 local handlers, requests, saved, states, task
 local function load()
   handlers, requests, saved, states = {}, {}, {}, {}
+  currentMcu = MCU
   reply.F, reply.releases = 100, nil
+  flown, flownAsked = nil, 0
   profiles.pid, profiles.rate = 1, 1
   for k in pairs(files) do files[k] = nil end
   for i = #iniWrites, 1, -1 do iniWrites[i] = nil end
@@ -151,7 +160,7 @@ local function load()
 end
 
 local function update(fields)
-  local snapshot = {connected = true, mcuId = MCU, craftName = "Wing",
+  local snapshot = {connected = true, mcuId = currentMcu, craftName = "Wing",
     pidProfile = profiles.pid or nil, rateProfile = profiles.rate or nil}
   for k, v in pairs(fields) do snapshot[k] = v end
   if fields.mcuId == false then snapshot.mcuId = nil end
@@ -163,7 +172,18 @@ end
 -- name to {n = times, reason = errorHandler reason}: that many of its sends
 -- fail instead. `limit` stops after that many requests. Returns what was asked,
 -- e.g. "roll,pitch,yaw,clear", and the clock at each request.
+-- The request for the profiles flown is answered too (fail.flown applies), but kept out of that list.
+-- A fail entry with `reply` answers with those bytes instead.
 local NAMES = {"roll", "pitch", "yaw"}
+local function isFlown(msg)
+  return msg.command == tuneAdvisor.READ_COMMAND and msg.payload[1] == 3
+end
+local function answerFlown(msg)
+  flownAsked = flownAsked + 1
+  if not flown then msg.errorHandler(true) return end
+  local s = flown.seconds or reply.seconds
+  msg.processReply(msg, {2, 3, s % 256, s // 256, flown.pid, flown.rate})
+end
 local function pump(fail, limit, seconds)
   local asked, times = {}, {}
   local stopAt = clock + (seconds or 30)
@@ -172,14 +192,19 @@ local function pump(fail, limit, seconds)
     update({isArmed = false})
     while requests[1] and not (limit and #asked >= limit) do
       local msg = table.remove(requests, 1)
-      local name = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
-      asked[#asked + 1] = name
-      times[#times + 1] = clock
+      local name = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or isFlown(msg) and "flown"
+        or NAMES[msg.payload[1] + 1]
+      if name ~= "flown" then
+        asked[#asked + 1] = name
+        times[#times + 1] = clock
+      end
       asking = name
       local f = fail and fail[name]
       if f and f.n > 0 then
         f.n = f.n - 1
-        msg.errorHandler(f.reason)
+        if f.reply then msg.processReply(msg, f.reply) else msg.errorHandler(f.reason) end
+      elseif name == "flown" then
+        answerFlown(msg)
       else
         msg.processReply(msg, msg.simulatorResponse)
       end
@@ -358,13 +383,64 @@ do
     task.wakeup()
     while requests[1] do
       local msg = table.remove(requests, 1)
-      asked[#asked + 1] = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
-      msg.processReply(msg, msg.simulatorResponse)
+      if isFlown(msg) then
+        answerFlown(msg)
+      else
+        asked[#asked + 1] = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
+        msg.processReply(msg, msg.simulatorResponse)
+      end
     end
   end
   asked = table.concat(asked, ",")
   check("a quiet session still captures, on the task's clock", asked == "roll,pitch,yaw,clear"
     and #lines() == 4, asked .. " / " .. #lines() .. " lines")
+end
+
+-- The FC keeps a flight through a profile switch and says what it was flown on
+do
+  local FLOWN = {pid = 3, rate = 2}
+  local function kept(n)
+    local flight = tuneHistory.read(MCU)[n or 1]
+    local a = flight and flight.axes[1] or {}
+    return a.pidProfile == 3 and a.rateProfile == 2
+  end
+
+  load()
+  flown = FLOWN
+  local asked = fly(147)          -- landed on PID 1, rates 1
+  check("landed on another profile: saved with the profiles flown", asked == "roll,pitch,yaw,clear" and kept()
+    and flownAsked == 1, asked .. " / " .. flownAsked)
+  asked = fly(150)
+  check("the next flight too", asked == "roll,pitch,yaw,clear" and kept(2), asked)
+
+  load()
+  asked = fly(147)
+  local a = tuneHistory.read(MCU)[1].axes[1]
+  check("firmware that cannot tell: the active profiles", asked == "roll,pitch,yaw,clear" and flownAsked == 1
+    and a.pidProfile == 1 and a.rateProfile == 1, asked)
+
+  local function disarmWith(fail, seconds)
+    load()
+    flown = FLOWN
+    update({isArmed = true})
+    update({isArmed = false})
+    return pump(fail, nil, seconds)
+  end
+  asked = disarmWith({flown = {n = 1, reason = "max_retries"}})
+  check("that answer lost on the link: asked again, not saved with the active profiles",
+    asked == "roll,pitch,yaw,clear" and kept(), asked)
+  asked = disarmWith({flown = {n = 99, reason = "max_retries"}}, 120)
+  check("lost three times: nothing saved, nothing cleared", asked == "roll,pitch,yaw" and files[HISTORY] == nil
+    and states[#states] == "failed", asked .. " / " .. table.concat(states, ","))
+  asked = disarmWith({flown = {n = 1, reply = tuneAdvisor.buildReadMessage(3, function() end).simulatorResponse}})
+  check("a late axis reply is not taken for that answer: asked again", asked == "roll,pitch,yaw,clear" and kept(),
+    asked)
+  asked = disarmWith({roll = {n = 1, reply = {2, 3, 147, 0, 3, 2}}})
+  check("that answer late, in reply to an axis read, is not a refused layout: the axis is asked again",
+    asked == "roll,roll,pitch,yaw,clear" and kept(), asked)
+  asked = disarmWith({flown = {n = 1, reply = {2, 3, 12, 0, 3, 2}}}, 40)
+  check("another flight time: the axes are read again before the save",
+    asked == "roll,pitch,yaw,roll,pitch,yaw,clear" and kept(), asked)
 end
 
 -- An FC that restarted between two reads answers with another flight
@@ -665,6 +741,64 @@ end
 do
   heldCase("arm", function() profiles.pid = false end)
   check("profiles unknown: no mark", savedSeconds() == "140,200" and marks() == 0, seen())
+end
+
+-- A 120 s flight saved with its clear timed out, then another 120 s flight flown on
+-- other profiles. The same seconds are not the same flight: it is saved, not skipped
+-- and cleared unsaved (rotorflight-lua-ethos-suite pull request #2860).
+do
+  load()
+  flown = {pid = 1, rate = 1}
+  flyUncleared(120, "fail")
+  check("the first 120 s flight is saved, its clear not done", savedSeconds() == "120", seen())
+  flown = {pid = 2, rate = 2}
+  local asked = fly(120)
+  check("a 120 s flight on other profiles is saved too", savedSeconds() == "120,120", asked .. " / " .. seen())
+  check("and only then cleared", asked == "roll,pitch,yaw,clear", asked)
+end
+
+-- The clear of a saved flight is refused once, then another aircraft connects. That
+-- aircraft gets neither a clear nor a read: the clear belongs to the FC that holds the
+-- saved flight. Back on that aircraft its FC still holds the flight, so the same
+-- reading is not saved again.
+do
+  load()
+  reply.seconds, reply.F = 147, 100
+  clock = clock + 60
+  update({isArmed = true})
+  update({isArmed = false})
+  local asked = pump({clear = {n = 1, reason = "link"}}, 4)
+  check("a clear refused once is still to go", asked == "roll,pitch,yaw,clear", asked)
+
+  currentMcu = OTHER
+  asked = pump(nil, 1)
+  check("another aircraft gets neither a clear nor a read", asked == "", asked)
+
+  currentMcu = MCU
+  asked = fly(147)
+  check("the saved aircraft's FC still holds the flight: the same reading is not saved again",
+    asked == "roll,pitch,yaw,clear" and #lines() == 4, asked .. " / " .. #lines() .. " lines")
+end
+
+-- A flight disarmed on one aircraft, the link lost before its capture, and another
+-- aircraft connected: the flight is in the FC of the first, so the other is not read.
+do
+  load()
+  reply.seconds, reply.F = 147, 100
+  update({isArmed = true})
+  update({isArmed = false})
+  update({connected = false, isArmed = false})
+  currentMcu = OTHER
+  update({connected = true, isArmed = false})
+  local asked = pump(nil, 1)
+  check("after a swap the flight is not read from the other aircraft's FC",
+    asked == "" and files["LOGS:/wfsuite/tune/" .. OTHER .. "/history.csv"] == nil, asked)
+
+  currentMcu = MCU
+  asked = pump(nil, 4)
+  check("back on the disarmed aircraft its flight is read and saved to it",
+    asked == "roll,pitch,yaw,clear" and #lines() == 4
+      and files["LOGS:/wfsuite/tune/" .. OTHER .. "/history.csv"] == nil, asked .. " / " .. #lines() .. " lines")
 end
 
 do

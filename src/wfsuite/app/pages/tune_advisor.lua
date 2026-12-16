@@ -84,6 +84,9 @@ local T = {
   reading = "@i18n(app.modules.tune_advisor.reading)@",
   loading = "@i18n(app.msg_loading)@",
   notRead = "@i18n(app.modules.tune_advisor.not_read)@",
+  otherProfileFmt = "@i18n(app.modules.tune_advisor.other_profile_fmt)@",
+  otherPidFmt = "@i18n(app.modules.tune_advisor.other_pid_fmt)@",
+  otherRateFmt = "@i18n(app.modules.tune_advisor.other_rate_fmt)@",
   clearPrompt = "@i18n(app.modules.tune_advisor.clear_prompt)@",
   response = "@i18n(app.modules.tune_advisor.response)@",
   stops = "@i18n(app.modules.tune_advisor.stops)@",
@@ -500,8 +503,10 @@ local function open(opts)
   -- What paint shows. layout (the wrapped lines) is rebuilt on the next
   -- paint after a change, never on a paint with nothing new. changes and
   -- tune (the tune the advice is for) are what Apply writes and checks.
+  -- flownPid, flownRate: the profiles the newest flight names, nil when it does not
+  -- name them. Apply holds the FC to these.
   local view = {data = "-", response = "-", stops = "-", actions = {}, whys = {}, layout = nil,
-    axis = nil, changes = {}, tune = {}}
+    axis = nil, changes = {}, tune = {}, flownPid = nil, flownRate = nil}
 
   -- Apply state. applying is set from the press until the wakeup handler
   -- takes applyResult (true, or the error text) set by the MSP callbacks;
@@ -537,6 +542,14 @@ local function open(opts)
     return tuneHistory.pilotValue(rows, axis, key, value)
   end
 
+  -- The hint that the advice was flown on other profiles, naming only those the
+  -- radio knows: a profile the flight and the telemetry both lack is not named
+  local function otherProfileText(pid, rate)
+    if pid and rate then return string.format(T.otherProfileFmt, pid, rate) end
+    if pid then return string.format(T.otherPidFmt, pid) end
+    return string.format(T.otherRateFmt, rate)
+  end
+
   local function render()
     if disposed then return end
     if unsupported then showOnly(T.unsupported) return end
@@ -554,6 +567,7 @@ local function open(opts)
     clearList(actions)
     clearList(whys)
     clearList(view.changes)
+    view.flownPid, view.flownRate = nil, nil
     local pilotP = ownValue(axis, "P", a.P)
     -- The pilot's own F and RC Rate on this axis, followed back the same way (rfsuite #2788)
     local own = {
@@ -573,7 +587,24 @@ local function open(opts)
       for i = 1, #actions do view.actions[i] = actions[i] end
       for i = 1, #whys do view.whys[i] = whys[i] end
       -- After the changes, so the compact Changes view never cuts it
-      if #view.changes > 0 then view.actions[#view.actions + 1] = T.applyHint end
+      if #view.changes > 0 then
+        -- A flight can be flown on one profile and landed on another (tasks/tune_history.lua).
+        -- Save writes to the active profiles: not the ones this advice is for then
+        local newest = flights[#flights].axes[axis]
+        local knownPid = newest and (newest.pidProfile or 0) > 0 and newest.pidProfile or nil
+        local knownRate = newest and (newest.rateProfile or 0) > 0 and newest.rateProfile or nil
+        view.flownPid, view.flownRate = knownPid, knownRate
+        local flownPid = knownPid or link.pidProfile
+        local flownRate = knownRate or link.rateProfile
+        local otherPid = link.pidProfile ~= nil and link.pidProfile ~= flownPid
+        local otherRate = link.rateProfile ~= nil and link.rateProfile ~= flownRate
+        if not IS_SIM and (otherPid or otherRate) then
+          clearList(view.changes)
+          view.actions[#view.actions + 1] = otherProfileText(flownPid, flownRate)
+        else
+          view.actions[#view.actions + 1] = T.applyHint
+        end
+      end
     end
     if capture == "failed" then table.insert(view.actions, 1, T.notRead) end
     changed()
@@ -631,14 +662,20 @@ local function open(opts)
 
   local function onSession(snapshot)
     if disposed then return end
+    local profileChanged = false
     if snapshot then
       link.connected = snapshot.connected == true
       link.armed = snapshot.isArmed == true
+      profileChanged = link.pidProfile ~= snapshot.pidProfile or link.rateProfile ~= snapshot.rateProfile
       link.pidProfile, link.rateProfile = snapshot.pidProfile, snapshot.rateProfile
     end
     -- A link loss keeps the aircraft: its saved flights do not need the link
     local nextMcuId = snapshot and snapshot.mcuId or nil
-    if nextMcuId == nil or nextMcuId == mcuId then return end
+    if nextMcuId == nil or nextMcuId == mcuId then
+      -- Whether the advice can be saved depends on the active profiles
+      if profileChanged then render() end
+      return
+    end
     mcuId = nextMcuId
     unsupported = false
     load()
@@ -757,7 +794,7 @@ local function open(opts)
     local data, axis = applying.data, applying.axis
     -- The FC must still hold the tune the advice was worked out for
     if link.armed then finish(T.errArmed) return end
-    if link.pidProfile ~= applying.pidProfile or link.rateProfile ~= applying.rateProfile then
+    if link.pidProfile ~= applying.linkPid or link.rateProfile ~= applying.linkRate then
       finish(T.errChanged) return
     end
     for k, value in pairs(applying.tune) do
@@ -816,8 +853,13 @@ local function open(opts)
     local tune, changes = {}, {}
     for k, v in pairs(view.tune) do tune[k] = v end
     for i, c in ipairs(view.changes) do changes[i] = c end
+    -- The FC must be on the profiles the newest flight names, whatever the telemetry
+    -- says or lacks: the first MSP_STATUS check holds it to them. Profiles the flight
+    -- does not name are the active ones, as before. linkPid and linkRate are the
+    -- telemetry's, which must not change while the Apply runs.
     applying = {axis = view.axis, tune = tune, changes = changes, data = {},
-      pidProfile = link.pidProfile, rateProfile = link.rateProfile}
+      pidProfile = view.flownPid or link.pidProfile, rateProfile = view.flownRate or link.rateProfile,
+      linkPid = link.pidProfile, linkRate = link.rateProfile}
     applyResult = nil
     applyStage, shownStage = T.stageRead, T.stageRead
     applyDialog = progressDialog.open({title = PAGE_TITLE, message = T.stageRead})

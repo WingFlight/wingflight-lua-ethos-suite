@@ -306,6 +306,85 @@ do
   check("reported as changed settings", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil)
 end
 
+print("Flown on one profile, landed on another: nothing to save there")
+do
+  local OTHER, HINT = "tune_advisor.other_profile_fmt", "tune_advisor.apply_hint"
+  local function shown()
+    local out, real = {}, lcd.drawText
+    lcd.drawText = function(_, _, text) out[#out + 1] = tostring(text) end
+    paintFn()
+    lcd.drawText = real
+    return table.concat(out, "\n")
+  end
+  local function activate(pid, rate)
+    session.pidProfile, session.rateProfile = pid, rate
+    subs["session.update"](session)
+    pump()
+  end
+  resetFc()
+  flightRoll = {pidProfile = 2, rateProfile = 1}
+  session.pidProfile = 2
+  openPage()
+  pump()
+  check("(control) the flown profile active: Save is on", saveEnabled == true
+    and shown():find(OTHER, 1, true) == nil and shown():find(HINT, 1, true) ~= nil, shown())
+  activate(1, 1)
+  check("another PID profile active: Save is off and the page names the one to switch to", saveEnabled == false
+    and shown():find(OTHER, 1, true) ~= nil and shown():find(HINT, 1, true) == nil, shown())
+  activate(2, 2)
+  check("another rate profile active: the same", saveEnabled == false and shown():find(OTHER, 1, true) ~= nil)
+  activate(2, 1)
+  check("switched back: Save is on again", saveEnabled == true and shown():find(OTHER, 1, true) == nil)
+
+  -- A profile missing from the telemetry, and the flight naming PID 2 and rates 2:
+  -- Save stays on, so Apply must hold the FC to the flight's profiles, not take
+  -- whichever is active (rotorflight-lua-ethos-suite pull request #2860)
+  flightRoll = {pidProfile = 2, rateProfile = 2}
+  for _, missing in ipairs({"pid", "rate"}) do
+    resetFc()
+    session.pidProfile = missing ~= "pid" and 2 or nil
+    session.rateProfile = missing ~= "rate" and 2 or nil
+    fcProfile.pid = missing == "pid" and 1 or 2
+    fcProfile.rate = missing == "rate" and 1 or 2
+    openPage()
+    pump()
+    local before = snapshot()
+    local sent = applyNow()
+    check(missing .. " profile missing from the telemetry, the FC on another: nothing is written",
+      sent ~= nil and changedFields(before) == "" and not has(sent, 202) and not has(sent, EEPROM),
+      sent and table.concat(sent, ",") or "no Apply")
+    check(missing .. " profile: reported as changed settings",
+      lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil, lastMessage())
+  end
+  resetFc()
+  session.pidProfile, session.rateProfile = nil, nil
+  fcProfile.pid, fcProfile.rate = 2, 2
+  openPage()
+  pump()
+  local sent = applyNow()
+  check("(control) the FC on the flown profiles: the Apply is committed",
+    sent ~= nil and has(sent, EEPROM), sent and table.concat(sent, ",") or "no Apply")
+  fcProfile.pid, fcProfile.rate = nil, nil
+  resetFc()
+
+  -- A profile neither the flight nor the telemetry knows is not named
+  local OTHER_PID, OTHER_RATE = "tune_advisor.other_pid_fmt", "tune_advisor.other_rate_fmt"
+  flightRoll = {pidProfile = 0, rateProfile = 2}
+  session.pidProfile, session.rateProfile = nil, 1
+  openPage()
+  pump()
+  check("PID profile unknown, another rate profile active: only the rate profile is named", saveEnabled == false
+    and shown():find(OTHER_RATE, 1, true) ~= nil and shown():find(OTHER, 1, true) == nil, shown())
+  flightRoll = {pidProfile = 2, rateProfile = 0}
+  session.pidProfile, session.rateProfile = 1, nil
+  openPage()
+  pump()
+  check("rate profile unknown, another PID profile active: only the PID profile is named", saveEnabled == false
+    and shown():find(OTHER_PID, 1, true) ~= nil and shown():find(OTHER, 1, true) == nil, shown())
+  flightRoll = nil
+  activate(1, 1)
+end
+
 print("A failed or short read writes nothing")
 do
   resetFc()

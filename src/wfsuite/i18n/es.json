@@ -8970,6 +8970,13 @@
           "reverse_text": false,
           "translation": "Opciones de Alerta Pre-timer"
         },
+        "tune_saved": {
+          "english": "Tune data saved",
+          "max_length": 15,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Datos de ajuste guardados"
+        },
         "tv_profile": {
           "english": "Thrust Vector",
           "max_length": 13,
@@ -12566,6 +12573,27 @@
           "needs_translation": false,
           "reverse_text": false,
           "translation": "Vuelo no guardado. Se reintentará al desarmar."
+        },
+        "other_pid_fmt": {
+          "english": "Flown on PID %d. Switch to it to save.",
+          "max_length": 38,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Volado en PID %d. Cámbielo para guardar."
+        },
+        "other_profile_fmt": {
+          "english": "Flown on PID %d, rates %d. Switch to them to save.",
+          "max_length": 50,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Volado en PID %d, tasas %d. Cámbielos para guardar."
+        },
+        "other_rate_fmt": {
+          "english": "Flown on rates %d. Switch to them to save.",
+          "max_length": 42,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Volado en tasas %d. Cámbielas para guardar."
         },
         "pitch": {
           "english": "Pitch",

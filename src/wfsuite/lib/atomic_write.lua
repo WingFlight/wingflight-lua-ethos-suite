@@ -21,15 +21,37 @@ local function fileExists(path)
   return true
 end
 
+-- Whether a file call failed. Lua's io reports most failures by its return
+-- value, not by an error: nil and a message. Ethos' write, flush and close
+-- return nothing at all on success, so nil alone is not a failure; nil with a
+-- message, or false, is.
+local function ioFailed(result, err)
+  return result == false or (result == nil and err ~= nil)
+end
+
+-- Writes data to an open handle and flushes it, raising on a failure either
+-- way: thrown, or reported by the return value
+local function writeAndFlush(file, data)
+  local result, err = file:write(data)
+  if ioFailed(result, err) then error(err or "write failed", 0) end
+  if file.flush then
+    result, err = file:flush()
+    if ioFailed(result, err) then error(err or "flush failed", 0) end
+  end
+end
+
+-- Closes a handle; false when the close fails, thrown or reported
+local function closeChecked(file)
+  local ok, result, err = pcall(file.close, file)
+  return ok and not ioFailed(result, err)
+end
+
 local function writeDirect(path, data)
   local file = io.open(path, "w")
   if not file then return false end
-  local ok = pcall(function()
-    file:write(data)
-    if file.flush then file:flush() end
-  end)
-  pcall(function() file:close() end)
-  return ok
+  local ok = pcall(writeAndFlush, file, data)
+  local closed = closeChecked(file)
+  return ok and closed
 end
 
 local function readWholeFile(path)
@@ -72,11 +94,15 @@ function atomicWrite.commit(handle, path)
   if not handle then return false end
   if type(path) ~= "string" or path == "" then return false end
 
-  local closed = pcall(function()
-    if handle.flush then handle:flush() end
-    handle:close()
-  end)
-  if not closed then return false end
+  -- A flush or close that fails leaves the staged file incomplete: it is not
+  -- swapped in, and the live file stays as it was
+  local flushed = true
+  if handle.flush then
+    local ok, result, err = pcall(handle.flush, handle)
+    flushed = ok and not ioFailed(result, err)
+  end
+  local closed = closeChecked(handle)
+  if not (flushed and closed) then return false end
 
   local temp = atomicWrite.tempPath(path)
 
@@ -113,7 +139,10 @@ end
 function atomicWrite.write(path, data)
   local handle = atomicWrite.stage(path)
   if not handle then return false end
-  local ok = pcall(function() handle:write(tostring(data or "")) end)
+  local ok = pcall(function()
+    local result, err = handle:write(tostring(data or ""))
+    if ioFailed(result, err) then error(err or "write failed", 0) end
+  end)
   if not ok then
     atomicWrite.abort(handle, path)
     return false

@@ -72,6 +72,7 @@ local SIM_AXES = {
 -- value x scale.
 local PAYLOAD_VERSION = 2
 local REPLY_LENGTHS = {[1] = 65, [2] = 48}
+local FLOWN_LENGTH = 6
 local GAIN_SCALE = 64        -- ffGain, band gains, meanOvershoot: U8, 0..3.98
 local CORR_SCALE = 100       -- ffCorr: S8, -1.27..1.27
 local FRACTION_SCALE = 100   -- fullRatio, meanRebound, meanCounter: U8, 0..2.55
@@ -206,6 +207,38 @@ local function decodeV2(buf)
   return data
 end
 
+-- Asked for axis 3, the FC says what the statistics were measured on instead
+-- (buildFlownMessage): 6 bytes, U8 version, U8 flags (axis bits 3), U16
+-- seconds, U8 PID profile, U8 rate profile (from 1). It keeps a flight through
+-- a profile switch, so these need not be the active ones. Firmware before that
+-- answers with an MSP error.
+--
+-- Returns {seconds, pidProfile, rateProfile}, or nil when the reply is not
+-- that one (a late axis reply, another layout).
+function msp_tune_advisor.decodeFlown(buf)
+  if type(buf) ~= "table" or #buf ~= FLOWN_LENGTH or buf[1] ~= PAYLOAD_VERSION or buf[2] % 4 ~= AXIS_COUNT then
+    return nil
+  end
+  return {seconds = buf[3] + buf[4] * 256, pidProfile = buf[5], rateProfile = buf[6]}
+end
+
+local SIM_FLOWN = {PAYLOAD_VERSION, AXIS_COUNT, 147, 0, 1, 1}
+
+-- onError(true): the firmware cannot tell
+function msp_tune_advisor.buildFlownMessage(onData, onError)
+  return {
+    command = READ_COMMAND,
+    payload = {AXIS_COUNT},
+    processReply = function(_, buf)
+      local data = msp_tune_advisor.decodeFlown(buf)
+      if data then onData(data) else onError("not the profiles flown") end
+    end,
+    errorHandler = onError,
+    maxRetries = 2,
+    simulatorResponse = SIM_FLOWN,
+  }
+end
+
 -- Returns {version, collecting, seconds, axis (1-3), a = {per-axis fields}},
 -- or nil, a reason, and true when the reply was REFUSED rather than lost.
 -- A reply of another version, or of another length than its version's, is
@@ -243,6 +276,8 @@ function msp_tune_advisor.buildReadMessage(axis, onData, onError)
     processReply = function(_, buf)
       local data, reason, refused = msp_tune_advisor.decode(buf)
       if not data then
+        -- A late answer to buildFlownMessage is not another layout: asked again
+        if msp_tune_advisor.decodeFlown(buf) then refused = nil end
         -- `errorHandler` below answers an MSP error reply with `reason` alone, so a caller
         -- that tests the third value sees nil there and can still tell the two apart.
         if onError then onError(reason, refused) end
