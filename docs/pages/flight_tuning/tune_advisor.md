@@ -29,7 +29,8 @@ You can fly on one PID or rate profile and land on another when the firmware kee
 switch. The flight controller then measures two profile pairs side by side and tells the radio which one the numbers
 belong to: the one with the most rate flight since you armed. The flight is saved under those profiles. While other
 profiles are active than the newest flight's, the suggestions end with "Flown on PID 2, rates 1. Switch to them to
-save." and *Save* is greyed out. On older firmware such a flight is lost or cut short (see *Adjustment functions*):
+save." and *Save* is greyed out. When the radio knows only one of the two, only that one is named, for example
+"Flown on rates 2. Switch to them to save." On older firmware such a flight is lost or cut short (see *Adjustment functions*):
 stay on the profiles you flew until the flight is saved.
 
 > [!NOTE] After an update
@@ -162,6 +163,8 @@ straight away and saves it when you disarm.
   starting value, so an adjustment to one of those made since the flights stops it with nothing changed, as long
   as the value still differs when *Save* reads it; an adjustment on another axis, or one set back, does not. An
   adjustment to an I or D gain, a master gain, Shape or RC Expo does not stop it either.
+  It asks the flight controller which profiles are active and stops with nothing changed unless they are the ones
+  the newest flight was saved under, even when the telemetry does not report them.
   It checks the profiles before each write: a switch before the first write stops it with nothing changed, and a
   switch between two writes stops it with nothing saved (see *Applying the changes*).
 

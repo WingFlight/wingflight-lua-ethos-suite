@@ -133,13 +133,16 @@ os.clock = function() return clock end
 os.date = function() return string.format("2026-11-16 %08.1f", clock) end
 
 local MCU = "abc123"
+local OTHER = "def456"            -- a second aircraft, for the swap cases
 local HISTORY = "LOGS:/wfsuite/tune/" .. MCU .. "/history.csv"
+local currentMcu = MCU            -- the FC the link is connected to
 
 -- The active profiles every session update reports; false: unknown
 local profiles = {pid = 1, rate = 1}
 local handlers, requests, saved, states, task
 local function load()
   handlers, requests, saved, states = {}, {}, {}, {}
+  currentMcu = MCU
   reply.F, reply.releases = 100, nil
   flown, flownAsked = nil, 0
   profiles.pid, profiles.rate = 1, 1
@@ -157,7 +160,7 @@ local function load()
 end
 
 local function update(fields)
-  local snapshot = {connected = true, mcuId = MCU, craftName = "Wing",
+  local snapshot = {connected = true, mcuId = currentMcu, craftName = "Wing",
     pidProfile = profiles.pid or nil, rateProfile = profiles.rate or nil}
   for k, v in pairs(fields) do snapshot[k] = v end
   if fields.mcuId == false then snapshot.mcuId = nil end
@@ -738,6 +741,64 @@ end
 do
   heldCase("arm", function() profiles.pid = false end)
   check("profiles unknown: no mark", savedSeconds() == "140,200" and marks() == 0, seen())
+end
+
+-- A 120 s flight saved with its clear timed out, then another 120 s flight flown on
+-- other profiles. The same seconds are not the same flight: it is saved, not skipped
+-- and cleared unsaved (rotorflight-lua-ethos-suite pull request #2860).
+do
+  load()
+  flown = {pid = 1, rate = 1}
+  flyUncleared(120, "fail")
+  check("the first 120 s flight is saved, its clear not done", savedSeconds() == "120", seen())
+  flown = {pid = 2, rate = 2}
+  local asked = fly(120)
+  check("a 120 s flight on other profiles is saved too", savedSeconds() == "120,120", asked .. " / " .. seen())
+  check("and only then cleared", asked == "roll,pitch,yaw,clear", asked)
+end
+
+-- The clear of a saved flight is refused once, then another aircraft connects. That
+-- aircraft gets neither a clear nor a read: the clear belongs to the FC that holds the
+-- saved flight. Back on that aircraft its FC still holds the flight, so the same
+-- reading is not saved again.
+do
+  load()
+  reply.seconds, reply.F = 147, 100
+  clock = clock + 60
+  update({isArmed = true})
+  update({isArmed = false})
+  local asked = pump({clear = {n = 1, reason = "link"}}, 4)
+  check("a clear refused once is still to go", asked == "roll,pitch,yaw,clear", asked)
+
+  currentMcu = OTHER
+  asked = pump(nil, 1)
+  check("another aircraft gets neither a clear nor a read", asked == "", asked)
+
+  currentMcu = MCU
+  asked = fly(147)
+  check("the saved aircraft's FC still holds the flight: the same reading is not saved again",
+    asked == "roll,pitch,yaw,clear" and #lines() == 4, asked .. " / " .. #lines() .. " lines")
+end
+
+-- A flight disarmed on one aircraft, the link lost before its capture, and another
+-- aircraft connected: the flight is in the FC of the first, so the other is not read.
+do
+  load()
+  reply.seconds, reply.F = 147, 100
+  update({isArmed = true})
+  update({isArmed = false})
+  update({connected = false, isArmed = false})
+  currentMcu = OTHER
+  update({connected = true, isArmed = false})
+  local asked = pump(nil, 1)
+  check("after a swap the flight is not read from the other aircraft's FC",
+    asked == "" and files["LOGS:/wfsuite/tune/" .. OTHER .. "/history.csv"] == nil, asked)
+
+  currentMcu = MCU
+  asked = pump(nil, 4)
+  check("back on the disarmed aircraft its flight is read and saved to it",
+    asked == "roll,pitch,yaw,clear" and #lines() == 4
+      and files["LOGS:/wfsuite/tune/" .. OTHER .. "/history.csv"] == nil, asked .. " / " .. #lines() .. " lines")
 end
 
 do
