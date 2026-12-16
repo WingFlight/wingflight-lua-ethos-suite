@@ -10,7 +10,9 @@ source: app/pages/tune_advisor.lua
 
 While you fly in rate mode, the flight controller measures how the model answers the sticks. Each time you
 disarm, the radio saves that flight's measurements, starting 5 seconds after the disarm and taking about 10
-seconds, with pauses so telemetry sensors keep updating meanwhile. If the link drops the reading three times, the
+seconds, with pauses so telemetry sensors keep updating meanwhile. Once the flight is saved the radio says "Tune
+data saved": until then the measurements are only in the flight controller, and unplugging the pack loses them. The
+callout can be turned off under *Settings* → *Audio* → *Events* → *State callouts*. If the link drops the reading three times, the
 radio tries again at the next disarm; the flight controller keeps the measurements until then. The same applies
 when the history file cannot be written (for example a full or locked SD card): the radio tries three times, about
 5 seconds apart, then waits for the next disarm, and does not clear the flight controller. This page combines your last flights and suggests one change

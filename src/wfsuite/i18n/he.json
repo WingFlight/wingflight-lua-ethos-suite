@@ -8970,6 +8970,13 @@
           "reverse_text": true,
           "translation": "אפשרויות התראה לפני טיימר"
         },
+        "tune_saved": {
+          "english": "Tune data saved",
+          "max_length": 15,
+          "needs_translation": false,
+          "reverse_text": true,
+          "translation": "נתוני כוונון נשמרו"
+        },
         "tv_profile": {
           "english": "Thrust Vector",
           "max_length": 13,

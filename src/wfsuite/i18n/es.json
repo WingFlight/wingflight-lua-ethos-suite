@@ -8970,6 +8970,13 @@
           "reverse_text": false,
           "translation": "Opciones de Alerta Pre-timer"
         },
+        "tune_saved": {
+          "english": "Tune data saved",
+          "max_length": 15,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Datos de ajuste guardados"
+        },
         "tv_profile": {
           "english": "Thrust Vector",
           "max_length": 13,
