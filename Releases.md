@@ -1,3 +1,14 @@
+# 0.0.46
+
+Use with the 0.0.46 firmware (MSP API 22.16, unchanged); the 0.0.43 to 0.0.45 firmware works too, with the Tune Advisor saving a flight under the active profiles.
+Change the Tune Advisor to save a flight under the PID and rate profiles it was flown on, so landing on another profile no longer files it under that one. Save and Apply stay off while other profiles are active, and the page names the ones to switch to.
+
+Add a "Tune data saved" callout once a flight's Tune Advisor data is on the radio, so you know when the pack can come out (Settings > Audio > Events > State callouts, on by default).
+Add an XA flying style to the Setup Wizard, as in the Configurator.
+Fix the suite hitting the Ethos instruction limit after a model switch, and a flight still open at a model switch carrying over to the next model.
+Fix the Tune Advisor page hitting the Ethos instruction limit when opened with saved flights; it shows "Loading..." until they are read.
+Fix "Save failed" showing after the flight controller had acknowledged the save.
+
 # 0.0.45
 
 Use with the 0.0.45 firmware (MSP API 22.16, unchanged); the 0.0.43 and 0.0.44 firmware works too.
