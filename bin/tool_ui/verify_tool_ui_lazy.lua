@@ -18,7 +18,7 @@
 --   2. After create() they are ALL there.
 --   3. close() loads nothing that was not there before, and still logs
 --      app.close (start)/(end).
---   4. A second create() loads nothing again (requireModule caches).
+--   4. A second create() reloads menu_data once and reuses the cached UI modules.
 --
 -- Plus one case the port adds: close() without any create() -- Ethos owns
 -- that call, and it must not pull the deferred modules in on its own.
@@ -235,19 +235,26 @@ for _, name in ipairs(UNDER_TEST) do
   check(string.format("%-34s unchanged", name), countUnder(name) == before[name],
     string.format("newly loaded: %d", countUnder(name) - before[name]))
 end
+check("close() released menu_data", not moduleLoaded("app/menu_data.lua"))
 check("close() logged app.close (start)", memstatsPrints[1] == "app.close (start)",
   string.format("got %s", tostring(memstatsPrints[1])))
 check("close() logged app.close (end)", memstatsPrints[2] == "app.close (end)",
   string.format("got %s", tostring(memstatsPrints[2])))
 
 out("")
-out("case 4: a second create() loads nothing again")
+out("case 4: a second create() reloads menu_data and reuses the cached UI modules")
 before = snapshot()
 registeredTool.create()
 check("second open refreshes settings exactly once", settingsLoads == 2)
 for _, name in ipairs(UNDER_TEST) do
-  check(string.format("%-34s no second load", name), countUnder(name) == before[name],
-    string.format("loaded again: %d", countUnder(name) - before[name]))
+  if name == "app/menu_data.lua" then
+    check(string.format("%-34s reloaded once", name), countUnder(name) == before[name] + 1,
+      string.format("loaded %d times", countUnder(name) - before[name]))
+    check(string.format("%-34s loaded", name), moduleLoaded(name))
+  else
+    check(string.format("%-34s no second load", name), countUnder(name) == before[name],
+      string.format("loaded again: %d", countUnder(name) - before[name]))
+  end
 end
 registeredTool.close()
 

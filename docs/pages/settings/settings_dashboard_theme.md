@@ -43,8 +43,10 @@ firmware defaults; wire values may need scaling before display.
 Themes in folders under `SCRIPTS:/wfsuite.user/dashboard/<folder>/` are listed
 after the shipped themes, under their folder names, in every theme field on this
 page. The folder is read again each time the page opens. A user theme that
-cannot be loaded is drawn as **Default**. This page shows **Default** for a
-theme whose folder is gone, and saving the page stores that. See
+cannot be loaded is drawn as **Default**. This page shows a stored theme whose
+folder is gone as `<folder> (not installed)` (a folder name longer than five
+characters is cut to five and `...`) instead of **Default**, and saving the
+page keeps the stored choice until you pick another theme. See
 [Dashboard themes](../../dashboard-themes.md) for the folder layout.
 
 ## KSE4 and KSE5
