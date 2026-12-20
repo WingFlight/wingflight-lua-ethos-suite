@@ -8,7 +8,7 @@ sidebar_label: Pages
 Reference documentation for each configuration and settings page reachable
 within the WFSuite Ethos system tool.
 
-**Coverage:** 89 reachable pages in navigation hierarchy. Drafts require review.
+**Coverage:** 90 reachable pages in navigation hierarchy. Drafts require review.
 
 The *Conditions* column names what hides, greys out or locks a page; the sentences
 and structure follow [_template.md](../_template.md).
@@ -116,6 +116,7 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | General | [settings/settings_general.md](settings/settings_general.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Themes | [settings/settings_dashboard_theme.md](settings/settings_dashboard_theme.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Settings | [settings/settings_dashboard_settings.md](settings/settings_dashboard_settings.md) | Available without a flight controller connection; the background task must be running. | draft |
+| Toolbar | [settings/settings_dashboard_toolbar.md](settings/settings_dashboard_toolbar.md) | Available without a flight controller connection; the background task must be running. | reviewed |
 | Settings | [settings/settings_activelook_settings.md](settings/settings_activelook_settings.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Preflight | [settings/settings_activelook_preflight.md](settings/settings_activelook_preflight.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Inflight | [settings/settings_activelook_inflight.md](settings/settings_activelook_inflight.md) | Available without a flight controller connection; the background task must be running. | draft |

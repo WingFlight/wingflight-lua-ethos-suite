@@ -14,6 +14,8 @@ seconds without a touch or key press. While it is open the dashboard behind it
 is dimmed. The five tiles share the full width of the bar, so the row is centred
 on the screen.
 
+Choose what each position opens in [Settings → Dashboard → Toolbar](../pages/settings/settings_dashboard_toolbar.md). The defaults are shown below.
+
 | Tile | Does | Greyed out when |
 | --- | --- | --- |
 | Reset | Resets the flight (timers and min/max stats) after a confirmation. | Never. |

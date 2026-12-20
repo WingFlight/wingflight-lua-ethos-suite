@@ -2227,6 +2227,76 @@
           "translation": "ערכת נושא",
           "reverse_text": true
         },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "translation": "סרגל",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": true
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "translation": "מיקום",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": true
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "translation": "איפוס",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": true
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "translation": "מחיקה",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": true
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "translation": "סוללה",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": true
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "translation": "מידע",
+          "needs_translation": false,
+          "max_length": 4,
+          "reverse_text": true
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "translation": "הגדרות",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": true
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "translation": "פרופיל סוללה",
+          "needs_translation": false,
+          "max_length": 15,
+          "reverse_text": true
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "translation": "הגדרות סוללה",
+          "needs_translation": false,
+          "max_length": 16,
+          "reverse_text": true
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "translation": "תפריט ראשי",
+          "needs_translation": false,
+          "max_length": 9,
+          "reverse_text": true
+        },
         "dashboard_settings": {
           "english": "Settings",
           "max_length": 8,

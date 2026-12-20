@@ -226,11 +226,14 @@ print("save writes the pruned settings")
 do
   saved = nil
   store.save({
+    dashboard = {toolbar_slot_5 = "pids"},
     events = {voltage = true, legacy_beep = true},
     old_section = {x = 1},
     switches = {voltage = "1,2", stale_switch = "9,9"},
   })
   check("the file is written", saved ~= nil)
+  check("toolbar overrides and missing slots survive a save", saved and saved.dashboard
+    and saved.dashboard.toolbar_slot_5 == "pids" and saved.dashboard.toolbar_slot_1 == "reset_flight")
   check("the save leaves out a stale key", saved and saved.events and saved.events.legacy_beep == nil,
     "legacy_beep=" .. tostring(saved and saved.events and saved.events.legacy_beep))
   check("the save leaves out an unknown section", saved and saved.old_section == nil)

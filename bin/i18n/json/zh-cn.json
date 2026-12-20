@@ -2227,6 +2227,76 @@
           "reverse_text": false,
           "max_length": 6
         },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "translation": "工具栏",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "translation": "位置",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "translation": "复位",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "translation": "擦除",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "translation": "电池",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "translation": "信息",
+          "needs_translation": false,
+          "max_length": 4,
+          "reverse_text": false
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "translation": "设置",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "translation": "电池配置",
+          "needs_translation": false,
+          "max_length": 15,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "translation": "电池设置",
+          "needs_translation": false,
+          "max_length": 16,
+          "reverse_text": false
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "translation": "主菜单",
+          "needs_translation": false,
+          "max_length": 9,
+          "reverse_text": false
+        },
         "dashboard_settings": {
           "english": "Settings",
           "translation": "设定",

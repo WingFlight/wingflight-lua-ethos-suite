@@ -2227,6 +2227,76 @@
           "max_length": 6,
           "reverse_text": false
         },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "translation": "Barra",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "translation": "Posición",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "translation": "Reset",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "translation": "Borrar",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "translation": "Batería",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "translation": "Info",
+          "needs_translation": false,
+          "max_length": 4,
+          "reverse_text": false
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "translation": "Menú",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "translation": "Perfil de batería",
+          "needs_translation": false,
+          "max_length": 15,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "translation": "Ajustes de batería",
+          "needs_translation": false,
+          "max_length": 16,
+          "reverse_text": false
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "translation": "Menú principal",
+          "needs_translation": false,
+          "max_length": 9,
+          "reverse_text": false
+        },
         "dashboard_settings": {
           "english": "Settings",
           "translation": "Ajustes",

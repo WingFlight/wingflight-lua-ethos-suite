@@ -140,6 +140,8 @@ package.loaded["wfsuite.lib.require"] = function(name)
       dashboard = function() return {} end,
       debugLogsEnabled = function() return false end,
     }
+  elseif name == "lib/toolbar_targets.lua" or name == "lib/tool_target.lua" then
+    return dofile(ROOT .. "/src/wfsuite/" .. name)
   end
   return anyStub()
 end
