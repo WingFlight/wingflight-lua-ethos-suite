@@ -9114,6 +9114,12 @@
           "needs_translation": false,
           "translation": "A bench tool, not a flight mode: sticks straight to the surfaces. Put it on a switch you won't hit in flight."
         },
+        "mod_help_rate": {
+          "english": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
+          "max_length": 90,
+          "needs_translation": false,
+          "translation": "Stabilized rate flight with the I-term active: holds a correction after the stick centers."
+        },
         "mod_help_trainer": {
           "english": "The stabilizer stops the model rolling or pitching past its limits.",
           "max_length": 67,
@@ -12523,11 +12529,23 @@
         "needs_translation": false,
         "translation": "Passthrough"
       },
+      "mode_rate": {
+        "english": "Rate",
+        "max_length": 4,
+        "needs_translation": false,
+        "translation": "Rate"
+      },
       "mode_rth": {
         "english": "RTH",
         "max_length": 3,
         "needs_translation": false,
         "translation": "RTH"
+      },
+      "mode_traditional": {
+        "english": "Traditional",
+        "max_length": 11,
+        "needs_translation": false,
+        "translation": "Traditional"
       },
       "mode_trainer": {
         "english": "Trainer",

@@ -778,6 +778,8 @@ local INFO_FLIGHT_MODES = {
   {bit = 11, name = "@i18n(widgets.dashboard.mode_autotrim)@"},
   {bit = 1, name = "@i18n(widgets.dashboard.mode_angle)@"},
   {bit = 3, name = "@i18n(widgets.dashboard.mode_trainer)@"},
+  {bit = 15, name = "@i18n(widgets.dashboard.mode_rate)@"},
+  {bit = 14, name = "@i18n(widgets.dashboard.mode_traditional)@"},
 }
 -- system_status NAV_BLOCKED (LOITER/RTH on but unable to fly) -> mode bit.
 local INFO_NAV_BLOCKED_BIT = {[1] = 12, [2] = 13}

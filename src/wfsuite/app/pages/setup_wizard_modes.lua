@@ -45,6 +45,7 @@ local T = {
 local MODES = {
   {id = 0, names = {"ARM"}, required = true, help = "@i18n(app.modules.setup_wizard.mod_help_arm)@"},
   {id = 59, names = {"MANUAL", "GYRO OFF"}, help = "@i18n(app.modules.setup_wizard.mod_help_manual)@"},
+  {id = 66, names = {"RATE"}, help = "@i18n(app.modules.setup_wizard.mod_help_rate)@"},
   {id = 6, names = {"ATT HOLD"}, help = "@i18n(app.modules.setup_wizard.mod_help_att_hold)@"},
   {id = 47, names = {"TRAINER"}, help = "@i18n(app.modules.setup_wizard.mod_help_trainer)@"},
   {id = 60, names = {"AUTO TRIM"}, help = "@i18n(app.modules.setup_wizard.mod_help_auto_trim)@"},

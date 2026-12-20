@@ -146,22 +146,24 @@ local FLIGHT_MODE_PRIORITY = {
   {bit = 11, file = "autotrim.wav"},    -- AUTOTRIM_MODE_BIT
   {bit = 1, file = "angle.wav"},        -- ANGLE_MODE_BIT
   {bit = 3, file = "trainer.wav"},      -- TRAINER_MODE_BIT
+  {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT (opt-in I-term plain rate)
+  {bit = 14, file = "traditional.wav"}, -- TRADITIONAL_MODE_BIT (default plain-rate mode)
 }
 
 -- Bits deliberately left out of FLIGHT_MODE_PRIORITY:
 -- * INFLIGHT (8) is the firmware's "are we flying" latch, not a pilot mode;
 --   it never appears in the table, so it can't change the spoken mode (it
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
--- * TRADITIONAL (14) layers on top of whatever mode is active, so under
---   first-match-wins it was masked by Angle/Trainer/etc. It gets its own
---   on/off edge callout in announceFlightMode() instead.
+--
+-- RATE (15) and TRADITIONAL (14) are the plain-rate base modes: the firmware
+-- sets one of them whenever no leveling, hold, trainer or safety mode is
+-- active. Older firmware sets neither bit and still falls back to normal.wav.
 --
 -- A LOITER/RTH switch that is on but can't fly (disarmed, no fix/home) never
 -- sets its flight-mode bit. system_status reports it instead
 -- (session.navBlocked, see lib/system_status.lua); effectiveFlightMode()
 -- folds it back in as the requested mode's bit so the table still picks the
 -- right name, and "unavailable" is appended.
-local TRADITIONAL_MODE_BIT = 14
 local NAV_BLOCKED_MODE_BIT = {
   [1] = 12, -- NAV_BLOCKED.LOITER -> LOITER_MODE_BIT
   [2] = 13, -- NAV_BLOCKED.RTH -> RTH_MODE_BIT
@@ -654,17 +656,6 @@ local function announceFlightMode()
   if spoken then
     playFlightMode(file)
     if unavailable then playFlightMode("unavailable.wav") end
-  end
-
-  -- Traditional on says "Traditional"; off re-announces the mode now being
-  -- flown (unless the main mode changed at the same time, already spoken).
-  local traditional = flightModeHasBit(value, TRADITIONAL_MODE_BIT)
-  if traditional ~= flightModeHasBit(last, TRADITIONAL_MODE_BIT) then
-    if traditional then
-      playFlightMode("traditional.wav")
-    elseif not spoken then
-      playFlightMode(file)
-    end
   end
 end
 

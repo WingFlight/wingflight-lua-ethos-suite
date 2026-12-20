@@ -64,6 +64,7 @@ local MODE_NAME_BY_ID = {
   [63] = "THRUST VECTOR",
   [64] = "THRUST VECTOR ATTITUDE HOLD",
   [65] = "TRADITIONAL",
+  [66] = "RATE",
 }
 local AUX_CHANNEL_COUNT = 20
 local RANGE_MIN = 875

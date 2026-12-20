@@ -47,7 +47,7 @@ two is open at a time.
 | Row | Shows |
 | --- | --- |
 | Link | Telemetry link type (S.Port or CRSF), plus link quality when the link reports it. |
-| Flight mode | The active flight mode, named as the flight-mode callout speaks it: Failsafe, GPS Rescue, RTH, Loiter, Passthrough, Manual, Att Hold, Autotrim, Angle, Trainer, or Normal. A Loiter or RTH switched on that can't fly is shown in amber. |
+| Flight mode | The active flight mode, named as the flight-mode callout speaks it: Failsafe, GPS Rescue, RTH, Loiter, Passthrough, Manual, Att Hold, Autotrim, Angle, Trainer, Rate, Traditional, or Normal. A Loiter or RTH switched on that can't fly is shown in amber. |
 | Arming | **Ready** (green), **Blocked** (amber), or **Armed** (red). When blocked, each reason is listed at the bottom of the column. `-` until the FC reports its arming flags. |
 | Profile | Active PID, rate and battery profile numbers. |
 | BEC Voltage | Receiver/BEC voltage, when the sensor reports it. |

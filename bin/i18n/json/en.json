@@ -10534,6 +10534,12 @@
           "needs_translation": false,
           "max_length": 57
         },
+        "mod_help_rate": {
+          "english": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
+          "translation": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
+          "needs_translation": false,
+          "max_length": 90
+        },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",
           "translation": "Let go of a stick and the model holds its attitude on that axis.",
@@ -12511,11 +12517,23 @@
         "needs_translation": false,
         "translation": "Passthrough"
       },
+      "mode_rate": {
+        "english": "Rate",
+        "max_length": 4,
+        "needs_translation": false,
+        "translation": "Rate"
+      },
       "mode_rth": {
         "english": "RTH",
         "max_length": 3,
         "needs_translation": false,
         "translation": "RTH"
+      },
+      "mode_traditional": {
+        "english": "Traditional",
+        "max_length": 11,
+        "needs_translation": false,
+        "translation": "Traditional"
       },
       "mode_trainer": {
         "english": "Trainer",
