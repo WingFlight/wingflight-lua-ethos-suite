@@ -8,6 +8,7 @@
 
 local ROOT = "src/wfsuite/"
 local ANGLE, PASSTHROUGH = 2 ^ 1, 2 ^ 7
+local TRADITIONAL, RATE = 2 ^ 14, 2 ^ 15
 
 local failures, checks = 0, 0
 local function check(label, ok, detail)
@@ -120,6 +121,30 @@ do
   -- Pilot switches to ANGLE while the wizard holds the model in setup.
   local said = run(concat({{0}}, hold({PASSTHROUGH, true}, 8), hold({ANGLE, false}, 8)))
   check("leaving setup into a different mode announces it", said == "setup,angle", said)
+end
+
+do
+  local said = run(concat({{0}}, hold({RATE}, 8)))
+  check("RATE is announced as Rate", said == "rate", said)
+end
+
+do
+  local said = run(concat({{0}}, hold({TRADITIONAL}, 8)))
+  check("TRADITIONAL is announced as Traditional", said == "traditional", said)
+end
+
+do
+  -- 22.17 suppresses TRADITIONAL under ANGLE, so changing plain rate must
+  -- not speak the new mode twice.
+  local said = run(concat({{0}}, hold({TRADITIONAL}, 8), hold({RATE}, 8), hold({TRADITIONAL}, 8)))
+  check("RATE and Traditional changes speak once each", said == "traditional,rate,traditional", said)
+end
+
+do
+  -- Older firmware could layer TRADITIONAL over ANGLE: its on/off edge is
+  -- still called out, and turning it off re-announces Angle.
+  local said = run(concat({{0}}, hold({ANGLE}, 8), hold({ANGLE + TRADITIONAL}, 8), hold({ANGLE}, 8)))
+  check("layered Traditional on/off edges are still called out", said == "angle,traditional,angle", said)
 end
 
 print()

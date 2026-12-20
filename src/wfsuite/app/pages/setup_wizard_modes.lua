@@ -30,6 +30,7 @@ local T = {
   armOn = "@i18n(app.modules.setup_wizard.mod_arm_on)@",
   flick = "@i18n(app.modules.setup_wizard.mod_flick)@",
   noSlot = "@i18n(app.modules.setup_wizard.mod_no_slot)@",
+  writeFailed = "@i18n(app.modules.setup_wizard.mod_write_failed)@",
   timedOut = "@i18n(app.modules.setup_wizard.tg_timed_out)@",
   assign = "@i18n(app.modules.setup_wizard.mod_assign)@",
   change = "@i18n(app.modules.setup_wizard.mod_change)@",
@@ -108,14 +109,29 @@ local function new(wiz)
     return v ~= nil and v >= r.range.start and v <= r.range["end"]
   end
 
+  -- Applies the local slot only once the flight controller has acknowledged
+  -- the write, so a lost or refused write is not shown as assigned (and a
+  -- later Save cannot commit a range the flight controller never took).
   local function writeSlot(index, id, aux, range)
     local extra = extras[index] or {id = id, modeLogic = 0, linkedTo = 0}
+    local nextRange = {id = id, auxChannelIndex = aux, range = range}
+    local nextExtra = {id = id, modeLogic = 0, linkedTo = 0}
+    local function apply(newRange, newExtra)
+      ranges[index] = newRange
+      extras[index] = newExtra
+      note = nil
+      wiz.rebuild()
+    end
+    local function refuse()
+      note = T.writeFailed
+      wiz.rebuild()
+    end
     wiz.change("mode_" .. index, {range = ranges[index], extra = extra}, function(o)
-      bus.publish("msp.request", modes.buildSetModeRangeMessage(index, o.range, o.extra))
+      bus.publish("msp.request", modes.buildSetModeRangeMessage(index, o.range, o.extra,
+        function() apply(o.range, o.extra) end, refuse))
     end)
-    ranges[index] = {id = id, auxChannelIndex = aux, range = range}
-    extras[index] = {id = id, modeLogic = 0, linkedTo = 0}
-    bus.publish("msp.request", modes.buildSetModeRangeMessage(index, ranges[index], extras[index]))
+    bus.publish("msp.request", modes.buildSetModeRangeMessage(index, nextRange, nextExtra,
+      function() apply(nextRange, nextExtra) end, refuse))
   end
 
   local function save(mode, aux, from, to)
@@ -172,7 +188,7 @@ local function new(wiz)
       local text, on = statusOf(m)
       local accent = note
       if m.id == 0 and not rangeIndex(m) then accent = accent or T.armMissing end
-      if m.id == 0 and on then accent = T.armOn end
+      if m.id == 0 and on then accent = accent or T.armOn end
       scr:text(m.name, m.help, accent, string.format(T.progress, mi, #offered))
       scr:rows({{m.required and T.required or T.optional, text}, {"", on and T.onNow or T.off, on}})
       local assigned = rangeIndex(m) ~= nil

@@ -233,6 +233,9 @@ local function releaseHeld(command)
   heldMessages = {}
 end
 
+local function holdCommand(command) held[command] = true end
+local function dropHeld(command) held[command] = nil; heldMessages = {} end
+
 -- Helpers over what reached the wire -----------------------------------------
 
 local function bytes(t) return table.concat(t, ",") end
@@ -2207,9 +2210,45 @@ do
   before = #sent
   rcValues[6] = 2000           -- AUX2 flicked high
   for _ = 1, 4 do tick(0.3) end
+  tick()
   local slot = writesOf(35, before + 1)
   check("modes: ARM moves to AUX2, 1500-2100, in its own slot",
     #slot == 1 and bytes(slot[1].payload) == "1,0,1,0,120,0,0", slot[1] and bytes(slot[1].payload))
+
+  -- A range write the flight controller does not acknowledge is not shown
+  -- as assigned; the old switch stays, and a retry can set the new one.
+  rcValues[6] = 1000
+  settle(3)
+  press(T("mod_change"))
+  before = #sent
+  holdCommand(35)
+  rcValues[7] = 2000           -- AUX3 flicked high
+  for _ = 1, 4 do tick(0.3) end
+  tick()
+  local failed = writesOf(35, before + 1)[1]
+  check("modes: Change sends AUX3", failed ~= nil and bytes(failed.payload) == "1,0,2,0,120,0,0",
+    failed and bytes(failed.payload))
+  if failed then
+    answeredUpTo = #sent
+    inBackground = true
+    failed.errorHandler("timeout")
+    inBackground = false
+  end
+  dropHeld(35)
+  rcValues[7] = 1000
+  settle(3)
+  check("modes: a failed write says so and keeps AUX2 assigned",
+    shows("mod_write_failed") and button(T("mod_change")) ~= nil and button(T("mod_assign")) == nil)
+  press(T("mod_change"))
+  before = #sent
+  rcValues[7] = 2000
+  for _ = 1, 4 do tick(0.3) end
+  tick()
+  slot = writesOf(35, before + 1)
+  check("modes: retrying writes AUX3 and clears the failure",
+    #slot == 1 and bytes(slot[1].payload) == "1,0,2,0,120,0,0" and not shows("mod_write_failed")
+      and button(T("mod_change")) ~= nil,
+    slot[1] and bytes(slot[1].payload))
   replies[105] = nil
 end
 

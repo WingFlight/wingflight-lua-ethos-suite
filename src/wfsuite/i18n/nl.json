@@ -10687,6 +10687,13 @@
           "reverse_text": false,
           "translation": "Mode switches"
         },
+        "mod_write_failed": {
+          "english": "The flight controller did not take the switch. Try again.",
+          "max_length": 57,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "The flight controller did not take the switch. Try again."
+        },
         "mot_cal_done": {
           "english": "Zero throttle is set. If the ESC did not confirm, unplug the battery and try again.",
           "max_length": 83,

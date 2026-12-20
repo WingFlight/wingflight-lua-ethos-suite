@@ -8,8 +8,9 @@ source: app/pages/tune_advisor.lua
 
 # Tune Advisor
 
-While you fly in RATE mode, the flight controller measures how the model answers the sticks. Each time you
-disarm, the radio saves that flight's measurements, starting 5 seconds after the disarm and taking about 10
+While you fly in RATE mode (or in plain rate flight on older firmware without the RATE box), the flight
+controller measures how the model answers the sticks. Each time you disarm, the radio saves that flight's
+measurements, starting 5 seconds after the disarm and taking about 10
 seconds, with pauses so telemetry sensors keep updating meanwhile. Once the flight is saved the radio says "Tune
 data saved": until then the measurements are only in the flight controller, and unplugging the pack loses them. The
 callout can be turned off under *Settings* → *Audio* → *Events* → *State callouts*. If the link drops the reading three times, the
@@ -19,8 +20,10 @@ when the history file cannot be written (for example a full or locked SD card): 
 at a time for each axis. Press *Save* to write the suggested changes for the shown axis to the flight controller,
 or make them yourself on *PIDs*, *Rates* or *Flight Feel*. Then fly again and come back.
 
-The flight controller counts only armed, airborne rate flight in RATE mode. Time in Traditional, ANGLE, ATT HOLD,
-TRAINER, the GPS modes, failsafe, MANUAL or PASSTHROUGH is left out. The page combines up to the last 5 flights flown with the same tune
+The flight controller counts only armed, airborne rate flight in RATE mode. On firmware with MSP API 22.17 or
+later, time in Traditional, ANGLE, ATT HOLD, TRAINER, the GPS modes, failsafe, MANUAL or PASSTHROUGH is left
+out. Earlier firmware has no RATE box and counts plain rate flight as before. The page combines up to the
+last 5 flights flown with the same tune
 as the newest one: a flight before a change to P, F, B, Relax or RC Rate on that axis is left out, because the
 advice is worked out against the tune you fly now. A flight on another PID or rate profile is left out too, even
 with the same values on that axis, and flights are only combined when the radio knew both profiles.

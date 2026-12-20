@@ -158,6 +158,10 @@ local FLIGHT_MODE_PRIORITY = {
 -- RATE (15) and TRADITIONAL (14) are the plain-rate base modes: the firmware
 -- sets one of them whenever no leveling, hold, trainer or safety mode is
 -- active. Older firmware sets neither bit and still falls back to normal.wav.
+-- Firmware before MSP API 22.17 could also layer TRADITIONAL on top of
+-- Angle/Trainer/etc.; the edge check in announceFlightMode() still handles
+-- that, while 22.17 announces it through this table.
+local TRADITIONAL_MODE_BIT = 14
 --
 -- A LOITER/RTH switch that is on but can't fly (disarmed, no fix/home) never
 -- sets its flight-mode bit. system_status reports it instead
@@ -656,6 +660,20 @@ local function announceFlightMode()
   if spoken then
     playFlightMode(file)
     if unavailable then playFlightMode("unavailable.wav") end
+  end
+
+  -- Firmware before MSP API 22.17 allowed TRADITIONAL to layer on top of a
+  -- higher-priority mode, where the table masks it: handle its on/off edge
+  -- here. When Traditional itself is the mode (22.17 base flag, or old
+  -- firmware in plain rate), the table above already announces it.
+  local traditional = flightModeHasBit(value, TRADITIONAL_MODE_BIT)
+  if traditional ~= flightModeHasBit(last, TRADITIONAL_MODE_BIT)
+      and file ~= "traditional.wav" then
+    if traditional then
+      playFlightMode("traditional.wav")
+    elseif not spoken then
+      playFlightMode(file)
+    end
   end
 end
 
