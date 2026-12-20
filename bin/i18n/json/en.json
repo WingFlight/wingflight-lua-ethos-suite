@@ -1267,6 +1267,26 @@
           "max_length": 10
         }
       },
+      "throws": {
+        "name": {
+          "english": "Throws",
+          "translation": "Throws",
+          "needs_translation": false,
+          "max_length": 6
+        },
+        "throw": {
+          "english": "Throw",
+          "translation": "Throw",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "expo": {
+          "english": "Expo",
+          "translation": "Expo",
+          "needs_translation": false,
+          "max_length": 4
+        }
+      },
       "rates_advanced": {
         "name": {
           "english": "Rate Response",
@@ -2134,7 +2154,7 @@
           "english": "%s (not installed)",
           "translation": "%s (not installed)",
           "needs_translation": false,
-          "max_length": 24
+          "max_length": 18
         },
         "dashboard_theme_use_same": {
           "english": "Use same theme",
@@ -5686,7 +5706,7 @@
           "english": "Set module option",
           "translation": "Set module option",
           "needs_translation": false,
-          "max_length": 23
+          "max_length": 17
         },
         "action_probe_only": {
           "english": "Probe only",
@@ -5722,7 +5742,7 @@
           "english": "%d Hz",
           "translation": "%d Hz",
           "needs_translation": false,
-          "max_length": 8
+          "max_length": 5
         },
         "ratio_effective": {
           "english": "(effective 1:%d)",
@@ -5734,7 +5754,7 @@
           "english": "1:%d",
           "translation": "1:%d",
           "needs_translation": false,
-          "max_length": 6
+          "max_length": 4
         },
         "name": {
           "english": "ELRS Telemetry",
@@ -7701,6 +7721,80 @@
           "max_length": 5
         }
       },
+      "base_mode": {
+        "name": {
+          "english": "Base Mode",
+          "translation": "Base Mode",
+          "needs_translation": false,
+          "max_length": 9
+        },
+        "rate_default": {
+          "english": "Rate default",
+          "translation": "Rate default",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "flap_channel": {
+          "english": "Flap channel",
+          "translation": "Flap channel",
+          "needs_translation": false,
+          "max_length": 12
+        },
+        "flap_retracted": {
+          "english": "Flap retracted",
+          "translation": "Flap retracted",
+          "needs_translation": false,
+          "max_length": 14
+        },
+        "flap_threshold": {
+          "english": "Flap threshold",
+          "translation": "Flap threshold",
+          "needs_translation": false,
+          "max_length": 14
+        },
+        "flap_auto": {
+          "english": "Auto",
+          "translation": "Auto",
+          "needs_translation": false,
+          "max_length": 4
+        },
+        "flap_none": {
+          "english": "None",
+          "translation": "None",
+          "needs_translation": false,
+          "max_length": 4
+        },
+        "channel_fmt": {
+          "english": "CH %d",
+          "translation": "CH %d",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "off": {
+          "english": "Off",
+          "translation": "Off",
+          "needs_translation": false,
+          "max_length": 3
+        },
+        "on": {
+          "english": "On",
+          "translation": "On",
+          "needs_translation": false,
+          "max_length": 2
+        },
+        "gyro_authority": {
+          "english": "Gyro authority",
+          "translation": "Gyro authority",
+          "needs_translation": false,
+          "max_length": 14
+        },
+        "iterm_stick_limit": {
+          "english": "I-term stick limit",
+          "translation": "I-term stick limit",
+          "needs_translation": false,
+          "max_length": 18
+        }
+      },
       "gain_curves": {
         "name": {
           "english": "Gain Curves",
@@ -8127,20 +8221,20 @@
           "max_length": 16
         },
         "act_fly_roll": {
-          "english": "Fly rolls in rate mode, centre the stick after each",
-          "translation": "Fly rolls in rate mode, centre the stick after each",
+          "english": "Fly rolls in RATE mode, centre the stick after each",
+          "translation": "Fly rolls in RATE mode, centre the stick after each",
           "needs_translation": false,
           "max_length": 51
         },
         "act_fly_pitch": {
-          "english": "Fly pitch inputs in rate mode, centre the stick after each",
-          "translation": "Fly pitch inputs in rate mode, centre the stick after each",
+          "english": "Fly pitch inputs in RATE mode, centre the stick after each",
+          "translation": "Fly pitch inputs in RATE mode, centre the stick after each",
           "needs_translation": false,
           "max_length": 58
         },
         "act_fly_yaw": {
-          "english": "Fly rudder inputs in rate mode, centre the stick after each",
-          "translation": "Fly rudder inputs in rate mode, centre the stick after each",
+          "english": "Fly rudder inputs in RATE mode, centre the stick after each",
+          "translation": "Fly rudder inputs in RATE mode, centre the stick after each",
           "needs_translation": false,
           "max_length": 59
         },
@@ -8175,8 +8269,8 @@
           "max_length": 19
         },
         "why_more": {
-          "english": "Each flight in rate mode is saved when you disarm.",
-          "translation": "Each flight in rate mode is saved when you disarm.",
+          "english": "Each flight in RATE mode is saved when you disarm.",
+          "translation": "Each flight in RATE mode is saved when you disarm.",
           "needs_translation": false,
           "max_length": 50
         },
@@ -9296,13 +9390,13 @@
           "english": "ELRS link",
           "translation": "ELRS link",
           "needs_translation": false,
-          "max_length": 17
+          "max_length": 9
         },
         "rx_elrs_text": {
           "english": "The FC's link rate and telemetry ratio must match the ELRS module, or telemetry lags.",
           "translation": "The FC's link rate and telemetry ratio must match the ELRS module, or telemetry lags.",
           "needs_translation": false,
-          "max_length": 112
+          "max_length": 85
         },
         "rx_elrs_fc": {
           "english": "FC",
@@ -9320,109 +9414,109 @@
           "english": "Rate",
           "translation": "Rate",
           "needs_translation": false,
-          "max_length": 9
+          "max_length": 4
         },
         "rx_elrs_ratio": {
           "english": "Ratio",
           "translation": "Ratio",
           "needs_translation": false,
-          "max_length": 10
+          "max_length": 5
         },
         "rx_elrs_match": {
           "english": "Match",
           "translation": "Match",
           "needs_translation": false,
-          "max_length": 10
+          "max_length": 5
         },
         "rx_elrs_differ": {
           "english": "Differ",
           "translation": "Differ",
           "needs_translation": false,
-          "max_length": 12
+          "max_length": 6
         },
         "rx_elrs_other": {
           "english": "Other values",
           "translation": "Other values",
           "needs_translation": false,
-          "max_length": 14
+          "max_length": 12
         },
         "rx_elrs_set_both": {
           "english": "Set on both",
           "translation": "Set on both",
           "needs_translation": false,
-          "max_length": 19
+          "max_length": 11
         },
         "rx_elrs_set_text": {
           "english": "Choose a rate and a ratio. Set on both writes them to the module, reads each back, then the FC takes them.",
           "translation": "Choose a rate and a ratio. Set on both writes them to the module, reads each back, then the FC takes them.",
           "needs_translation": false,
-          "max_length": 111
+          "max_length": 106
         },
         "rx_elrs_confirm_fc": {
           "english": "Set the module's packet rate and telemetry ratio to the FC's values?",
           "translation": "Set the module's packet rate and telemetry ratio to the FC's values?",
           "needs_translation": false,
-          "max_length": 84
+          "max_length": 68
         },
         "rx_elrs_confirm_module": {
           "english": "Set the FC's link rate and telemetry ratio to the module's values, and save them?",
           "translation": "Set the FC's link rate and telemetry ratio to the module's values, and save them?",
           "needs_translation": false,
-          "max_length": 93
+          "max_length": 81
         },
         "rx_elrs_confirm_both_fmt": {
           "english": "Set the module to %s and %s, then let the FC take them and save them?",
           "translation": "Set the module to %s and %s, then let the FC take them and save them?",
           "needs_translation": false,
-          "max_length": 80
+          "max_length": 69
         },
         "rx_elrs_confirm_note": {
           "english": "The link may drop for a moment. Unsaved wizard changes are saved before the FC is written.",
           "translation": "The link may drop for a moment. Unsaved wizard changes are saved before the FC is written.",
           "needs_translation": false,
-          "max_length": 112
+          "max_length": 90
         },
         "rx_elrs_both_done": {
           "english": "Module and FC set.",
           "translation": "Module and FC set.",
           "needs_translation": false,
-          "max_length": 23
+          "max_length": 18
         },
         "rx_elrs_both_failed": {
           "english": "Module refused a value. FC not changed.",
           "translation": "Module refused a value. FC not changed.",
           "needs_translation": false,
-          "max_length": 47
+          "max_length": 39
         },
         "rx_elrs_both_fc_failed": {
           "english": "Module set. The FC did not take it.",
           "translation": "Module set. The FC did not take it.",
           "needs_translation": false,
-          "max_length": 46
+          "max_length": 35
         },
         "rx_elrs_use_fc": {
           "english": "Copy to module",
           "translation": "Copy to module",
           "needs_translation": false,
-          "max_length": 16
+          "max_length": 14
         },
         "rx_elrs_use_module": {
           "english": "Copy to FC",
           "translation": "Copy to FC",
           "needs_translation": false,
-          "max_length": 12
+          "max_length": 10
         },
         "rx_elrs_rate_help": {
           "english": "Packet rate of the module",
           "translation": "Packet rate of the module",
           "needs_translation": false,
-          "max_length": 30
+          "max_length": 25
         },
         "rx_elrs_ratio_help": {
           "english": "Telemetry ratio of the module",
           "translation": "Telemetry ratio of the module",
           "needs_translation": false,
-          "max_length": 34
+          "max_length": 29
         },
         "air_title": {
           "english": "Airframe",
@@ -10533,6 +10627,12 @@
           "translation": "Stabilization off, with your rates kept. A good bail-out.",
           "needs_translation": false,
           "max_length": 57
+        },
+        "mod_help_rate": {
+          "english": "Stick commands a turn rate, with damping. Flaps must be retracted.",
+          "translation": "Stick commands a turn rate, with damping. Flaps must be retracted.",
+          "needs_translation": false,
+          "max_length": 66
         },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",
@@ -12504,6 +12604,18 @@
         "max_length": 6,
         "needs_translation": false,
         "translation": "Normal"
+      },
+      "mode_damped": {
+        "english": "Damped",
+        "translation": "Damped",
+        "needs_translation": false,
+        "max_length": 6
+      },
+      "mode_rate": {
+        "english": "Rate",
+        "translation": "Rate",
+        "needs_translation": false,
+        "max_length": 4
       },
       "mode_passthrough": {
         "english": "Passthrough",

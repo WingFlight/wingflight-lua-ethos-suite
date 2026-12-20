@@ -778,6 +778,7 @@ local INFO_FLIGHT_MODES = {
   {bit = 11, name = "@i18n(widgets.dashboard.mode_autotrim)@"},
   {bit = 1, name = "@i18n(widgets.dashboard.mode_angle)@"},
   {bit = 3, name = "@i18n(widgets.dashboard.mode_trainer)@"},
+  {bit = 15, name = "@i18n(widgets.dashboard.mode_rate)@"},
 }
 -- system_status NAV_BLOCKED (LOITER/RTH on but unable to fly) -> mode bit.
 local INFO_NAV_BLOCKED_BIT = {[1] = 12, [2] = 13}
@@ -927,7 +928,7 @@ local function refreshControllerRows(widget, rows, reasons)
     flags = math.floor(flags)
     if row.key ~= flags or row.key2 ~= blockedBit then
       row.key, row.key2 = flags, blockedBit
-      row.text, row.color = "@i18n(widgets.dashboard.mode_normal)@", nil
+      row.text, row.color = "@i18n(widgets.dashboard.mode_damped)@", nil
       for i = 1, #INFO_FLIGHT_MODES do
         local mode = INFO_FLIGHT_MODES[i]
         if mode.bit == blockedBit then

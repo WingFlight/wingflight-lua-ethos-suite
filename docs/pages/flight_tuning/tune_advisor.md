@@ -8,8 +8,9 @@ source: app/pages/tune_advisor.lua
 
 # Tune Advisor
 
-While you fly in rate mode, the flight controller measures how the model answers the sticks. Each time you
-disarm, the radio saves that flight's measurements, starting 5 seconds after the disarm and taking about 10
+While you fly in RATE mode, the flight controller measures how the model answers the sticks. DAMPED does
+not collect data. Each time you
+disarm, the radio saves that flight's measurements, starting 5 seconds after the disarm and taking about 15
 seconds, with pauses so telemetry sensors keep updating meanwhile. Once the flight is saved the radio says "Tune
 data saved": until then the measurements are only in the flight controller, and unplugging the pack loses them. The
 callout can be turned off under *Settings* → *Audio* → *Events* → *State callouts*. If the link drops the reading three times, the
@@ -19,11 +20,14 @@ when the history file cannot be written (for example a full or locked SD card): 
 at a time for each axis. Press *Save* to write the suggested changes for the shown axis to the flight controller,
 or make them yourself on *PIDs*, *Rates* or *Flight Feel*. Then fly again and come back.
 
-The flight controller counts only armed, airborne rate flight. Time in ANGLE, ATT HOLD, TRAINER, the GPS modes,
+The flight controller counts only armed, airborne RATE flight. Time in DAMPED, ANGLE, ATT HOLD, TRAINER, the GPS modes,
 failsafe, MANUAL or PASSTHROUGH is left out. The page combines up to the last 5 flights flown with the same tune
-as the newest one: a flight before a change to P, F, B, Relax or RC Rate on that axis is left out, because the
-advice is worked out against the tune you fly now. A flight on another PID or rate profile is left out too, even
-with the same values on that axis, and flights are only combined when the radio knew both profiles.
+as the newest one: a flight before a change to P, F, B, Relax or RC Rate on that axis, or to the throws of its rate
+profile or the Gyro authority or I-term stick limit of its PID profile, is left out, because the advice is worked
+out against the tune you fly now. A flight on another PID or rate profile is left out too, even with the same
+values on that axis, and flights are only combined when the radio knew both profiles. A flight that ended on
+another profile than it was flown on has no reliable throws and axis settings to compare, so it is not combined
+with older flights.
 
 You can fly on one PID or rate profile and land on another when the firmware keeps a flight through a profile
 switch. The flight controller then measures two profile pairs side by side and tells the radio which one the numbers
@@ -34,9 +38,10 @@ save." and *Save* is greyed out. When the radio knows only one of the two, only 
 stay on the profiles you flew until the flight is saved.
 
 > [!NOTE] After an update
-> The flight history file gains two columns (PID profile, rate profile). The page does not read a history with the
-> old columns, so its flights are not shown after the update. The file is replaced at the next saved flight.
-> Flights saved before the update are not kept. A useful set is about ten seconds of rolls and pitch inputs
+> The flight history file gains columns for the throw and PID axis configuration, besides the PID and rate profile.
+> The page does not read a history with old columns, so its flights are not shown after the update. The file is
+> replaced at the next saved flight. Flights saved before the update are not kept. A useful set is about ten
+> seconds of rolls and pitch inputs
 with the stick centred after each one, which one flight may or may not give.
 
 ## Where to find it
@@ -44,7 +49,7 @@ with the stick centred after each one, which one flight may or may not give.
 *Configuration* → *Flight Tuning* → *Tune Advisor*
 
 Requires a running background task. The page works from the flights saved for the connected model, and
-updates when a flight is saved while it is open, about 10 seconds after you disarm. When the page opens,
+updates when a flight is saved while it is open, about 15 seconds after you disarm. When the page opens,
 after a flight is saved and after *Save*, it reads the saved flights and the record of applied changes over a
 moment, and shows "Loading..." in place of the advice until it is done. After a disarm it shows "Reading
 the last flight..." in place of the advice, with *Save* and the erase button greyed out. If the radio could not
@@ -84,7 +89,7 @@ The suggestions follow these rules:
   hand: the page works it out from `changes.csv` (see below), and setting P by hand starts the count again. If stops
   still bounce back after that, the reasons say "P is already ...% above your setting. Check the mechanics."
   More P will not fix it.
-- **A change would go past a setting's limit** (F below 50 or P or F above 1000, RC Rate above 1000 deg/s): the
+- **A change would go past a setting's limit** (F below 0 or above 200, P above 1000, RC Rate above 1000 deg/s): the
   page does not suggest it, or any change that goes with it (F is never suggested without its RC Rate). Instead,
   the reasons say "The change needed goes past a setting's limit." Look for the cause outside the tune, for
   example surface throw or linkages.
@@ -96,9 +101,10 @@ The suggestions follow these rules:
 1. **Reading current settings**: reads PIDs, Flight Feel and Rates from the flight controller. A failed or short
    read stops here and nothing is changed.
 2. It checks that the flight controller still holds the tune these flights were flown with: the same PID and rate
-   profile, and the same P, F, B, Relax and RC Rate on that axis. If anything differs (you changed it by hand,
-   switched profile, or already applied this advice), it stops and nothing is changed: fly again on the current
-   settings. It also stops if a new value is out of range or the model is armed.
+   profile, the same P, F, B, Relax and RC Rate on that axis, and, when the history recorded them, the same throws
+   and Gyro authority and I-term stick limit. If anything differs (you changed it by hand, switched profile, or
+   already applied this advice), it stops and nothing is changed: fly again on the current settings. It also stops
+   if a new value is out of range or the model is armed.
 3. **Writing changes**: writes only the settings that change; every other setting is written back as it was read.
 4. **Saving to flight controller**: commits them so they survive a restart.
 5. **Checking saved settings**: reads them back and confirms the new values.
@@ -151,7 +157,9 @@ straight away and saves it when you disarm.
   on. If you did use one, press *Clear* and fly again.
 - **Adjusting between flights is fine for what the advisor compares.** A switch (stepped) adjustment is saved at
   disarm, so the next flight is on a new tune. After a change to P, F, B, RC Rate or Relax the advisor starts again
-  from it on that axis, as it does after *Save*. An I or D gain, a master gain, Shape and RC Expo are not among
+  from it on that axis, as it does after *Save*. Changing throws or the Gyro authority or I-term stick limit on the
+  *Throws* or *Base Mode* pages also starts a new set of flights, and *Save* stops if they were changed after the
+  newest flight. An I or D gain, a master gain, Shape and RC Expo are not among
   what it compares: after a change to one of them, the flights from before can stay combined with the next ones, and
   one the flight controller still holds can instead be left out (see *Notes*). Press *Clear* after such a change if
   the advice should rest on the new tune only.
@@ -159,7 +167,8 @@ straight away and saves it when you disarm.
   knob moves, and at every power-up while its range is enabled, the value goes back to what the knob says. A value
   written by *Save* then lasts only until that happens. Before applying advice to a setting, remove its continuous
   adjustment or turn it off, or leave the knob where it gives the new value.
-- Before its first write, *Save* checks the profiles, the compared settings of the shown axis and each change's
+- Before its first write, *Save* checks the profiles, the compared settings of the shown axis, the throws and PID
+  axis settings of the newest flight when recorded, and each change's
   starting value, so an adjustment to one of those made since the flights stops it with nothing changed, as long
   as the value still differs when *Save* reads it; an adjustment on another axis, or one set back, does not. An
   adjustment to an I or D gain, a master gain, Shape or RC Expo does not stop it either.
@@ -197,7 +206,8 @@ straight away and saves it when you disarm.
     tell that apart from the same flight continuing. The reading is then saved beside the earlier flight
     unmarked, and both count.
   - A change the reading does not carry. The tune the radio compares is what the flight controller reports: P, F,
-    B, Relax and RC Rate. A change that makes the flight controller start its measurements again but is not among
+    B, Relax and RC Rate, plus the rate profile's throws and the PID profile's Gyro authority and I-term stick
+    limit. A change that makes the flight controller start its measurements again but is not among
     these (an I, D or O gain, a master gain, the PID mode, Shape or RC Expo) erases the earlier flight from
     it too. It needs no change back: made between flights it restarts the measurements when you arm, and made
     during a flight it does so on firmware with #270. On that firmware a value the reading does carry, or the
