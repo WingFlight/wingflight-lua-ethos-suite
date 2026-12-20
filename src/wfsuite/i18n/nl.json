@@ -10613,9 +10613,8 @@
         "mod_help_rate": {
           "english": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
           "max_length": 90,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Stabilized rate flight with the I-term active: holds a correction after the stick centers."
+          "needs_translation": false,
+          "translation": "Gestabiliseerde Rate-vlucht met actieve I-term: houdt correctie na loslaten stick."
         },
         "mod_help_trainer": {
           "english": "The stabilizer stops the model rolling or pitching past its limits.",
@@ -10690,9 +10689,8 @@
         "mod_write_failed": {
           "english": "The flight controller did not take the switch. Try again.",
           "max_length": 57,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "The flight controller did not take the switch. Try again."
+          "needs_translation": false,
+          "translation": "De flight controller nam de schakelaar niet over. Probeer opnieuw."
         },
         "mot_cal_done": {
           "english": "Zero throttle is set. If the ESC did not confirm, unplug the battery and try again.",
@@ -14578,9 +14576,8 @@
       "mode_rate": {
         "english": "Rate",
         "max_length": 4,
-        "needs_translation": true,
-        "reverse_text": false,
-        "translation": "Rate"
+        "needs_translation": false,
+        "translation": "Tarief"
       },
       "mode_rth": {
         "english": "RTH",
@@ -14592,9 +14589,8 @@
       "mode_traditional": {
         "english": "Traditional",
         "max_length": 11,
-        "needs_translation": true,
-        "reverse_text": false,
-        "translation": "Traditional"
+        "needs_translation": false,
+        "translation": "Traditioneel"
       },
       "mode_trainer": {
         "english": "Trainer",

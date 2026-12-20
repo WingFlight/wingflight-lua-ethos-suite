@@ -12206,9 +12206,8 @@
         },
         "mod_write_failed": {
           "english": "The flight controller did not take the switch. Try again.",
-          "translation": "The flight controller did not take the switch. Try again.",
-          "needs_translation": true,
-          "reverse_text": false,
+          "translation": "Der Flight Controller hat den Schalter nicht übernommen. Erneut versuchen.",
+          "needs_translation": false,
           "max_length": 57
         },
         "mod_assign": {
@@ -12255,9 +12254,8 @@
         },
         "mod_help_rate": {
           "english": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
-          "translation": "Stabilized rate flight with the I-term active: holds a correction after the stick centers.",
-          "needs_translation": true,
-          "reverse_text": false,
+          "translation": "Stabilisierter Rate-Flug mit aktivem I-Anteil: hält Korrektur nach Stickmitte.",
+          "needs_translation": false,
           "max_length": 90
         },
         "mod_help_att_hold": {
@@ -14563,9 +14561,8 @@
       },
       "mode_rate": {
         "english": "Rate",
-        "translation": "Rate",
-        "needs_translation": true,
-        "reverse_text": false,
+        "translation": "Drehrate",
+        "needs_translation": false,
         "max_length": 4
       },
       "mode_rth": {
@@ -14577,9 +14574,8 @@
       },
       "mode_traditional": {
         "english": "Traditional",
-        "translation": "Traditional",
-        "needs_translation": true,
-        "reverse_text": false,
+        "translation": "Traditionell",
+        "needs_translation": false,
         "max_length": 11
       },
       "mode_trainer": {
