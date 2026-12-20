@@ -12,6 +12,7 @@ local ini = requireModule("lib/ini.lua")
 local activelookConfig = requireModule("lib/activelook_config.lua")
 local mspApiVersion = requireModule("lib/msp_api_version.lua")
 local tableClone = requireModule("lib/table_clone.lua")
+local toolbarTargets = requireModule("lib/toolbar_targets.lua")
 local dashboardThemes = requireModule("lib/dashboard_themes.lua")
 
 local SETTINGS_DIR = "SCRIPTS:/wfsuite.user"
@@ -131,6 +132,11 @@ local DEFAULTS = {
     postalertperiod = 30,
   },
   dashboard = {
+    toolbar_slot_1 = toolbarTargets.DEFAULT_SLOTS[1],
+    toolbar_slot_2 = toolbarTargets.DEFAULT_SLOTS[2],
+    toolbar_slot_3 = toolbarTargets.DEFAULT_SLOTS[3],
+    toolbar_slot_4 = toolbarTargets.DEFAULT_SLOTS[4],
+    toolbar_slot_5 = toolbarTargets.DEFAULT_SLOTS[5],
     theme = "default",
     use_same_theme = true,
     theme_preflight = "system/default",

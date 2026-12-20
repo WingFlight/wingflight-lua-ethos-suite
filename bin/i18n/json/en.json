@@ -1914,6 +1914,66 @@
           "needs_translation": false,
           "max_length": 6
         },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "translation": "Toolbar",
+          "needs_translation": false,
+          "max_length": 7
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "translation": "Position",
+          "needs_translation": false,
+          "max_length": 8
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "translation": "Reset",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "translation": "Erase",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "translation": "Battery",
+          "needs_translation": false,
+          "max_length": 7
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "translation": "Info",
+          "needs_translation": false,
+          "max_length": 4
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "translation": "Setup",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "translation": "Battery profile",
+          "needs_translation": false,
+          "max_length": 15
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "translation": "Battery settings",
+          "needs_translation": false,
+          "max_length": 16
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "translation": "Main menu",
+          "needs_translation": false,
+          "max_length": 9
+        },
         "dashboard_settings": {
           "english": "Settings",
           "translation": "Settings",

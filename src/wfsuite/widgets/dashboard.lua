@@ -198,13 +198,20 @@ local INSTRUCTION_BUDGET_ERROR = "Max instructions count reached"
 local NOT_VISIBLE_WAKEUP_INTERVAL = 0.25
 local nextNotVisibleWakeupAt = 0
 
-local TOOLBAR_ITEMS = {
-  {name = "Reset", icon = "widgets/dashboard/gfx/toolbar_reset.png", action = "reset_flight"},
-  {name = "Erase", icon = "widgets/dashboard/gfx/toolbar_erase.png", action = "erase_blackbox", isConnected = true, blockedWhileArmed = true},
-  {name = "Battery", icon = "widgets/dashboard/gfx/toolbar_battery.png", action = "battery_profile", isConnected = true, requiresBatteryProfiles = true, blockedWhileArmed = true},
-  {name = "Info", icon = "widgets/dashboard/gfx/toolbar_info.png", action = "info_panel"},
-  {name = "Setup", icon = "widgets/dashboard/gfx/toolbar_app.png", action = "launch_app", requiresOpenPage = true},
-}
+local function toolbarItems(widget)
+  local settings = widget and widget.dashboardSettings
+  if widget and widget.toolbarItemsCache and widget.toolbarItemsSource == settings then
+    return widget.toolbarItemsCache
+  end
+  local items = requireModule("lib/toolbar_targets.lua").resolve(settings)
+  if widget then
+    widget.toolbarItemsCache = items
+    widget.toolbarItemsSource = settings
+    -- The label cache is keyed by the old item tables; drop it with them.
+    widget.toolbarLabelCache = nil
+  end
+  return items
+end
 
 local function trimDashboardCaches(options)
   local dashboard = dashboardContext and dashboardContext.widgets and dashboardContext.widgets.dashboard
@@ -644,6 +651,7 @@ local function isToolbarItemEnabled(widget, item)
   -- even had a chance to answer -- only a *confirmed* unsupported FC does.
   if item.isConnected == true and not (widget and widget.connected == true and widget.apiVersionSupported ~= false) then return false end
   -- Items that write to the FC are refused while the model is armed (#2505).
+  if item.target and widget and widget.isArmed == nil and widget.armedUnconfirmed then return false end
   if item.blockedWhileArmed == true and widget and widget.isArmed == true then return false end
   if item.requiresOpenPage == true and not canOpenSystemTool() then return false end
   if item.requiresBatteryProfiles == true and not hasSelectableBatteryProfiles(widget) then return false end
@@ -696,7 +704,8 @@ local function drawToolbar(widget, w, h)
   local x, y, barW, barH = toolbarBounds(widget, w, h)
   local colors = toolbarColors()
   -- One slot per item: the items share the full width, so the row is centred.
-  local slots = #TOOLBAR_ITEMS
+  local items = toolbarItems(widget)
+  local slots = #items
   local itemW = barW / slots
   local lowRes = barW <= 640
   local slotPad = lowRes and 6 or 12
@@ -716,7 +725,7 @@ local function drawToolbar(widget, w, h)
   widget.toolbarRects = widget.toolbarRects or {}
   for key in pairs(widget.toolbarRects) do widget.toolbarRects[key] = nil end
 
-  for i, item in ipairs(TOOLBAR_ITEMS) do
+  for i, item in ipairs(items) do
     local ix = x + (i - 1) * itemW
     local bx = ix + slotPad
     local by = y + slotPad + groupPadTop
@@ -1562,12 +1571,14 @@ local function batteryPickerEvent(widget, category, value, x, y)
   return true
 end
 
-local function launchSystemTool(widget)
+local function launchSystemTool(widget, target)
   if not canOpenSystemTool() then return end
   setToolbarVisible(widget, false)
   requestPaint(widget)
   invalidateWidget(widget)
-  system.openPage({system = systemToolHandle})
+  local handoff = requireModule("lib/tool_target.lua")
+  handoff.set(target)
+  if system.openPage({system = systemToolHandle}) == false then handoff.set(nil) end
 end
 
 local function activateToolbarItem(widget, item)
@@ -1582,8 +1593,8 @@ local function activateToolbarItem(widget, item)
   elseif item.action == "battery_profile" then
     chooseBatteryProfile(widget)
     return true
-  elseif item.action == "launch_app" then
-    launchSystemTool(widget)
+  elseif item.action == "launch_app" or item.action == "open_target" then
+    launchSystemTool(widget, item.target)
     return true
   elseif item.action == "info_panel" then
     setInfoPanelVisible(widget, true)
@@ -1694,6 +1705,7 @@ local function update(widget, snapshot)
   local previousMcuId = widget.mcuId
   local previousArmed = widget.isArmed
   widget.connected = snapshot.connected == true
+  widget.armedUnconfirmed = snapshot.armedUnconfirmed
   widget.isArmed = snapshot.isArmed
   -- The info panel covers most of the dashboard, so arming closes it.
   if widget.isArmed == true and previousArmed ~= true then setInfoPanelVisible(widget, false) end
@@ -2170,7 +2182,7 @@ local function event(widget, category, value, x, y)
   end
 
   if widget.toolbarVisible and category == EVT_KEY and lcd.hasFocus() then
-    local count = #TOOLBAR_ITEMS
+    local count = #toolbarItems(widget)
     local idx = widget.selectedToolbarIndex or 1
     if value == ROTARY_LEFT then
       idx = idx - 1
@@ -2189,7 +2201,7 @@ local function event(widget, category, value, x, y)
       invalidateWidget(widget)
       return true
     elseif value == KEY_ENTER_BREAK then
-      local item = TOOLBAR_ITEMS[idx]
+      local item = toolbarItems(widget)[idx]
       widget.toolbarLastActive = clock()
       if activateToolbarItem(widget, item) then return true end
       requestPaint(widget)
@@ -2332,6 +2344,8 @@ local function wakeup(widget)
     widget.settingsHandler = function(snapshot)
       widget.settingsSnapshot = settingsStore.clone(snapshot)
       widget.dashboardSettings = settingsStore.dashboard(snapshot)
+      -- Theme reload can defer paint. Ignore taps on the previous layout until it redraws.
+      for key in pairs(widget.toolbarRects) do widget.toolbarRects[key] = nil end
       loadModelDashboard(widget)
       requestThemeReload(widget, true)
     end
@@ -2551,6 +2565,9 @@ local function close(widget)
   closeBatteryDialog(widget)
   closeBatteryPicker(widget)
   clearToolbarMasks(widget)
+  widget.toolbarItemsCache = nil
+  widget.toolbarItemsSource = nil
+  widget.toolbarLabelCache = nil
   setInfoPanelVisible(widget, false)
   clearThemeCache()
 end

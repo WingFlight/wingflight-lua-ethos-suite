@@ -399,6 +399,46 @@ local ROOT_CLOSE_LABELS = {
 out("pass 1: the real app/menu_container.lua")
 runChecks()
 
+-- Exercise the real tool and menu gates. Only the destination page is a stub.
+do
+  local bus = package.loaded["wfsuite.lib.bus"]
+  local handoff = package.loaded["wfsuite.lib.tool_target"]
+  local load = loadfile
+  local target = {script = "app/pages/pids.lua"}
+  local opened
+  _G.loadfile = function(path, ...)
+    if path == target.script then
+      return function() return {open = function(opts) opened = opts end} end
+    end
+    return load(path, ...)
+  end
+  local function jump(session, running)
+    registeredTool.close()
+    opened = nil
+    bus.publish("task.status", {running = true, updatedAt = os.clock() - (running and 0 or 10)})
+    bus.publish("session.update", session)
+    handoff.set(target)
+    registeredTool.create()
+  end
+  jump({connected = true}, false)
+  check("toolbar: stopped background task prevents a jump", not opened)
+  jump({connected = false}, true)
+  check("toolbar: offline jump is refused", not opened)
+  jump({connected = true, isArmed = true}, true)
+  check("toolbar: armed jump is refused", not opened)
+  jump({connected = true, armedUnconfirmed = true}, true)
+  check("toolbar: reconnect while unconfirmed is refused", not opened)
+  jump({connected = true, isArmed = false}, true)
+  check("toolbar: connected jump opens the page", opened ~= nil)
+  if opened then
+    opened.onBack()
+    exitCalls = 0
+    registeredTool.event(nil, EVT_KEY, KEY_RTN_BREAK, 0, 0)
+    check("toolbar: Back returned to root, so RTN exits", exitCalls == 1)
+  end
+  _G.loadfile = load
+end
+
 local pass1Checks, pass1Failures = checks, failures
 
 -- ---------------------------------------------------------------------------

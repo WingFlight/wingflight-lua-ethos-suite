@@ -8487,6 +8487,13 @@
           "reverse_text": false,
           "translation": "KSE5"
         },
+        "dashboard_theme_not_installed_fmt": {
+          "english": "%s (not installed)",
+          "max_length": 24,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "%s (ausente)"
+        },
         "dashboard_theme_panel_global": {
           "english": "Default theme for all models",
           "max_length": 28,
@@ -8557,19 +8564,19 @@
           "reverse_text": false,
           "translation": "Temporizador Basic"
         },
-        "dashboard_theme_not_installed_fmt": {
-          "english": "%s (not installed)",
-          "max_length": 24,
-          "needs_translation": false,
-          "reverse_text": false,
-          "translation": "%s (ausente)"
-        },
         "dashboard_theme_use_same": {
           "english": "Use same theme",
           "max_length": 14,
           "needs_translation": false,
           "reverse_text": false,
           "translation": "Use o mesmo tema"
+        },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "max_length": 7,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Barra"
         },
         "debug_logs": {
           "english": "Debug logs",
@@ -8976,6 +8983,69 @@
           "needs_translation": false,
           "reverse_text": false,
           "translation": "Opções Alerta Pré-timer"
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "max_length": 7,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Bateria"
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "max_length": 16,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Config. da bateria"
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "max_length": 15,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Perfil da bateria"
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "max_length": 9,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Menu principal"
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "max_length": 5,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Apagar"
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "max_length": 4,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Info"
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "max_length": 8,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Posição"
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "max_length": 5,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Reset"
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "max_length": 5,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Config."
         },
         "tune_saved": {
           "english": "Tune data saved",

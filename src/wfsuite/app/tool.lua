@@ -165,6 +165,7 @@ local BTN_OK = "@i18n(app.btn_ok)@"
 local appOpenedAt = nil
 local taskStatusAt = nil
 local sessionConnected = false
+local toolbarLocked = false
 local taskAlertPending = false
 local taskAlertOpen = false
 local taskAlertShown = false
@@ -247,6 +248,7 @@ bus.subscribe("session.update", function(session)
   -- on can be trusted. apiVersionSupported ~= false (not a strict ==
   -- true) so a not-yet-completed handshake doesn't wrongly lock out menus
   -- before the version read has had a chance to answer.
+  toolbarLocked = session and (session.isArmed == true or (session.isArmed == nil and session.armedUnconfirmed == true))
   sessionConnected = session and session.connected == true and session.apiVersionSupported ~= false
 end)
 
@@ -287,7 +289,8 @@ local function create()
   -- Ethos's create() instruction budget before any tiles have been created.
   ensureMemstats().setSettings(settings)
   ensureMenuGuards()
-  ensureMenuContainer().openRoot(ensureNav(), ROOT_ENTRIES, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, MENUS, taskGuard)
+  local target = requireModule("lib/tool_target.lua").take()
+  ensureMenuContainer().openRoot(ensureNav(), ROOT_ENTRIES, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, MENUS, taskGuard, not toolbarLocked and target or nil)
   -- Lets background-screen widgets (widgets/dashboard.lua) skip their own
   -- wakeup work while this full-screen tool owns the display -- matches
   -- master's rfsuite.tasks.appRunning gate (dashboard.lua's wakeup()).
