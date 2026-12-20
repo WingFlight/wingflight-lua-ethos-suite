@@ -10,6 +10,10 @@
 -- Matches rotorflight-lua-ethos-suite's
 -- tasks/scheduler/sensors/lib/smartfuelreserve.lua.
 
+if package.loaded["wfsuite.lib.smartfuel_reserve"] then
+  return package.loaded["wfsuite.lib.smartfuel_reserve"]
+end
+
 local math_floor = math.floor
 local math_min = math.min
 local math_max = math.max
@@ -25,4 +29,5 @@ function smartfuel_reserve.applyPercent(percent, warningPercent)
   return math_floor(math_min(100, math_max(0, fuel)) + 0.5)
 end
 
+package.loaded["wfsuite.lib.smartfuel_reserve"] = smartfuel_reserve
 return smartfuel_reserve

@@ -74,6 +74,6 @@ firmware defaults; wire values may need scaling before display.
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/ports.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/ports.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Scaffolded against WFSuite Ethos 2.3.1; content awaiting review.*

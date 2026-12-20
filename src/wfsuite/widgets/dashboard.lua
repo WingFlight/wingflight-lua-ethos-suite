@@ -238,6 +238,10 @@ end
 local function ensureDashboardContext()
   if not dashboardContext then
     dashboardContext = requireModule("widgets/dashboard/context.lua")
+    -- This widget keeps the reference in `dashboardContext` for the rest of
+    -- the session, so the settings page must not release the module from
+    -- package.loaded (a second copy would split the preference state).
+    dashboardContext.widgetOwned = true
   end
   return dashboardContext
 end

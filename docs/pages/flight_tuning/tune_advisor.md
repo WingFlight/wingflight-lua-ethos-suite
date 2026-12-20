@@ -216,7 +216,7 @@ straight away and saves it when you disarm.
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/tune_advisor.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/tune_advisor.lua). Menu conditions come from `app/menu_data.lua`.
 Firmware side: `src/main/flight/tune_advisor.c` in wingflight-firmware.
 
 *Checked against WFSuite Ethos 2.3.1.*

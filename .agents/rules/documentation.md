@@ -6,7 +6,7 @@ Whenever changes are made to the codebase that a pilot can observe (a new config
    - Update the file of the page that changed: `docs/pages/<section>/<page>.md`, the file whose `source:` frontmatter names the changed page under `src/wfsuite/app/pages/`. A surface that is not a page (the dashboard widget and its themes, ActiveLook, an announcement) has its file directly under `docs/` (for example `docs/dashboard-themes.md`, `docs/dashboard-objects.md`).
    - When a page is added, removed or moved in the menu, scaffold or remove its file and regenerate the index with `python bin/docs/generate_menu_docs.py --update-index` in the same PR. Do not hand-edit `docs/pages/README.md`.
    - Follow `docs/_template.md`: what the page does, where to find it (the menu path, and the conditions under which it is hidden, greyed out or read-only), one line per setting, and the release the page was checked against.
-   - Record the hiding and locking conditions exactly as the `MENUS` table in `src/wfsuite/app/tool.lua` declares them (for example `visibleWhen`, `requiresServoBus`), plus any connection/armed checks the page itself makes.
+   - Record the hiding and locking conditions exactly as the `MENUS` table in `src/wfsuite/app/menu_data.lua` declares them (for example `visibleWhen`, `requiresServoBus`), plus any connection/armed checks the page itself makes.
    - When a page document is checked against the source, replace the draft notice and TODOs and set `documentation_status: reviewed`.
    - Reference the affected page path and the issue / PR number where applicable.
 2. **Include the documentation change in the PR**:

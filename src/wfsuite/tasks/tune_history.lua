@@ -55,8 +55,20 @@
 -- chunk's argument -- see the equivalent note atop tasks/session.lua.
 local bus = ...
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
-local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
-local tuneHistory = requireModule("lib/tune_history.lua")
+-- The codecs and history store are loaded when the first capture needs them
+-- and when a flight is actually saved, not at boot.
+local tuneAdvisor = nil
+local tuneHistory = nil
+
+local function ensureTuneAdvisor()
+  if not tuneAdvisor then tuneAdvisor = requireModule("lib/msp_tune_advisor.lua") end
+  return tuneAdvisor
+end
+
+local function ensureTuneHistory()
+  if not tuneHistory then tuneHistory = requireModule("lib/tune_history.lua") end
+  return tuneHistory
+end
 
 local START_SECONDS = 5           -- after a disarm, before the first read
 local GAP_SECONDS = 2             -- between one answered request and the next
@@ -202,7 +214,7 @@ end
 local function sendClear()
   busy = true
   local target = clearMcu
-  bus.publish("msp.request", tuneAdvisor.buildClearMessage(function() onCleared(target) end, onError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildClearMessage(function() onCleared(target) end, onError))
 end
 
 local onData
@@ -210,7 +222,7 @@ local onFlown
 
 local function requestAxis(axis)
   busy = true
-  bus.publish("msp.request", tuneAdvisor.buildReadMessage(axis, onData, onError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildReadMessage(axis, onData, onError))
 end
 
 local function onFlownError(reason, refused)
@@ -225,7 +237,7 @@ end
 
 local function requestFlown()
   busy = true
-  bus.publish("msp.request", tuneAdvisor.buildFlownMessage(onFlown, onFlownError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildFlownMessage(onFlown, onFlownError))
 end
 
 -- The counts the FC only ever adds to until its statistics are reset
@@ -241,9 +253,9 @@ local BAND_COUNT = 3
 -- was saved with
 local function heldOf(replies, date, seconds)
   local v, n = {}, 0
-  for axis = 1, tuneAdvisor.AXIS_COUNT do
+  for axis = 1, ensureTuneAdvisor().AXIS_COUNT do
     local a = replies[axis].a
-    for _, k in ipairs(tuneHistory.TUNE_KEYS) do n = n + 1; v[n] = a[k] end
+    for _, k in ipairs(ensureTuneHistory().TUNE_KEYS) do n = n + 1; v[n] = a[k] end
     for _, k in ipairs(GROWING) do n = n + 1; v[n] = a[k] or 0 end
     for i = 1, BAND_COUNT do
       n = n + 1; v[n] = a.spBands[i].count
@@ -265,9 +277,9 @@ local function containsHeld(h, replies, seconds)
   if pid == nil or rate == nil or pid ~= h.pid or rate ~= h.rate then return false, "profiles" end
   if seconds <= h.seconds then return false, "seconds" end
   local v, n = h.v, 0
-  for axis = 1, tuneAdvisor.AXIS_COUNT do
+  for axis = 1, ensureTuneAdvisor().AXIS_COUNT do
     local a = replies[axis].a
-    for _, k in ipairs(tuneHistory.TUNE_KEYS) do
+    for _, k in ipairs(ensureTuneHistory().TUNE_KEYS) do
       n = n + 1
       if a[k] ~= v[n] then return false, "tune" end
     end
@@ -331,12 +343,12 @@ local function finishCapture()
     local previous = nil
     local contains, why = containsHeld(held[mcuId], replies, seconds)
     if contains then previous = held[mcuId] end
-    local ok, date, marked = tuneHistory.save(mcuId, capture.modelName, replies, previous)
+    local ok, date, marked = ensureTuneHistory().save(mcuId, capture.modelName, replies, previous)
     if not ok then
       -- Keep the replies for another write attempt, but do not retry forever:
       -- the FC still holds the flight until a successful save and clear.
       saveFailures = saveFailures + 1
-      print("[tune_history] cannot write " .. tuneHistory.path(mcuId))
+      print("[tune_history] cannot write " .. ensureTuneHistory().path(mcuId))
       if saveFailures >= MAX_SAVE_FAILURES then
         busy = false
         nextAt = math.huge
@@ -411,7 +423,7 @@ local function advance()
       capture.mcuId = link.mcuId
       capture.modelName = modelName()
     end
-    if #capture.replies < tuneAdvisor.AXIS_COUNT then
+    if #capture.replies < ensureTuneAdvisor().AXIS_COUNT then
       requestAxis(#capture.replies + 1)
     elseif capture.flown == nil then
       requestFlown()
