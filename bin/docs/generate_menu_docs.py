@@ -3,7 +3,7 @@
 
 Adapted from rotorflight/rotorflight-lua-ethos-suite PR #2369 (GPLv3).
 
-Parses the menu navigation structure in src/wfsuite/app/tool.lua and
+Parses the menu navigation structure in src/wfsuite/app/menu_data.lua and
 page definitions in src/wfsuite/app/pages/*.lua to generate, update, and
 validate documentation skeletons in docs/pages/ conforming to docs/_template.md.
 
@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-TOOL_PATH = REPO_ROOT / "src" / "wfsuite" / "app" / "tool.lua"
+TOOL_PATH = REPO_ROOT / "src" / "wfsuite" / "app" / "menu_data.lua"
 I18N_PATH = REPO_ROOT / "src" / "wfsuite" / "i18n" / "en.json"
 DOCS_PAGES_DIR = REPO_ROOT / "docs" / "pages"
 TEMPLATE_PATH = REPO_ROOT / "docs" / "_template.md"
@@ -84,15 +84,15 @@ def strip_comments(content):
 
 
 def parse_lua_menus():
-    """Parse tool.lua navigation definitions and extract all reachable pages and breadcrumbs."""
+    """Parse menu_data.lua navigation definitions and extract all reachable pages and breadcrumbs."""
     if not TOOL_PATH.exists():
-        raise FileNotFoundError(f"Missing tool.lua at {TOOL_PATH}")
+        raise FileNotFoundError(f"Missing menu_data.lua at {TOOL_PATH}")
     content = strip_comments(TOOL_PATH.read_text(encoding="utf-8"))
 
     # Extract ROOT_ENTRIES
     root_match = re.search(r"local ROOT_ENTRIES = \{([^;]+?)\n\}", content, re.DOTALL)
     if not root_match:
-        raise ValueError("Could not find ROOT_ENTRIES in tool.lua")
+        raise ValueError("Could not find ROOT_ENTRIES in menu_data.lua")
     root_block = root_match.group(1)
 
     root_entries = []
@@ -116,9 +116,9 @@ def parse_lua_menus():
         })
 
     # Extract MENUS table block
-    menus_match = re.search(r"local MENUS = \{([\s\S]+?)\n\}\s*\nlocal nav", content)
+    menus_match = re.search(r"local MENUS = \{([\s\S]+?)\n\}", content)
     if not menus_match:
-        raise ValueError("Could not find MENUS table in tool.lua")
+        raise ValueError("Could not find MENUS table in menu_data.lua")
     menus_block = menus_match.group(1)
 
     # Split MENUS into individual menu declaration blocks: `  <id> = {`

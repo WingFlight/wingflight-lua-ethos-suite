@@ -32,30 +32,90 @@
 
 local bus, settingsStore, debugLog = ...
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
-local handshake = requireModule("lib/msp_handshake.lua")
 local mspApiVersion = requireModule("lib/msp_api_version.lua")
-local mspBattery = requireModule("lib/msp_battery.lua")
 local batteryProfileIndex = requireModule("lib/battery_profile_index.lua")
-local dataflashSummary = requireModule("lib/msp_dataflash_summary.lua")
-local modelPreferences = requireModule("lib/model_preferences.lua")
-local flightStats = requireModule("lib/msp_flight_stats.lua")
-local eeprom = requireModule("lib/msp_eeprom.lua")
-local smartfuelReserve = requireModule("lib/smartfuel_reserve.lua")
-local SmartFuel = requireModule("lib/smartfuel_calc.lua")
-local DiySensor = requireModule("lib/diy_sensor.lua")
-local telemetryConfig = requireModule("lib/msp_telemetry_config.lua")
 local flightTimer = requireModule("tasks/flight_timer.lua")
 -- Flight phase and extremes, driven here every tick so they are kept with the
 -- dashboard closed (#2344). The dashboard only reads the result.
 local flightRecord = requireModule("lib/flight_stats.lua").new()
 -- The sensor values the dashboard shows, read here for the extremes (#2344).
 local liveSensors = requireModule("lib/live_sensors.lua")
-local rxMapApi = requireModule("lib/msp_rx_map.lua")
 local systemStatusCodec = requireModule("lib/system_status.lua")
 local mainPower = requireModule("lib/main_power.lua")
 -- The latch lives with the session, not in the audio task, so the dashboard and the
 -- audio alert read one flag from one place (Rotorflight Ethos suite #2358).
 local mainPowerLatch = mainPower.newLatch()
+
+-- Connect- and feature-only modules, loaded on first use instead of at boot
+-- (docs/memory-and-module-lifecycle.md section 10): a session that never
+-- connects does not pay their parse/runtime heap on the boot floor, and the
+-- first use memoises them through lib/require.lua as before.
+local handshake = nil
+local mspBattery = nil
+local dataflashSummary = nil
+local modelPreferences = nil
+local flightStats = nil
+local eeprom = nil
+local smartfuelReserve = nil
+local SmartFuel = nil
+local DiySensor = nil
+local telemetryConfig = nil
+local rxMapApi = nil
+
+local function ensureHandshake()
+  if not handshake then handshake = requireModule("lib/msp_handshake.lua") end
+  return handshake
+end
+
+local function ensureMspBattery()
+  if not mspBattery then mspBattery = requireModule("lib/msp_battery.lua") end
+  return mspBattery
+end
+
+local function ensureDataflashSummary()
+  if not dataflashSummary then dataflashSummary = requireModule("lib/msp_dataflash_summary.lua") end
+  return dataflashSummary
+end
+
+local function ensureModelPreferences()
+  if not modelPreferences then modelPreferences = requireModule("lib/model_preferences.lua") end
+  return modelPreferences
+end
+
+local function ensureFlightStats()
+  if not flightStats then flightStats = requireModule("lib/msp_flight_stats.lua") end
+  return flightStats
+end
+
+local function ensureEeprom()
+  if not eeprom then eeprom = requireModule("lib/msp_eeprom.lua") end
+  return eeprom
+end
+
+local function ensureSmartfuelReserve()
+  if not smartfuelReserve then smartfuelReserve = requireModule("lib/smartfuel_reserve.lua") end
+  return smartfuelReserve
+end
+
+local function ensureSmartFuel()
+  if not SmartFuel then SmartFuel = requireModule("lib/smartfuel_calc.lua") end
+  return SmartFuel
+end
+
+local function ensureDiySensor()
+  if not DiySensor then DiySensor = requireModule("lib/diy_sensor.lua") end
+  return DiySensor
+end
+
+local function ensureTelemetryConfig()
+  if not telemetryConfig then telemetryConfig = requireModule("lib/msp_telemetry_config.lua") end
+  return telemetryConfig
+end
+
+local function ensureRxMapApi()
+  if not rxMapApi then rxMapApi = requireModule("lib/msp_rx_map.lua") end
+  return rxMapApi
+end
 
 local TELEMETRY_VALUE_INTERVAL = 0.5
 local PROFILE_INTERVAL = 0.5
@@ -193,7 +253,13 @@ local session = {
   },
 }
 
-local localSmartFuel = SmartFuel.new()
+local localSmartFuel = nil
+local function ensureLocalSmartFuel()
+  if not localSmartFuel then
+    localSmartFuel = ensureSmartFuel().new()
+  end
+  return localSmartFuel
+end
 
 -- Pushed unconditionally whenever updateFuel() runs, regardless of
 -- smartfuelMode -- mirrors the original suite's smart.lua, which
@@ -202,7 +268,13 @@ local localSmartFuel = SmartFuel.new()
 -- already broadcasts natively at this appId, lib/diy_sensor.lua's own
 -- existing-sensor check means this reuses it rather than duplicating it.
 local SMARTFUEL_APP_ID = 0x5FE1
-local smartfuelSensor = DiySensor.new(SMARTFUEL_APP_ID, "Smart Fuel", UNIT_PERCENT, -1, 100)
+local smartfuelSensor = nil
+local function ensureSmartfuelSensor()
+  if not smartfuelSensor then
+    smartfuelSensor = ensureDiySensor().new(SMARTFUEL_APP_ID, "Smart Fuel", UNIT_PERCENT, -1, 100)
+  end
+  return smartfuelSensor
+end
 
 -- Only acted on for the S.Port protocol -- see runHandshake() below. On
 -- CRSF, tasks/elrs_sensors.lua's own (differently-shaped, reactive rather
@@ -477,10 +549,10 @@ end
 
 local function updateModelSnapshots()
   if session.modelPreferences then
-    session.modelStats = modelPreferences.stats(session.modelPreferences)
-    session.timerTarget = modelPreferences.timerTarget(session.modelPreferences)
-    session.smartfuelModelType = modelPreferences.smartfuelModelType(session.modelPreferences)
-    session.escCurrentLimit = modelPreferences.escCurrentLimit(session.modelPreferences)
+    session.modelStats = ensureModelPreferences().stats(session.modelPreferences)
+    session.timerTarget = ensureModelPreferences().timerTarget(session.modelPreferences)
+    session.smartfuelModelType = ensureModelPreferences().smartfuelModelType(session.modelPreferences)
+    session.escCurrentLimit = ensureModelPreferences().escCurrentLimit(session.modelPreferences)
   else
     session.modelStats = nil
     session.timerTarget = 300
@@ -494,7 +566,7 @@ local function saveModelPreferences()
     -- A refused write is silent everywhere else (no page is open to report it),
     -- so it is logged here: the next start would otherwise come up with the old
     -- model preferences and no trace of why (#2500).
-    if not modelPreferences.save(session.modelPreferencesFile, session.modelPreferences) then
+    if not ensureModelPreferences().save(session.modelPreferencesFile, session.modelPreferences) then
       print("[session] model preferences write refused: " .. tostring(session.modelPreferencesFile))
     end
   end
@@ -505,7 +577,7 @@ end
 local function loadModelPreferences()
   if not session.mcuId then return false end
   if session.modelPreferences and session.modelPreferencesMcuId == session.mcuId then return true end
-  session.modelPreferences, session.modelPreferencesFile = modelPreferences.load(session.mcuId)
+  session.modelPreferences, session.modelPreferencesFile = ensureModelPreferences().load(session.mcuId)
   session.modelPreferencesMcuId = session.mcuId
   updateModelSnapshots()
   publish()
@@ -518,7 +590,7 @@ end
 -- writes nothing.
 local function recordCraftName()
   if not (session.modelPreferences and session.modelPreferencesFile and session.craftName) then return end
-  local prefs, changed = modelPreferences.setCraftName(session.modelPreferences, session.craftName)
+  local prefs, changed = ensureModelPreferences().setCraftName(session.modelPreferences, session.craftName)
   if changed then
     session.modelPreferences = prefs
     saveModelPreferences()
@@ -531,7 +603,7 @@ local function scheduleStatsSync(delay)
 end
 
 local function localStatsForRemote()
-  local stats = session.modelStats or modelPreferences.stats(session.modelPreferences)
+  local stats = session.modelStats or ensureModelPreferences().stats(session.modelPreferences)
   return {
     flightcount = tonumber(stats and stats.flightcount) or 0,
     totalflighttime = tonumber(stats and stats.totalflighttime) or 0,
@@ -546,7 +618,7 @@ local function mergeRemoteStats(remote)
   local localTime = tonumber(localStats.totalflighttime) or 0
 
   if remoteCount > localCount or remoteTime > localTime then
-    session.modelPreferences = modelPreferences.setStats(session.modelPreferences, {
+    session.modelPreferences = ensureModelPreferences().setStats(session.modelPreferences, {
       flightcount = math.max(remoteCount, localCount),
       totalflighttime = math.max(remoteTime, localTime),
       lastflighttime = session.modelStats and session.modelStats.lastflighttime or 0,
@@ -565,13 +637,13 @@ end
 local function writeRemoteStats(mspQueue, remote)
   if statsWriteInFlight then return end
   local localStats = localStatsForRemote()
-  local merged = flightStats.clone(remote)
+  local merged = ensureFlightStats().clone(remote)
   merged.flightcount = localStats.flightcount
   merged.totalflighttime = localStats.totalflighttime
   statsWriteInFlight = true
-  mspQueue:add(flightStats.buildWriteMessage(merged, function()
+  mspQueue:add(ensureFlightStats().buildWriteMessage(merged, function()
     statsWriteInFlight = false
-    mspQueue:add(eeprom.buildWriteMessage())
+    mspQueue:add(ensureEeprom().buildWriteMessage())
   end, function(reason)
     statsWriteInFlight = false
     print("[session] FLIGHT_STATS write failed: " .. tostring(reason))
@@ -594,7 +666,7 @@ local function syncStatsWithFc(mspQueue)
   if not loadModelPreferences() then return end
 
   statsReadInFlight = true
-  mspQueue:add(flightStats.buildReadMessage(function(remote)
+  mspQueue:add(ensureFlightStats().buildReadMessage(function(remote)
     statsReadInFlight = false
     local action = mergeRemoteStats(remote)
     if action == "write_remote" then
@@ -611,7 +683,7 @@ local function updateBlackboxSummary(mspQueue)
   if session.connected ~= true or session.isArmed == true then return end
 
   blackboxReadInFlight = true
-  mspQueue:add(dataflashSummary.buildReadMessage(function(summary)
+  mspQueue:add(ensureDataflashSummary().buildReadMessage(function(summary)
     blackboxReadInFlight = false
     session.bblFlags = summary.flags
     session.bblSize = summary.total
@@ -655,7 +727,7 @@ local function requestTelemetryConfig(mspQueue, protocol)
   if not mspQueue or telemetryConfigReadInFlight or session.telemetrySlots or session.isArmed == true then return end
 
   telemetryConfigReadInFlight = true
-  local queued = mspQueue:add(telemetryConfig.buildReadMessage(function(slots)
+  local queued = mspQueue:add(ensureTelemetryConfig().buildReadMessage(function(slots)
     telemetryConfigReadInFlight = false
     session.telemetrySlots = slots
     local assigned = 0
@@ -749,7 +821,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.fcVariant and not handshakeInFlight.fcVariant then
     handshakeInFlight.fcVariant = true
-    local queued = mspQueue:add(handshake.buildFcVersionReadMessage(function(data)
+    local queued = mspQueue:add(ensureHandshake().buildFcVersionReadMessage(function(data)
       handshakeInFlight.fcVariant = false
       session.handshake.fcVariant = true
       session.fcVersion = data.fcVersion
@@ -768,7 +840,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.mcuId and not handshakeInFlight.mcuId then
     handshakeInFlight.mcuId = true
-    local queued = mspQueue:add(handshake.buildUidReadMessage(function(mcuId)
+    local queued = mspQueue:add(ensureHandshake().buildUidReadMessage(function(mcuId)
       handshakeInFlight.mcuId = false
       session.handshake.mcuId = true
       session.mcuId = mcuId
@@ -789,7 +861,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.craftName and not handshakeInFlight.craftName then
     handshakeInFlight.craftName = true
-    local queued = mspQueue:add(handshake.buildNameReadMessage(function(name)
+    local queued = mspQueue:add(ensureHandshake().buildNameReadMessage(function(name)
       handshakeInFlight.craftName = false
       session.handshake.craftName = true
       session.craftName = name
@@ -816,7 +888,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.clockSynced and not handshakeInFlight.clockSynced then
     handshakeInFlight.clockSynced = true
-    local queued = mspQueue:add(handshake.buildRtcSyncMessage(function()
+    local queued = mspQueue:add(ensureHandshake().buildRtcSyncMessage(function()
       handshakeInFlight.clockSynced = false
       session.handshake.clockSynced = true
       session.clockSynced = true
@@ -835,7 +907,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.batteryConfig and not handshakeInFlight.batteryConfig then
     handshakeInFlight.batteryConfig = true
-    local queued = mspQueue:add(mspBattery.buildBatteryConfigReadMessage(function(data)
+    local queued = mspQueue:add(ensureMspBattery().buildBatteryConfigReadMessage(function(data)
       handshakeInFlight.batteryConfig = false
       session.handshake.batteryConfig = true
       applyActiveProfileCells(data, session.batteryProfile)
@@ -854,7 +926,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.smartfuelConfig and not handshakeInFlight.smartfuelConfig then
     handshakeInFlight.smartfuelConfig = true
-    local queued = mspQueue:add(mspBattery.buildSmartfuelConfigReadMessage(function(data)
+    local queued = mspQueue:add(ensureMspBattery().buildSmartfuelConfigReadMessage(function(data)
       handshakeInFlight.smartfuelConfig = false
       session.handshake.smartfuelConfig = true
       session.smartfuelMode = data.mode
@@ -879,7 +951,7 @@ local function runHandshake(mspQueue, protocol)
 
   if not session.handshake.rxMap and not handshakeInFlight.rxMap then
     handshakeInFlight.rxMap = true
-    local queued = mspQueue:add(rxMapApi.buildReadMessage(function(data)
+    local queued = mspQueue:add(ensureRxMapApi().buildReadMessage(function(data)
       handshakeInFlight.rxMap = false
       session.handshake.rxMap = true
       session.rxMap = data
@@ -1026,8 +1098,8 @@ local function setConnected(value, mspQueue, protocol)
     session.flightResumable = holdingFlight
     session.isArmed = nil
     session.armDisableFlags = nil
-    localSmartFuel:reset()
-    smartfuelSensor:reset()
+    ensureLocalSmartFuel():reset()
+    ensureSmartfuelSensor():reset()
     if telemetrySensors then telemetrySensors.reset() end
     if frskySensors then frskySensors:reset() end
     if elrsSensors then elrsSensors.reset() end
@@ -1149,7 +1221,7 @@ local function updateProfiles(protocol)
     local batteryProfile = batteryProfileIndex.fromTelemetrySensor(config.batteryProfile)
     if batteryProfile ~= session.batteryProfile then
       session.batteryProfile = batteryProfile
-      if applyActiveProfileCells(session.batteryConfig, batteryProfile) then localSmartFuel:reset() end
+      if applyActiveProfileCells(session.batteryConfig, batteryProfile) then ensureLocalSmartFuel():reset() end
     end
     publish()
   end
@@ -1168,7 +1240,7 @@ local function setBatteryProfile(value)
   if batteryProfile == nil then return end
   if batteryProfile == session.batteryProfile then return end
   session.batteryProfile = batteryProfile
-  if applyActiveProfileCells(session.batteryConfig, batteryProfile) then localSmartFuel:reset() end
+  if applyActiveProfileCells(session.batteryConfig, batteryProfile) then ensureLocalSmartFuel():reset() end
   publish()
 end
 
@@ -1320,17 +1392,17 @@ local function updateFlightTimer(now)
   end
 
   if event and loadModelPreferences() then
-    local stats = modelPreferences.stats(session.modelPreferences)
+    local stats = ensureModelPreferences().stats(session.modelPreferences)
     if event.flightCounted then
       stats.flightcount = (tonumber(stats.flightcount) or 0) + 1
-      session.modelPreferences = modelPreferences.setStats(session.modelPreferences, stats)
+      session.modelPreferences = ensureModelPreferences().setStats(session.modelPreferences, stats)
       saveModelPreferences()
     end
     if event.finishedSegment and event.finishedSegment > 0 then
-      stats = modelPreferences.stats(session.modelPreferences)
+      stats = ensureModelPreferences().stats(session.modelPreferences)
       stats.lastflighttime = event.session or event.finishedSegment
       stats.totalflighttime = (tonumber(stats.totalflighttime) or 0) + event.finishedSegment
-      session.modelPreferences = modelPreferences.setStats(session.modelPreferences, stats)
+      session.modelPreferences = ensureModelPreferences().setStats(session.modelPreferences, stats)
       saveModelPreferences()
       scheduleStatsSync(1)
     end
@@ -1349,7 +1421,7 @@ local function onModelStatsUpdate(payload)
   if type(payload) ~= "table" or type(payload.stats) ~= "table" then return end
   if not session.mcuId or payload.mcuId ~= session.mcuId then return end
   loadModelPreferences()
-  session.modelPreferences = modelPreferences.setStats(session.modelPreferences, payload.stats)
+  session.modelPreferences = ensureModelPreferences().setStats(session.modelPreferences, payload.stats)
   saveModelPreferences()
   scheduleStatsSync(0)
 end
@@ -1360,7 +1432,7 @@ local function onModelTimerUpdate(payload)
   if type(payload) ~= "table" then return end
   if not session.mcuId or payload.mcuId ~= session.mcuId then return end
   loadModelPreferences()
-  session.modelPreferences = modelPreferences.setTimerTarget(session.modelPreferences, payload.flighttime)
+  session.modelPreferences = ensureModelPreferences().setTimerTarget(session.modelPreferences, payload.flighttime)
   saveModelPreferences()
 end
 
@@ -1370,7 +1442,7 @@ local function onModelSmartfuelTypeUpdate(payload)
   if type(payload) ~= "table" then return end
   if not session.mcuId or payload.mcuId ~= session.mcuId then return end
   loadModelPreferences()
-  session.modelPreferences = modelPreferences.setSmartfuelModelType(session.modelPreferences, payload.smartfuelModelType)
+  session.modelPreferences = ensureModelPreferences().setSmartfuelModelType(session.modelPreferences, payload.smartfuelModelType)
   saveModelPreferences()
   updateModelSnapshots()
   publish()
@@ -1384,8 +1456,8 @@ local function onModelEscCurrentLimitUpdate(payload)
   if type(payload) ~= "table" then return end
   if not session.mcuId or payload.mcuId ~= session.mcuId then return end
   loadModelPreferences()
-  local updated = modelPreferences.setEscCurrentLimit(session.modelPreferences, payload.amps)
-  if modelPreferences.escCurrentLimit(updated) == session.escCurrentLimit then return end
+  local updated = ensureModelPreferences().setEscCurrentLimit(session.modelPreferences, payload.amps)
+  if ensureModelPreferences().escCurrentLimit(updated) == session.escCurrentLimit then return end
   session.modelPreferences = updated
   saveModelPreferences()
   updateModelSnapshots()
@@ -1403,7 +1475,7 @@ bus.subscribe("model.esc_current_limit.update", onModelEscCurrentLimitUpdate)
 -- of the connection.
 local function onBatteryConfigSaved()
   if not session.connected then return end
-  bus.publish("msp.request", mspBattery.buildBatteryConfigReadMessage(function(data)
+  bus.publish("msp.request", ensureMspBattery().buildBatteryConfigReadMessage(function(data)
     applyActiveProfileCells(data, session.batteryProfile)
     session.batteryConfig = data
     session.handshake.batteryConfig = true
@@ -1412,7 +1484,7 @@ local function onBatteryConfigSaved()
     -- only ever lets fuel fall, never rise -- without a reset, a saved
     -- change here could never be reflected upward for the rest of this
     -- connection.
-    localSmartFuel:reset()
+    ensureLocalSmartFuel():reset()
     publish()
   end, function()
     session.handshake.batteryConfig = false
@@ -1423,12 +1495,12 @@ bus.subscribe("battery.config.saved", onBatteryConfigSaved)
 
 local function onSmartfuelConfigSaved()
   if not session.connected then return end
-  bus.publish("msp.request", mspBattery.buildSmartfuelConfigReadMessage(function(data)
+  bus.publish("msp.request", ensureMspBattery().buildSmartfuelConfigReadMessage(function(data)
     session.handshake.smartfuelConfig = true
     session.smartfuelMode = data.mode
     session.smartfuelVoltageFallPerSecond = data.voltageFallPerSecond
     session.smartfuelChargeDropPerSecond = data.chargeDropPerSecond
-    localSmartFuel:reset()
+    ensureLocalSmartFuel():reset()
     publish()
   end, function(reason)
     if reason == "cleared" or reason == "queue_full" then
@@ -1438,7 +1510,7 @@ local function onSmartfuelConfigSaved()
     end
     session.handshake.smartfuelConfig = true
     session.smartfuelMode = 0
-    localSmartFuel:reset()
+    ensureLocalSmartFuel():reset()
     publish()
   end))
 end
@@ -1476,7 +1548,7 @@ bus.subscribe("craft.name.saved", onCraftNameSaved)
 -- unconditionally every wakeup, regardless of mode -- mode only selects
 -- which *input* feeds the value (mirror the FC's raw broadcast, or run
 -- the local estimator), never whether the app's own labelled sensor gets
--- created. Matched that here: smartfuelSensor:set() now always runs, so
+-- created. Matched that here: ensureSmartfuelSensor():set() now always runs, so
 -- "Smart Fuel" shows up as a real sensor either way (mirroring
 -- lib/diy_sensor.lua's own existing-sensor check means this is a no-op
 -- write rather than a duplicate if something else also broadcasts at the
@@ -1495,10 +1567,10 @@ local function updateFuel(protocol)
   if session.smartfuelMode > 0 then
     local raw = telemetrySensors.getValue(protocol, "smartfuel")
     if raw then
-      percent = smartfuelReserve.applyPercent(raw, bc.consumptionWarningPercentage)
+      percent = ensureSmartfuelReserve().applyPercent(raw, bc.consumptionWarningPercentage)
     end
   else
-    percent, settling = localSmartFuel:update({
+    percent, settling = ensureLocalSmartFuel():update({
       voltage = telemetrySensors.getValue(protocol, "voltage"),
       consumption = telemetrySensors.getValue(protocol, "consumption"),
       cellCount = bc.cellCount,
@@ -1518,9 +1590,9 @@ local function updateFuel(protocol)
   -- re-sending it, because settling can outlast the 4 s Ethos allows between values.
   -- A real loss (no voltage, no config, a new battery config) still clears the sensor.
   if percent == nil and settling then
-    smartfuelSensor:refresh()
+    ensureSmartfuelSensor():refresh()
   else
-    smartfuelSensor:set(percent, session.connected)
+    ensureSmartfuelSensor():set(percent, session.connected)
     if percent ~= session.fuelPercent then
       if session.fuelPercent == nil and percent ~= nil then
         debugLog.print("[session] fuelPercent now available: " .. tostring(percent) .. "% (mode=" .. tostring(session.smartfuelMode) .. ")")

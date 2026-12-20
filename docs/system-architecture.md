@@ -9,7 +9,7 @@ background task. Each owns its state through closures. They communicate through
 
 | Area | Entry or location | Responsibility |
 | --- | --- | --- |
-| System tool | `app/tool.lua` | Static menus, navigation and page callbacks |
+| System tool | `app/tool.lua`, `app/menu_data.lua` | Navigation/page callbacks; static menus loaded on first open |
 | Pages | `app/pages/*.lua` | Configuration, settings and diagnostics |
 | Page helpers | `app/page_runtime.lua`, `app/field_layout.lua` | Common read/save lifecycle and form fields |
 | Background | `tasks/background.lua` | Background service registration |
@@ -41,7 +41,7 @@ their own asynchronous requests and cleanup. Close dialogs, unsubscribe listener
 and release transient references on exit. Keep wakeup and paint paths free of
 avoidable allocation and repeated UI updates.
 
-Add its entry directly to `ROOT_ENTRIES` or `MENUS` in `app/tool.lua`, then scaffold
+Add its entry directly to `ROOT_ENTRIES` or `MENUS` in `app/menu_data.lua`, then scaffold
 and review its [page documentation](README.md#maintaining-page-documentation).
 There is no module manifest or menu generation step.
 

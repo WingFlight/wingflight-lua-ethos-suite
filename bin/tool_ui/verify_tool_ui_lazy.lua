@@ -138,6 +138,7 @@ _G.KEY_RTN_BREAK, _G.KEY_EXIT_BREAK, _G.KEY_ENTER_LONG = 0x06, 0x07, 0x05
 
 -- ── Under test ──────────────────────────────────────────────────────────────
 local UNDER_TEST = {
+  "app/menu_data.lua",
   "app/menu_container.lua",
   "app/navigation.lua",
   "app/header.lua",

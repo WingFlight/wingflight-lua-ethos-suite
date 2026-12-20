@@ -159,6 +159,6 @@ The rules are ports of the Configurator's: `lib/setup_wizard_surfaces.lua`
 (`surfaces.js`), `lib/setup_wizard_controls.lua` (`receiver.js`, `modeRanges.js`,
 `trimGain.js`), `lib/setup_wizard_styles.lua` (`styles.js`), `lib/setup_wizard_bus.lua` (`busOutput.js`) and
 `lib/setup_wizard_mix.lua` (`Mixer.buildWizardRules()`). Menu conditions come from
-`app/tool.lua`.
+`app/menu_data.lua`.
 
 *Documented against WFSuite Ethos 2.3.1.*

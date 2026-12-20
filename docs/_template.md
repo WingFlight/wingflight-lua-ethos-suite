@@ -31,6 +31,6 @@ firmware defaults; wire values may need scaling before display.
 
 ## Source
 
-[Page implementation]({{source_link}}). Menu conditions come from `app/tool.lua`.
+[Page implementation]({{source_link}}). Menu conditions come from `app/menu_data.lua`.
 
 *Scaffolded against WFSuite Ethos {{version}}; content awaiting review.*

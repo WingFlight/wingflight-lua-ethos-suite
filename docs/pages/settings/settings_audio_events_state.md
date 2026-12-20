@@ -42,4 +42,4 @@ Available without a flight controller connection; the background task must be ru
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/settings_audio_events_state.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/settings_audio_events_state.lua). Menu conditions come from `app/menu_data.lua`.
