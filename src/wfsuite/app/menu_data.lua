@@ -27,39 +27,21 @@ local menu_data = {developerModeEnabled = false}
 -- (see app/menu_container.lua) -- matching that suite's own section
 -- labels ("Configuration", "System").
 --
--- **Root screen is "Configuration", not a flat tile list** -- corrected
--- after a live screenshot of the original's own actual root showed two
--- section groups: "Configuration" (Flight Tuning, Setup) and "System"
--- (Tools, Logs, Settings, Developer), not PIDs/Rates/Governor/Advanced
--- sitting directly at the top level the way an earlier version of this
--- rebuild had them (before the manifest was reviewed this closely).
--- ROOT_ENTRIES now has all 6 of the original's own root tiles, matching
--- its section grouping/order exactly -- "Flight Tuning" is one of two
--- with a real destination (MENUS.flight_tuning_menu, which holds what
--- used to be ROOT_ENTRIES itself: PIDs/Rates/Governor/Advanced,
--- unchanged relative order); "Setup" is the other, now that
--- MENUS.setup_menu has its own first real entry (Configuration -- see
--- app/pages/configuration.lua). The remaining 4 (Tools, Logs, Settings,
--- Developer) are **scaffolded, not built**: each opens an empty tile
--- screen (just the header + Back, via its own zero-entry MENUS.*_menu
--- below) rather than a dead/crashing tile or a placeholder page file,
--- since none of those modules exist in this rebuild yet -- add real
--- entries to the matching *_menu table below as each one actually gets
--- built, same structure-only convention as everywhere else in this
--- file. (The original's own Logs/Developer tiles are single leaf pages,
--- not submenus -- using an empty submenu placeholder for those two as
--- well, rather than a dummy page file, keeps every still-scaffolded tile
--- uniform until there's real content behind it. Setup's own remaining 10
--- entries -- Radio Config, Telemetry, Accelerometer, Alignment, Ports,
--- Mixer, Servos, Controls, Power, ESC & Motors, Governor -- are
--- similarly still unbuilt; MENUS.setup_menu just isn't *entirely* empty
--- any more.)
+-- ROOT_ENTRIES is the root screen: "Configuration" (Flight Tuning, Setup)
+-- then "System" (Tools, Logs, Settings). Logs opens app/pages/logs.lua
+-- directly; logs_menu below is an empty placeholder kept for the menu
+-- parsers and harnesses. Every other root tile opens a submenu in MENUS
+-- whose entries point at real pages; Developer in tools_menu is shown only
+-- while developer mode is enabled.
 -- Tile titles reuse the exact same i18n tag each page uses for its own
 -- PAGE_TITLE (e.g. app/pages/pids.lua) rather than a separate literal --
 -- i18n tags resolve via build-time text substitution (see
 -- .vscode/scripts/resolve_i18n_tags.py), so every occurrence of the same
 -- tag always resolves identically; two different literals for "the same
 -- name" could silently drift out of sync with each other.
+-- Filled in by app/tool.lua's syncDeveloperMode(): the Developer tile's
+-- visibleWhen reads this table because a separate module cannot see
+-- tool.lua's own local.
 local ROOT_ENTRIES = {
   {title = "@i18n(app.menu_section_flight_tuning)@", icon = lcd.loadMask("app/gfx/flight_tuning.png"), menuId = "flight_tuning_menu", group = "@i18n(app.header_configuration)@"},
   {title = "@i18n(app.modules.hardware_setup.name)@", icon = lcd.loadMask("app/gfx/hardware.png"), menuId = "setup_menu", group = "@i18n(app.header_configuration)@"},

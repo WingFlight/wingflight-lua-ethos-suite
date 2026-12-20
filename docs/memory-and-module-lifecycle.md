@@ -84,10 +84,7 @@ return my_module
 
 Living examples: `lib/msp_pid_tuning.lua`, `lib/msp_reboot.lua`,
 `lib/mspcodec.lua`, `lib/settings_store.lua`, `app/page_runtime.lua`,
-`app/field_layout.lua`, `lib/msp_eeprom.lua`, `lib/model_preferences.lua`
-and `lib/smartfuel_reserve.lua`. The last three were previously listed as
-known gaps (loaded repeatedly from many page-open call sites without a guard,
-with `model_preferences.lua` owning a real module-level `DEFAULTS` table).
+`app/field_layout.lua`.
 
 ## 4. The subscription-leak trap
 
@@ -414,7 +411,8 @@ The same deferral pattern now also covers:
   `create()` instead of at module scope in `app/tool.lua`. That keeps every
   menu entry table and its `lcd.loadMask()` tile icons off a session that never
   opens the tool; `tool.lua` still owns the guards and syncs the Developer
-  tile's `developerModeEnabled` predicate into the data module.
+  tile's `developerModeEnabled` predicate into the data module, and releases
+  the tables and their package cache entry again in `close()`.
 - `tasks/session.lua` loads connect- and feature-only codecs (`msp_handshake`,
   `msp_battery`, `msp_flight_stats`, `msp_eeprom`, the dataflash codec,
   SmartFuel, `msp_rx_map`, etc.) through `ensureX()` helpers on first use.
@@ -432,8 +430,9 @@ Two harnesses pin it, both run in the PR workflow:
 
 - `bin/tool_ui/verify_tool_ui_lazy.lua` -- none of the modules above are in
   `package.loaded` before `create()` (including after a `close()` with no
-  `create()`), all are after, and neither `close()` nor a second `create()`
-  loads anything more.
+  `create()`), all are after, `close()` releases `app/menu_data.lua` again,
+  and a second `create()` reloads only that once while reusing the cached UI
+  modules.
 - `bin/tool_ui/verify_no_extra_msp.lua` -- counts `msp.request` at
   `bus.publish` over three tool cycles through both guarded menus, with 100
   wakeups inside one. It answers every request as a live FC would; without

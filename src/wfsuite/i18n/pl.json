@@ -8557,6 +8557,13 @@
           "reverse_text": false,
           "translation": "Basic Timer"
         },
+        "dashboard_theme_not_installed_fmt": {
+          "english": "%s (not installed)",
+          "max_length": 24,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "%s (brak)"
+        },
         "dashboard_theme_use_same": {
           "english": "Use same theme",
           "max_length": 14,

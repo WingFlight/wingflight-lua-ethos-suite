@@ -10,7 +10,8 @@ Source: `src/wfsuite/widgets/dashboard.lua`.
 
 Open it by sliding up on the dashboard, or with a long press of PAGE. Close it
 by sliding down or pressing the rotary down. It closes by itself after 10
-seconds without a touch or key press.
+seconds without a touch or key press. The five tiles share the full width of
+the bar, so the row is centred on the screen.
 
 | Tile | Does | Greyed out when |
 | --- | --- | --- |
@@ -19,6 +20,13 @@ seconds without a touch or key press.
 | Battery | Picks the active battery profile. | Not connected, or fewer than two battery profiles are set. |
 | Info | Opens the info panel (below). | Never. |
 | Setup | Opens the Wingflight Suite. | Ethos is older than 26.1. |
+
+## Focus frame
+
+While the dashboard widget has focus, a 3 px yellow frame runs around it. Focus
+comes from the rotary: a short press on it selects the widget. The frame is the
+sign that the long PAGE press and the Exit key reach the toolbar and the info
+panel. Without it, a long PAGE press does nothing.
 
 ## Info panel
 
