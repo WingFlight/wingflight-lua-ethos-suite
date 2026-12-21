@@ -82,8 +82,8 @@ print("Rate limits: lib/rate_curve_scale.lua")
 do
   local rateMin, rateMax = m.displayBounds("rcRate", "main")
   local expoMin, expoMax = m.displayBounds("expo", "main")
-  check("Rate % is displayed as raw percent (1-200) and Expo as 0-100",
-    rateMin == 1 and rateMax == 200 and expoMin == 0 and expoMax == 100,
+  check("Rate is displayed as full-stick deg/s (5-1000) and Expo as 0-100",
+    rateMin == 5 and rateMax == 1000 and expoMin == 0 and expoMax == 100,
     string.format("%s-%s / %s-%s", tostring(rateMin), tostring(rateMax),
       tostring(expoMin), tostring(expoMax)))
 end

@@ -5,15 +5,17 @@
 --
 -- wingflight-firmware hardcodes a single rate-curve formula --
 -- applyWingflightRates() in src/main/fc/rc_rates.c. rcRates_N is Rate %:
--- 100 % = 500 deg/s at full stick (rcRate = rcRates[axis] * 5), so the raw
--- wire byte is the displayed percentage. rcExpo_N is the one cubic expo
--- (0-100 %), shared by the rate curve and the throws (applyThrowExpo() in
--- flight/setpoint.c); the raw wire byte is the displayed percentage.
+-- 100 % = 500 deg/s at full stick (rcRate = rcRates[axis] * 5). The page
+-- shows and edits full-stick deg/s, so the display scaling is raw * 5
+-- (divisor 500); the wire byte is still the percentage. rcExpo_N is the one
+-- cubic expo (0-100 %), shared by the rate curve and the throws
+-- (applyThrowExpo() in flight/setpoint.c); the raw wire byte is the displayed
+-- percentage.
 --
 -- The relationship: given a raw wire byte and the divisor below, the true
--- human-friendly value is `raw * divisor / 100` (here raw itself for both
--- roles). Ethos's own number-field widget works in an integer domain,
--- showing that integer divided by 10^decimals for the final render.
+-- human-friendly value is `raw * divisor / 100` (raw * 5 for Rate, raw
+-- itself for Expo). Ethos's own number-field widget works in an integer
+-- domain, showing that integer divided by 10^decimals for the final render.
 
 if package.loaded["wfsuite.lib.rate_curve_scale"] then
   return package.loaded["wfsuite.lib.rate_curve_scale"]
@@ -22,7 +24,7 @@ end
 -- "main" = roll/pitch/yaw (axes 1-3, always share one scale). Both roles
 -- are shown directly as percent (divisor 100, 0 decimals).
 local SCALE = {
-  rcRate = {main = 100},
+  rcRate = {main = 500},
   expo = {main = 100},
 }
 
@@ -43,7 +45,8 @@ local RAW_LIMITS = {
   expo = 100,
 }
 
--- Rate % is 1..200 (100 % = 500 deg/s at full stick); expo is 0..100.
+-- Rate is 1..200 % on the wire (5..1000 deg/s at full stick); expo is
+-- 0..100 %.
 local RAW_MIN = {
   rcRate = 1,
   expo = 0,

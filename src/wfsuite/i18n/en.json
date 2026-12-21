@@ -851,12 +851,6 @@
           "max_length": 2,
           "needs_translation": false,
           "translation": "On"
-        },
-        "rate_default": {
-          "english": "Rate default",
-          "max_length": 12,
-          "needs_translation": false,
-          "translation": "Rate default"
         }
       },
       "beepers": {
@@ -6366,18 +6360,6 @@
           "needs_translation": false,
           "translation": "Expo (Throw)"
         },
-        "full_stick": {
-          "english": "Full stick",
-          "max_length": 10,
-          "needs_translation": false,
-          "translation": "Full stick"
-        },
-        "full_stick_fmt": {
-          "english": "%d°/s",
-          "max_length": 5,
-          "needs_translation": false,
-          "translation": "%d°/s"
-        },
         "name": {
           "english": "Rates",
           "max_length": 5,
@@ -6397,10 +6379,10 @@
           "translation": "Rate"
         },
         "rate_modes": {
-          "english": "Rate % (RATE)",
-          "max_length": 13,
+          "english": "Rate °/s (RATE)",
+          "max_length": 15,
           "needs_translation": false,
-          "translation": "Rate % (RATE)"
+          "translation": "Rate °/s (RATE)"
         },
         "rate_type": {
           "english": "Rate Type",
@@ -10707,10 +10689,10 @@
           "translation": "PIDs > %s > P:  %d -> %d"
         },
         "act_rate_fmt": {
-          "english": "Rates > %s > Rate %:  %d -> %d",
-          "max_length": 30,
+          "english": "Rates > %s > Rate °/s:  %d -> %d",
+          "max_length": 32,
           "needs_translation": false,
-          "translation": "Rates > %s > Rate %:  %d -> %d"
+          "translation": "Rates > %s > Rate °/s:  %d -> %d"
         },
         "act_relax_fmt": {
           "english": "Flight Feel > %s > Relax:  %d -> %d",
@@ -11001,10 +10983,10 @@
           "translation": "Full stick asks %d deg/s but the model tops out at %d."
         },
         "why_keep_feel": {
-          "english": "Changing F and Rate % together keeps the stick feel.",
-          "max_length": 52,
+          "english": "Changing F and Rate together keeps the stick feel.",
+          "max_length": 50,
           "needs_translation": false,
-          "translation": "Changing F and Rate % together keeps the stick feel."
+          "translation": "Changing F and Rate together keeps the stick feel."
         },
         "why_limit": {
           "english": "The change needed goes past a setting's limit.",
@@ -11031,16 +11013,16 @@
           "translation": "P is already %d%% above your setting. Check the mechanics."
         },
         "why_rates_above_fmt": {
-          "english": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
-          "max_length": 73,
+          "english": "Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "max_length": 71,
           "needs_translation": false,
-          "translation": "Rate % is already %d%% above your setting. Set it on Rates to go further."
+          "translation": "Rate is already %d%% above your setting. Set it on Rates to go further."
         },
         "why_rates_below_fmt": {
-          "english": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
-          "max_length": 73,
+          "english": "Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "max_length": 71,
           "needs_translation": false,
-          "translation": "Rate % is already %d%% below your setting. Set it on Rates to go further."
+          "translation": "Rate is already %d%% below your setting. Set it on Rates to go further."
         },
         "why_relax": {
           "english": "After a stop, the I-term pushes the model back.",

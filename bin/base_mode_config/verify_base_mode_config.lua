@@ -6,10 +6,10 @@
 --     lua5.4 bin/base_mode_config/verify_base_mode_config.lua
 --
 -- The wire sizes and order are transcribed from wingflight-firmware's
--- src/main/msp/msp.c: the read reply is U8 payload version 3, rate_default,
+-- src/main/msp/msp.c: the read reply is U8 payload version 4,
 -- U8 x3 stick_throw, U8 x3 gyro_authority, U8 x3 iterm_stick_limit,
--- U8 status flags = 12 bytes. The write is the same settings without version
--- or status = 10 bytes. The pages reject any other length or version so
+-- U8 status flags = 11 bytes. The write is the same settings without version
+-- or status = 9 bytes. The pages reject any other length or version so
 -- saving cannot write a decoded wrong layout back to the FC.
 
 local function scriptDir()
@@ -73,13 +73,15 @@ print("case 1: commands, lengths and payload version match the firmware handler"
 
 check("read is MSP2_WING_BASE_MODE_CONFIG (0x5F3E)", codec.READ_COMMAND == 0x5F3E, codec.READ_COMMAND)
 check("write is MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3F)", codec.WRITE_COMMAND == 0x5F3F, codec.WRITE_COMMAND)
-check("PAYLOAD_VERSION is 3", codec.PAYLOAD_VERSION == 3, codec.PAYLOAD_VERSION)
-check("VALID_REPLY_BYTES is 12", codec.VALID_REPLY_BYTES == 12, codec.VALID_REPLY_BYTES)
-check("10 writable fields", #codec.FIELDS == 10, #codec.FIELDS)
+check("PAYLOAD_VERSION is 4", codec.PAYLOAD_VERSION == 4, codec.PAYLOAD_VERSION)
+check("LEGACY_PAYLOAD_VERSION is 3", codec.LEGACY_PAYLOAD_VERSION == 3, codec.LEGACY_PAYLOAD_VERSION)
+check("VALID_REPLY_BYTES is 11", codec.VALID_REPLY_BYTES == 11, codec.VALID_REPLY_BYTES)
+check("LEGACY_VALID_REPLY_BYTES is 12", codec.LEGACY_VALID_REPLY_BYTES == 12, codec.LEGACY_VALID_REPLY_BYTES)
+check("9 writable fields", #codec.FIELDS == 9, #codec.FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 12 bytes", #sim == 12, #sim)
-check("simulatorResponse carries payload version 3", sim[1] == 3, sim[1])
+check("simulatorResponse is 11 bytes", #sim == 11, #sim)
+check("simulatorResponse carries payload version 4", sim[1] == 4, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
 check("simulatorResponse carries the 41/33/30 throw defaults",
@@ -92,20 +94,19 @@ check("field meta carries the 41/33/30 throw defaults",
 -- ---------------------------------------------------------------------------
 print("case 2: decode and encode are the firmware's byte order")
 
--- version 3, rate_default 1, throws 60/50/40, gyro 50/55/60,
+-- version 4, throws 60/50/40, gyro 50/55/60,
 -- iterm 10/20/30, status 0x03.
 local REPLY = {
-  3, 1,
+  4,
   60, 50, 40,
   50, 55, 60,
   10, 20, 30,
   0x03,
 }
-check("fixture is 12 bytes", #REPLY == 12, #REPLY)
+check("fixture is 11 bytes", #REPLY == 11, #REPLY)
 
 local data = codec.decode(copy(REPLY))
-check("decodes version", data.version == 3, data.version)
-check("decodes rate_default", data.rate_default == 1, data.rate_default)
+check("decodes version", data.version == 4, data.version)
 check("decodes roll/pitch/yaw throw",
   data.roll_throw == 60 and data.pitch_throw == 50 and data.yaw_throw == 40)
 check("decodes roll/pitch/yaw gyro_authority",
@@ -116,26 +117,57 @@ check("decodes status flags", data.status == 0x03, data.status)
 check("validReply accepts the fixture", codec.validReply(data) == true)
 
 local payload = codec.encode(data)
-check("encode gives exactly 10 bytes", #payload == 10, #payload)
-local same = #payload == 10
-for i = 1, 10 do same = same and payload[i] == REPLY[i + 1] end
+check("encode gives exactly 9 bytes", #payload == 9, #payload)
+local same = #payload == 9
+for i = 1, 9 do same = same and payload[i] == REPLY[i + 1] end
 check("encode is the reply without version or status", same,
   table.concat(payload, ","))
-check("empty encode still gives 10 bytes", #codec.encode({}) == 10, #codec.encode({}))
+check("empty encode still gives 9 bytes", #codec.encode({}) == 9, #codec.encode({}))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
 
 local short = {}
-for i = 1, 11 do short[i] = REPLY[i] end
+for i = 1, 10 do short[i] = REPLY[i] end
 local shortData = codec.decode(copy(short))
-check("11-byte reply is marked incomplete", shortData.complete == false)
-check("validReply refuses an 11-byte reply", codec.validReply(shortData) == false)
+check("10-byte reply is marked incomplete", shortData.complete == false)
+check("validReply refuses a 10-byte reply", codec.validReply(shortData) == false)
 
 local wrongVersion = copy(REPLY)
 wrongVersion[1] = 2
 check("validReply refuses payload version 2", codec.validReply(codec.decode(wrongVersion)) == false)
 check("validReply refuses nil", codec.validReply(nil) == false)
+
+-- Payload version 3 (firmware built before rate_default was removed) is
+-- still accepted: the legacy byte is ignored and saving forces DAMPED.
+local LEGACY_REPLY = {
+  3,
+  1,              -- legacy rate_default, ignored
+  60, 50, 40,
+  50, 55, 60,
+  10, 20, 30,
+  0x03,
+}
+check("legacy fixture is 12 bytes", #LEGACY_REPLY == 12, #LEGACY_REPLY)
+local legacyData = codec.decode(copy(LEGACY_REPLY))
+check("legacy reply is accepted", codec.validReply(legacyData) == true)
+check("legacy reply carries the same settings",
+  legacyData.roll_throw == 60 and legacyData.pitch_throw == 50 and legacyData.yaw_throw == 40
+  and legacyData.roll_gyro_authority == 50 and legacyData.yaw_iterm_stick_limit == 30
+  and legacyData.status == 0x03)
+local legacyPayload = codec.encode(legacyData)
+check("legacy encode gives exactly 10 bytes with rate_default forced off",
+  #legacyPayload == 10 and legacyPayload[1] == 0,
+  table.concat(legacyPayload, ","))
+local legacySame = #legacyPayload == 10
+for i = 1, 9 do legacySame = legacySame and legacyPayload[i + 1] == REPLY[i + 1] end
+check("legacy encode carries the same 9 settings", legacySame)
+
+local shortLegacy = {}
+for i = 1, 11 do shortLegacy[i] = LEGACY_REPLY[i] end
+local shortLegacyData = codec.decode(copy(shortLegacy))
+check("11-byte legacy reply is marked incomplete", shortLegacyData.complete == false)
+check("validReply refuses an 11-byte legacy reply", codec.validReply(shortLegacyData) == false)
 
 -- ---------------------------------------------------------------------------
 print("case 4: pages, menu rows and field ranges")
@@ -167,12 +199,15 @@ for _, key in ipairs({
   check("Rates page builds " .. key, contains(ratesPage, '"_' .. suffix .. '"'))
 end
 check("Rates page has no throw_expo row", not contains(ratesPage, "throw_expo"))
-check("Rates page has a full-stick deg/s row", contains(ratesPage, "full_stick_fmt"))
+check("Rates page edits Rate in deg/s through rate_curve_scale",
+  contains(ratesPage, "rateCurveScale.toDisplayInt")
+  and contains(ratesPage, "rateCurveScale.fromDisplayInt"))
+check("Rates page has no separate read-only full-stick row",
+  not contains(ratesPage, "full_stick_fmt"))
 check("Rates page hides the Rate row when RATE is not in use",
   contains(ratesPage, "rateInUse") and contains(ratesPage, "modeRanges.rateInUse"))
-for _, key in ipairs({"rate_default"}) do
-  check("Base Mode page exposes " .. key, contains(baseModePage, '"' .. key .. '"'))
-end
+check("Base Mode page has no rate_default row",
+  not contains(baseModePage, '"rate_default"'))
 check("Base Mode page exposes gyro_authority per axis",
   contains(baseModePage, '"_gyro_authority"') and contains(baseModePage, "gyroColumns"))
 check("Base Mode page exposes iterm_stick_limit per axis",
@@ -198,11 +233,9 @@ end
 
 -- Same rateInUse rule as the Configurator's Rates tab.
 check("rateInUse false when DAMPED is default and RATE has no range",
-  modeRanges.rateInUse({rate_default = 0, status = 0}, {ranges = {}, extras = {}}) == false)
-check("rateInUse true when rate_default is on",
-  modeRanges.rateInUse({rate_default = 1, status = 0}, nil) == true)
+  modeRanges.rateInUse({status = 0}, {ranges = {}, extras = {}}) == false)
 check("rateInUse true when RATE is currently flown (status bit 0)",
-  modeRanges.rateInUse({rate_default = 0, status = 1}, nil) == true)
+  modeRanges.rateInUse({status = 1}, nil) == true)
 local activeRate = {
   ranges = {{id = 66, auxChannelIndex = 2, range = {start = 1700, ["end"] = 2100}}},
   extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
@@ -220,13 +253,13 @@ local wrongLink = {
   extras = {{id = 1, modeLogic = 0, linkedTo = 12}},
 }
 check("rateInUse true with a configured RATE range",
-  modeRanges.rateInUse({rate_default = 0, status = 0}, activeRate) == true)
+  modeRanges.rateInUse({status = 0}, activeRate) == true)
 check("rateInUse false for an empty RATE range",
-  modeRanges.rateInUse({rate_default = 0, status = 0}, emptyRate) == false)
+  modeRanges.rateInUse({status = 0}, emptyRate) == false)
 check("rateInUse true for a linked RATE range",
-  modeRanges.rateInUse({rate_default = 0, status = 0}, linkedRate) == true)
+  modeRanges.rateInUse({status = 0}, linkedRate) == true)
 check("rateInUse ignores a link whose extra id does not match",
-  modeRanges.rateInUse({rate_default = 0, status = 0}, wrongLink) == false)
+  modeRanges.rateInUse({status = 0}, wrongLink) == false)
 check("rateInUse true when base mode is unavailable",
   modeRanges.rateInUse(nil, nil) == true)
 
@@ -263,6 +296,10 @@ check("English locale has Damped/Rate mode names",
   contains(enI18n, '"mode_damped"') and contains(enI18n, '"mode_rate"'))
 check("English locale has Base Mode and Rates sections",
   contains(enI18n, '"base_mode"') and contains(enI18n, '"rates"'))
+check("English locale has no removed rate_default label",
+  not contains(enI18n, '"rate_default"'))
+check("English Rate row label is in deg/s",
+  contains(enI18n, '"english": "Rate °/s (RATE)"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",

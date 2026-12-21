@@ -1377,11 +1377,11 @@
           "max_length": 9
         },
         "rc_rate": {
-          "english": "RC Rate",
-          "translation": "RC-Drehrate",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 7
+          "english": "Rate %",
+          "translation": "Rate %",
+          "needs_translation": true,
+          "max_length": 6,
+          "reverse_text": false
         },
         "rate": {
           "english": "Rate",
@@ -1391,11 +1391,11 @@
           "max_length": 4
         },
         "rc_expo": {
-          "english": "RC Expo",
-          "translation": "RC Expo",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 7
+          "english": "Expo",
+          "translation": "Expo",
+          "needs_translation": true,
+          "max_length": 4,
+          "reverse_text": false
         },
         "throw_modes": {
           "english": "Throw (DAMPED, MANUAL)",
@@ -1405,25 +1405,11 @@
           "max_length": 22
         },
         "rate_modes": {
-          "english": "Rate % (RATE)",
-          "translation": "Rate % (RATE)",
+          "english": "Rate °/s (RATE)",
+          "translation": "Rate °/s (RATE)",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 13
-        },
-        "full_stick": {
-          "english": "Full stick",
-          "translation": "Full stick",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 10
-        },
-        "full_stick_fmt": {
-          "english": "%d°/s",
-          "translation": "%d°/s",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 5
+          "max_length": 15,
+          "reverse_text": false
         },
         "expo_modes_both": {
           "english": "Expo (Throw and rate)",
@@ -8952,13 +8938,6 @@
           "reverse_text": false,
           "max_length": 9
         },
-        "rate_default": {
-          "english": "Rate default",
-          "translation": "Rate default",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 12
-        },
         "channel_fmt": {
           "english": "CH %d",
           "translation": "CH %d",
@@ -9519,11 +9498,11 @@
           "max_length": 24
         },
         "act_rate_fmt": {
-          "english": "Rates > %s > RC Rate:  %d -> %d",
-          "translation": "Rates > %s > RC Rate:  %d -> %d",
+          "english": "Rates > %s > Rate °/s:  %d -> %d",
+          "translation": "Rates > %s > Rate °/s:  %d -> %d",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 31
+          "max_length": 32,
+          "reverse_text": false
         },
         "act_relax_fmt": {
           "english": "Flight Feel > %s > Relax:  %d -> %d",
@@ -9575,11 +9554,11 @@
           "max_length": 47
         },
         "why_keep_feel": {
-          "english": "Changing F and RC Rate together keeps the stick feel.",
-          "translation": "Changing F and RC Rate together keeps the stick feel.",
+          "english": "Changing F and Rate together keeps the stick feel.",
+          "translation": "Changing F and Rate together keeps the stick feel.",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 53
+          "max_length": 50,
+          "reverse_text": false
         },
         "why_full_fmt": {
           "english": "Full stick asks %d deg/s but the model tops out at %d.",
@@ -9659,18 +9638,18 @@
           "max_length": 67
         },
         "why_rates_below_fmt": {
-          "english": "RC Rate is already %d%% below your setting. Set it on Rates to go further.",
-          "translation": "RC Rate liegt schon %d%% unter deiner Einstellung. Weiter nur auf der Raten-Seite.",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 74
+          "english": "Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "translation": "Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "needs_translation": true,
+          "max_length": 71,
+          "reverse_text": false
         },
         "why_rates_above_fmt": {
-          "english": "RC Rate is already %d%% above your setting. Set it on Rates to go further.",
-          "translation": "RC Rate liegt schon %d%% über deiner Einstellung. Weiter nur auf der Raten-Seite.",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 74
+          "english": "Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "translation": "Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "needs_translation": true,
+          "max_length": 71,
+          "reverse_text": false
         },
         "data_flights_fmt": {
           "english": "%dm %02ds, %d/%d flights",
@@ -12209,11 +12188,11 @@
           "max_length": 57
         },
         "mod_help_rate": {
-          "english": "Stick commands a turn rate, with damping. Flaps must be retracted.",
-          "translation": "Stick commands a turn rate, with damping. Flaps must be retracted.",
+          "english": "Stick commands a turn rate, with damping. Flaps must be retracted. If you fly RATE, also use TRIM CAPTURE so radio trim is not read as a rotation command.",
+          "translation": "Stick commands a turn rate, with damping. Flaps must be retracted. If you fly RATE, also use TRIM CAPTURE so radio trim is not read as a rotation command.",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 154
+          "max_length": 154,
+          "reverse_text": false
         },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",

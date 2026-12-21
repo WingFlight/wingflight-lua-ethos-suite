@@ -1,15 +1,16 @@
 -- Rates and Throws page. Loaded on demand (plain loadfile) only when the
 -- user opens Flight Tuning -> Rates -- see app/tool.lua.
 --
--- Shows the current rate profile's Throw, Rate % and shared Expo together,
+-- Shows the current rate profile's Throw, Rate and shared Expo together,
 -- matching the Configurator's Rates tab:
 --  - Throw (DAMPED, MANUAL): full-stick surface travel from
 --    MSP2_WING_BASE_MODE_CONFIG (lib/msp_base_mode_config.lua).
---  - Rate % (RATE): full-stick rotation rate as a percentage of 500 deg/s,
---    from MSP_RC_TUNING (lib/msp_rc_tuning.lua). The full-stick deg/s it
---    gives is shown under each value (Rate % x 5). The whole row is left
---    out when RATE is not in use (see lib/msp_mode_ranges.lua's rateInUse:
---    rate_default on, RATE currently flown, or a RATE range on Modes).
+--  - Rate (RATE): full-stick rotation rate in deg/s, from MSP_RC_TUNING
+--    (lib/msp_rc_tuning.lua). The wire byte is Rate % (1-200, 100 % =
+--    500 deg/s); lib/rate_curve_scale.lua converts °/s <-> Rate % so the
+--    field edits and shows 5-1000 deg/s in 5 deg/s steps. The whole row is
+--    left out when RATE is not in use (see lib/msp_mode_ranges.lua's
+--    rateInUse: RATE currently flown, or a RATE range on Modes).
 --  - Expo: one cubic expo per axis shared by the throw and the rate.
 --
 -- No axis-4 (Collective) row and no rates_type/table-picker concept, and no
@@ -21,11 +22,11 @@
 -- rcTuning are both writable, modes is read-only. baseMode is listed first
 -- because the firmware refuses its write while armed; Save checks that
 -- before writing rcTuning too (isMspPage = true gates the whole save while
--- armed). The base-mode write carries rate_default, gyro authority and
--- I-term stick limit unchanged, the same round-trip the Throws/Base Mode
--- pages do. profileField = "rateProfile": both settings sets belong to the
--- active rate profile, so the title carries the rate profile suffix and a
--- rate-profile switch reloads the page.
+-- armed). The base-mode write carries gyro authority and I-term stick limit
+-- unchanged, the same round-trip the Base Mode page does. profileField =
+-- "rateProfile": both settings sets belong to the active rate profile, so
+-- the title carries the rate profile suffix and a rate-profile switch
+-- reloads the page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local pageRuntime = requireModule("app/page_runtime.lua")
@@ -42,10 +43,6 @@ local AXES = {
   {axis = 2, key = "pitch", label = "@i18n(app.modules.rates.pitch)@"},
   {axis = 3, key = "yaw", label = "@i18n(app.modules.rates.yaw)@"},
 }
-
-local FULL_STICK_FMT = "@i18n(app.modules.rates.full_stick_fmt)@"
--- Rate % -> full-stick deg/s (100 % = 500 deg/s).
-local DPS_PER_RATE_PERCENT = 5
 
 local function rateKey(axis)
   return "rcRates_" .. axis.axis
@@ -103,20 +100,6 @@ local function open(opts)
     if rt then rt:markDirty() end
   end
 
-  local fullStickFields = nil
-  local function updateFullStick()
-    if not fullStickFields then return end
-    local tuning = dataRef.data.rcTuning or {}
-    for i, axis in ipairs(AXES) do
-      local field = fullStickFields[i]
-      if field and field.value then
-        local ratePercent = rateCurveScale.toDisplayInt(
-          tuning[rateKey(axis)] or 0, "rcRate", "main")
-        field:value(string.format(FULL_STICK_FMT, ratePercent * DPS_PER_RATE_PERCENT))
-      end
-    end
-  end
-
   local fieldsBuilt = false
   buildFields = function()
     if fieldsBuilt then return end
@@ -144,9 +127,8 @@ local function open(opts)
       })
     end
 
-    fullStickFields = nil
     if rateInUse then
-      -- Rate % row.
+      -- Rate row, entered in full-stick deg/s (converted to Rate % on write).
       local rateLine = form.addLine("@i18n(app.modules.rates.rate_modes)@")
       local rateSlots = form.getFieldSlots(rateLine, {0, 0, 0})
       local rateMin, rateMax, rateDecimals =
@@ -164,7 +146,6 @@ local function open(opts)
             if tuning then
               tuning[key] = rateCurveScale.fromDisplayInt(value, "rcRate", "main")
             end
-            updateFullStick()
           end)
         field:decimals(rateDecimals)
         if field.step then
@@ -172,15 +153,6 @@ local function open(opts)
         end
         field:default(rateCurveScale.defaultDisplayInt("rcRate", axis.axis, "main"))
         runtime:registerField("rcTuning:" .. key, field)
-      end
-
-      -- Full-stick deg/s the Rate % values give, read-only under Rate.
-      local fullStickLine = form.addLine("@i18n(app.modules.rates.full_stick)@")
-      local fullStickSlots = form.getFieldSlots(fullStickLine, {0, 0, 0})
-      fullStickFields = {}
-      for i = 1, #AXES do
-        fullStickFields[i] =
-          form.addStaticText(fullStickLine, fullStickSlots[i], "--", RIGHT)
       end
     end
 
@@ -219,7 +191,6 @@ local function open(opts)
     for _, field in pairs(runtime.fields) do
       field:enable(true)
     end
-    updateFullStick()
   end
 
   runtime:loadInitial()
