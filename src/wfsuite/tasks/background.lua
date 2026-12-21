@@ -88,7 +88,7 @@
 
 local bus, settingsStore, debugLog, mspCommon, mspTransportSelect, Scheduler,
       telemetrySensors, mspQueue, session, logging, tuneHistory, audioEvents, audioSwitches,
-      scheduler, overrideKeepalive, taskWatchdog, watchdog
+      statusToasts, scheduler, overrideKeepalive, taskWatchdog, watchdog
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 
@@ -256,6 +256,10 @@ local function registerSubtasks()
   scheduler:add("audio_switches", 0.25, function()
     audioSwitches.wakeup(protocol)
   end)
+  -- FC alerts as system toasts (Ethos 26.2+); does nothing without system.toast
+  scheduler:add("status_toasts", 0.25, function()
+    statusToasts.wakeup()
+  end)
 
   -- Only ever loadfile'd/scheduled here, behind this one check -- see
   -- tasks/sim_sensors.lua's own header for why it costs nothing otherwise.
@@ -382,6 +386,9 @@ local loadSteps = {
   end,
   function()
     audioSwitches = assert(loadfile("tasks/audio_switches.lua"))(bus, settingsStore)
+  end,
+  function()
+    statusToasts = assert(loadfile("tasks/status_toasts.lua"))(bus)
   end,
 }
 local loadStepIndex = 1
