@@ -8,7 +8,7 @@ sidebar_label: Pages
 Reference documentation for each configuration and settings page reachable
 within the WFSuite Ethos system tool.
 
-**Coverage:** 89 reachable pages in navigation hierarchy. Drafts require review.
+**Coverage:** 92 reachable pages in navigation hierarchy. Drafts require review.
 
 The *Conditions* column names what hides, greys out or locks a page; the sentences
 and structure follow [_template.md](../_template.md).
@@ -24,7 +24,9 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | --- | --- | --- | --- |
 | PIDs | [flight_tuning/pids.md](flight_tuning/pids.md) | Requires a running background task and a flight controller connection. | draft |
 | Rates | [flight_tuning/rates.md](flight_tuning/rates.md) | Requires a running background task and a flight controller connection. | draft |
+| Throws | [flight_tuning/throws.md](flight_tuning/throws.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Flight Feel | [flight_tuning/master_gains.md](flight_tuning/master_gains.md) | Requires a running background task and a flight controller connection. | draft |
+| Base Mode | [flight_tuning/base_mode.md](flight_tuning/base_mode.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Tune Advisor | [flight_tuning/tune_advisor.md](flight_tuning/tune_advisor.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Filters | [flight_tuning/filters.md](flight_tuning/filters.md) | Requires a running background task and a flight controller connection. | draft |
 | PID Controller | [flight_tuning/pid_controller.md](flight_tuning/pid_controller.md) | Requires a running background task and a flight controller connection. | draft |
@@ -116,6 +118,7 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | General | [settings/settings_general.md](settings/settings_general.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Themes | [settings/settings_dashboard_theme.md](settings/settings_dashboard_theme.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Settings | [settings/settings_dashboard_settings.md](settings/settings_dashboard_settings.md) | Available without a flight controller connection; the background task must be running. | draft |
+| Toolbar | [settings/settings_dashboard_toolbar.md](settings/settings_dashboard_toolbar.md) | Available without a flight controller connection; the background task must be running. | reviewed |
 | Settings | [settings/settings_activelook_settings.md](settings/settings_activelook_settings.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Preflight | [settings/settings_activelook_preflight.md](settings/settings_activelook_preflight.md) | Available without a flight controller connection; the background task must be running. | draft |
 | Inflight | [settings/settings_activelook_inflight.md](settings/settings_activelook_inflight.md) | Available without a flight controller connection; the background task must be running. | draft |

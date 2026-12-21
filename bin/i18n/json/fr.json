@@ -1475,6 +1475,29 @@
           "max_length": 10
         }
       },
+      "throws": {
+        "name": {
+          "english": "Throws",
+          "translation": "Throws",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 6
+        },
+        "throw": {
+          "english": "Throw",
+          "translation": "Throw",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 5
+        },
+        "expo": {
+          "english": "Expo",
+          "translation": "Expo",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        }
+      },
       "rates_advanced": {
         "name": {
           "english": "Rate Response",
@@ -2227,6 +2250,76 @@
           "max_length": 6,
           "reverse_text": false
         },
+        "dashboard_toolbar": {
+          "english": "Toolbar",
+          "translation": "Barre d'outils",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_position": {
+          "english": "Position",
+          "translation": "Position",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "toolbar_reset": {
+          "english": "Reset",
+          "translation": "Reset",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_erase": {
+          "english": "Erase",
+          "translation": "Effacer",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_battery": {
+          "english": "Battery",
+          "translation": "Batterie",
+          "needs_translation": false,
+          "max_length": 7,
+          "reverse_text": false
+        },
+        "toolbar_info": {
+          "english": "Info",
+          "translation": "Info",
+          "needs_translation": false,
+          "max_length": 4,
+          "reverse_text": false
+        },
+        "toolbar_setup": {
+          "english": "Setup",
+          "translation": "Réglages",
+          "needs_translation": false,
+          "max_length": 5,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_profile": {
+          "english": "Battery profile",
+          "translation": "Profil batterie",
+          "needs_translation": false,
+          "max_length": 15,
+          "reverse_text": false
+        },
+        "toolbar_choice_battery_page": {
+          "english": "Battery settings",
+          "translation": "Réglages batterie",
+          "needs_translation": false,
+          "max_length": 16,
+          "reverse_text": false
+        },
+        "toolbar_choice_main_menu": {
+          "english": "Main menu",
+          "translation": "Menu principal",
+          "needs_translation": false,
+          "max_length": 9,
+          "reverse_text": false
+        },
         "dashboard_settings": {
           "english": "Settings",
           "translation": "Options",
@@ -2407,6 +2500,13 @@
           "translation": "Desactive",
           "needs_translation": false,
           "max_length": 8,
+          "reverse_text": false
+        },
+        "dashboard_theme_not_installed_fmt": {
+          "english": "%s (not installed)",
+          "translation": "%s (non installé)",
+          "needs_translation": false,
+          "max_length": 18,
           "reverse_text": false
         },
         "dashboard_theme_use_same": {
@@ -3270,19 +3370,12 @@
           "max_length": 13,
           "reverse_text": false
         },
-        "status_autotrim": {
-          "english": "Autotrim",
-          "translation": "Autotrim",
-          "needs_translation": true,
-          "max_length": 8,
-          "reverse_text": false
-        },
-        "status_trim": {
-          "english": "Out of trim",
-          "translation": "Out of trim",
+        "status_trim_capture": {
+          "english": "Trim capture",
+          "translation": "Trim capture",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 11
+          "max_length": 12
         },
         "status_saturation": {
           "english": "Control limit",
@@ -3996,13 +4089,6 @@
           "max_length": 9,
           "reverse_text": false
         },
-        "trims": {
-          "english": "Trims",
-          "translation": "Garnitures",
-          "needs_translation": false,
-          "max_length": 5,
-          "reverse_text": false
-        },
         "yaw": {
           "english": "Yaw",
           "translation": "Yaw",
@@ -4024,13 +4110,6 @@
           "max_length": 13,
           "reverse_text": false
         },
-        "yaw_center_trim": {
-          "english": "Yaw Center Trim",
-          "translation": "Lacet Centre Trim",
-          "needs_translation": false,
-          "max_length": 15,
-          "reverse_text": false
-        },
         "yaw_cw_limit": {
           "english": "Yaw CW Limit",
           "translation": "Lacet CW Limite",
@@ -4043,71 +4122,6 @@
           "translation": "Lacet Direction",
           "needs_translation": false,
           "max_length": 13,
-          "reverse_text": false
-        }
-      },
-      "trim": {
-        "collective_trim": {
-          "english": "Col. trim %",
-          "translation": "Trim collectif %",
-          "needs_translation": false,
-          "max_length": 11,
-          "reverse_text": false
-        },
-        "disable_mixer_message": {
-          "english": "Return control of the servos to the flight controller.",
-          "translation": "Rendre le controle des servos au controleur de vol.",
-          "needs_translation": false,
-          "max_length": 54,
-          "reverse_text": false
-        },
-        "disable_mixer_override": {
-          "english": "Disable mixer override",
-          "translation": "Desactiver le remplacement du mixeur",
-          "needs_translation": false,
-          "max_length": 22,
-          "reverse_text": false
-        },
-        "enable_mixer_message": {
-          "english": "Set all servos to their configured center position. \r\n\r\nThis will result in all values on this page being saved when adjusting the servo trim.",
-          "translation": "Reglez tous les servos a leur position centrale configuree. \r\n\r\n Cela entrainera l'enregistrement de toutes les valeurs de cette page lors du reglage du trim du servo.",
-          "needs_translation": false,
-          "max_length": 142,
-          "reverse_text": false
-        },
-        "enable_mixer_override": {
-          "english": "Enable mixer override",
-          "translation": "Activer le remplacement du mixeur",
-          "needs_translation": false,
-          "max_length": 21,
-          "reverse_text": false
-        },
-        "pitch_trim": {
-          "english": "Pitch trim %",
-          "translation": "Trim tangage %",
-          "needs_translation": false,
-          "max_length": 12,
-          "reverse_text": false
-        },
-        "roll_trim": {
-          "english": "Roll trim %",
-          "translation": "Trim roulis %",
-          "needs_translation": false,
-          "max_length": 11,
-          "reverse_text": false
-        },
-        "tail_motor_idle": {
-          "english": "Tail Motor idle  %",
-          "translation": "Ralenti moteur de queue %",
-          "needs_translation": false,
-          "max_length": 18,
-          "reverse_text": false
-        },
-        "yaw_trim": {
-          "english": "Yaw. trim %",
-          "translation": "Trim lacet %",
-          "needs_translation": false,
-          "max_length": 11,
           "reverse_text": false
         }
       },
@@ -6542,7 +6556,8 @@
           "english": "Set module option",
           "translation": "Régler option module",
           "needs_translation": false,
-          "max_length": 23
+          "max_length": 17,
+          "reverse_text": false
         },
         "action_probe_only": {
           "english": "Probe only",
@@ -6584,7 +6599,7 @@
           "translation": "%d Hz",
           "needs_translation": false,
           "reverse_text": false,
-          "max_length": 8
+          "max_length": 5
         },
         "ratio_effective": {
           "english": "(effective 1:%d)",
@@ -6598,7 +6613,7 @@
           "translation": "1:%d",
           "needs_translation": false,
           "reverse_text": false,
-          "max_length": 6
+          "max_length": 4
         },
         "name": {
           "english": "ELRS Telemetry",
@@ -8887,6 +8902,92 @@
           "max_length": 5
         }
       },
+      "base_mode": {
+        "name": {
+          "english": "Base Mode",
+          "translation": "Base Mode",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 9
+        },
+        "rate_default": {
+          "english": "Rate default",
+          "translation": "Rate default",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 12
+        },
+        "flap_channel": {
+          "english": "Flap channel",
+          "translation": "Flap channel",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 12
+        },
+        "flap_retracted": {
+          "english": "Flap retracted",
+          "translation": "Flap retracted",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 14
+        },
+        "flap_threshold": {
+          "english": "Flap threshold",
+          "translation": "Flap threshold",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 14
+        },
+        "flap_auto": {
+          "english": "Auto",
+          "translation": "Auto",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        },
+        "flap_none": {
+          "english": "None",
+          "translation": "None",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        },
+        "channel_fmt": {
+          "english": "CH %d",
+          "translation": "CH %d",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 5
+        },
+        "off": {
+          "english": "Off",
+          "translation": "Off",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 3
+        },
+        "on": {
+          "english": "On",
+          "translation": "On",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 2
+        },
+        "gyro_authority": {
+          "english": "Gyro authority",
+          "translation": "Gyro authority",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 14
+        },
+        "iterm_stick_limit": {
+          "english": "I-term stick limit",
+          "translation": "I-term stick limit",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 18
+        }
+      },
       "gain_curves": {
         "name": {
           "english": "Gain Curves",
@@ -9383,25 +9484,25 @@
           "max_length": 16
         },
         "act_fly_roll": {
-          "english": "Fly rolls in rate mode, centre the stick after each",
-          "translation": "Fly rolls in rate mode, centre the stick after each",
+          "english": "Fly rolls in RATE mode, centre the stick after each",
+          "translation": "Fly rolls in RATE mode, centre the stick after each",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 51
+          "max_length": 51,
+          "reverse_text": false
         },
         "act_fly_pitch": {
-          "english": "Fly pitch inputs in rate mode, centre the stick after each",
-          "translation": "Fly pitch inputs in rate mode, centre the stick after each",
+          "english": "Fly pitch inputs in RATE mode, centre the stick after each",
+          "translation": "Fly pitch inputs in RATE mode, centre the stick after each",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 58
+          "max_length": 58,
+          "reverse_text": false
         },
         "act_fly_yaw": {
-          "english": "Fly rudder inputs in rate mode, centre the stick after each",
-          "translation": "Fly rudder inputs in rate mode, centre the stick after each",
+          "english": "Fly rudder inputs in RATE mode, centre the stick after each",
+          "translation": "Fly rudder inputs in RATE mode, centre the stick after each",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 59
+          "max_length": 59,
+          "reverse_text": false
         },
         "act_f_fmt": {
           "english": "PIDs > %s > F:  %d -> %d",
@@ -9439,8 +9540,8 @@
           "reverse_text": false
         },
         "why_more": {
-          "english": "Each flight in rate mode is saved when you disarm.",
-          "translation": "Each flight in rate mode is saved when you disarm.",
+          "english": "Each flight in RATE mode is saved when you disarm.",
+          "translation": "Each flight in RATE mode is saved when you disarm.",
           "needs_translation": true,
           "max_length": 50,
           "reverse_text": false
@@ -10232,11 +10333,11 @@
           "max_length": 14
         },
         "step_trimgain": {
-          "english": "Trim and gain",
-          "translation": "Trim and gain",
+          "english": "Gain",
+          "translation": "Gain",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 13
+          "max_length": 4,
+          "reverse_text": false
         },
         "step_modes": {
           "english": "Mode switches",
@@ -10746,133 +10847,155 @@
           "english": "ELRS link",
           "translation": "Liaison ELRS",
           "needs_translation": false,
-          "max_length": 17
+          "max_length": 9,
+          "reverse_text": false
         },
         "rx_elrs_text": {
           "english": "The FC's link rate and telemetry ratio must match the ELRS module, or telemetry lags.",
           "translation": "Le débit et le ratio de télémétrie du FC doivent égaler ceux du module ELRS, sinon la télémétrie traîne.",
           "needs_translation": false,
-          "max_length": 112
+          "max_length": 85,
+          "reverse_text": false
         },
         "rx_elrs_fc": {
           "english": "FC",
           "translation": "FC",
           "needs_translation": false,
-          "max_length": 2
+          "max_length": 2,
+          "reverse_text": false
         },
         "rx_elrs_module": {
           "english": "Module",
           "translation": "Module",
           "needs_translation": false,
-          "max_length": 6
+          "max_length": 6,
+          "reverse_text": false
         },
         "rx_elrs_rate": {
           "english": "Rate",
           "translation": "Débit",
           "needs_translation": false,
-          "max_length": 9
+          "max_length": 4,
+          "reverse_text": false
         },
         "rx_elrs_ratio": {
           "english": "Ratio",
           "translation": "Ratio",
           "needs_translation": false,
-          "max_length": 10
+          "max_length": 5,
+          "reverse_text": false
         },
         "rx_elrs_match": {
           "english": "Match",
           "translation": "Identiques",
           "needs_translation": false,
-          "max_length": 10
+          "max_length": 5,
+          "reverse_text": false
         },
         "rx_elrs_differ": {
           "english": "Differ",
           "translation": "Différents",
           "needs_translation": false,
-          "max_length": 12
+          "max_length": 6,
+          "reverse_text": false
         },
         "rx_elrs_other": {
           "english": "Other values",
           "translation": "Autres valeurs",
           "needs_translation": false,
-          "max_length": 14
+          "max_length": 12,
+          "reverse_text": false
         },
         "rx_elrs_set_both": {
           "english": "Set on both",
           "translation": "Régler les deux",
           "needs_translation": false,
-          "max_length": 19
+          "max_length": 11,
+          "reverse_text": false
         },
         "rx_elrs_set_text": {
           "english": "Choose a rate and a ratio. Set on both writes them to the module, reads each back, then the FC takes them.",
           "translation": "Choisissez débit et ratio. Régler les deux les écrit au module, relit chacun, puis le FC les prend.",
           "needs_translation": false,
-          "max_length": 111
+          "max_length": 106,
+          "reverse_text": false
         },
         "rx_elrs_confirm_fc": {
           "english": "Set the module's packet rate and telemetry ratio to the FC's values?",
           "translation": "Régler le débit et le ratio de télémétrie du module sur ceux du FC ?",
           "needs_translation": false,
-          "max_length": 84
+          "max_length": 68,
+          "reverse_text": false
         },
         "rx_elrs_confirm_module": {
           "english": "Set the FC's link rate and telemetry ratio to the module's values, and save them?",
           "translation": "Régler le débit et le ratio de télémétrie du FC sur ceux du module, et les enregistrer ?",
           "needs_translation": false,
-          "max_length": 93
+          "max_length": 81,
+          "reverse_text": false
         },
         "rx_elrs_confirm_both_fmt": {
           "english": "Set the module to %s and %s, then let the FC take them and save them?",
           "translation": "Régler le module sur %s et %s, puis les faire prendre et enregistrer par le FC ?",
           "needs_translation": false,
-          "max_length": 80
+          "max_length": 69,
+          "reverse_text": false
         },
         "rx_elrs_confirm_note": {
           "english": "The link may drop for a moment. Unsaved wizard changes are saved before the FC is written.",
           "translation": "La liaison peut couper un instant. Les changements non enregistrés le sont avant l'écriture du FC.",
           "needs_translation": false,
-          "max_length": 112
+          "max_length": 90,
+          "reverse_text": false
         },
         "rx_elrs_both_done": {
           "english": "Module and FC set.",
           "translation": "Module et FC réglés.",
           "needs_translation": false,
-          "max_length": 23
+          "max_length": 18,
+          "reverse_text": false
         },
         "rx_elrs_both_failed": {
           "english": "Module refused a value. FC not changed.",
           "translation": "Le module a refusé une valeur. FC inchangé.",
           "needs_translation": false,
-          "max_length": 47
+          "max_length": 39,
+          "reverse_text": false
         },
         "rx_elrs_both_fc_failed": {
           "english": "Module set. The FC did not take it.",
           "translation": "Module réglé. Le FC ne l'a pas pris.",
           "needs_translation": false,
-          "max_length": 46
+          "max_length": 35,
+          "reverse_text": false
         },
         "rx_elrs_use_fc": {
           "english": "Copy to module",
           "translation": "Vers le module",
           "needs_translation": false,
-          "max_length": 16
+          "max_length": 14,
+          "reverse_text": false
         },
         "rx_elrs_use_module": {
           "english": "Copy to FC",
           "translation": "Vers le FC",
           "needs_translation": false,
-          "max_length": 12
+          "max_length": 10,
+          "reverse_text": false
         },
         "rx_elrs_rate_help": {
           "english": "Packet rate of the module",
           "translation": "Débit de paquets du module",
           "needs_translation": false,
-          "max_length": 30
+          "max_length": 25,
+          "reverse_text": false
         },
         "rx_elrs_ratio_help": {
           "english": "Telemetry ratio of the module",
           "translation": "Ratio de télémétrie du module",
           "needs_translation": false,
-          "max_length": 34
+          "max_length": 29,
+          "reverse_text": false
         },
         "air_title": {
           "english": "Airframe",
@@ -11841,67 +11964,18 @@
           "max_length": 50
         },
         "tg_title": {
-          "english": "Trim and gain",
-          "translation": "Trim and gain",
+          "english": "Gain",
+          "translation": "Gain",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 13
+          "max_length": 4,
+          "reverse_text": false
         },
         "tg_intro": {
-          "english": "Two things you'll want in the air on the first flights: a way to trim, and a knob to turn the stabilizer gain up or down.",
-          "translation": "Two things you'll want in the air on the first flights: a way to trim, and a knob to turn the stabilizer gain up or down.",
+          "english": "A knob to turn the stabilizer gain up or down is worth having for the first flights.",
+          "translation": "A knob to turn the stabilizer gain up or down is worth having for the first flights.",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 121
-        },
-        "tg_trim_q": {
-          "english": "How do you want to trim?",
-          "translation": "How do you want to trim?",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 24
-        },
-        "tg_trim_buttons": {
-          "english": "Trim buttons on one channel",
-          "translation": "Trim buttons on one channel",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 27
-        },
-        "tg_trim_channels": {
-          "english": "A channel per trim",
-          "translation": "A channel per trim",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 18
-        },
-        "tg_trim_auto": {
-          "english": "Auto trim only",
-          "translation": "Auto trim only",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 14
-        },
-        "tg_how_buttons": {
-          "english": "On the radio: in Trims keep the aileron, elevator and rudder trims. In those three mixes turn Trim off. Add a free mix TRIM: always on, source Maximum, Add, output a spare channel, with an action per trim button at these weights: T1 Left 70, T1 Right 80, T2 Up 60, T2 Down 50, T4 Left 30, T4 Right 40. Then press Detect and press any trim button.",
-          "translation": "On the radio: in Trims keep the aileron, elevator and rudder trims. In those three mixes turn Trim off. Add a free mix TRIM: always on, source Maximum, Add, output a spare channel, with an action per trim button at these weights: T1 Left 70, T1 Right 80, T2 Up 60, T2 Down 50, T4 Left 30, T4 Right 40. Then press Detect and press any trim button.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 346
-        },
-        "tg_how_channels": {
-          "english": "On the radio: set the aileron, elevator and rudder trims to Coarse. In those three mixes turn Trim off. Add free mixes ROLL TRIM, PITCH TRIM and YAW TRIM: always on, source that trim, Add, 100%, each on its own spare channel. Then press Detect and press each trim when asked.",
-          "translation": "On the radio: set the aileron, elevator and rudder trims to Coarse. In those three mixes turn Trim off. Add free mixes ROLL TRIM, PITCH TRIM and YAW TRIM: always on, source that trim, Add, 100%, each on its own spare channel. Then press Detect and press each trim when asked.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 275
-        },
-        "tg_auto_note": {
-          "english": "Use Auto trim: give it a switch in Mode switches. Fly level with it on for a few seconds, then land and disarm.",
-          "translation": "Use Auto trim: give it a switch in Mode switches. Fly level with it on for a few seconds, then land and disarm.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 111
+          "max_length": 84,
+          "reverse_text": false
         },
         "tg_detect": {
           "english": "Detect",
@@ -11909,20 +11983,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 6
-        },
-        "tg_press_button": {
-          "english": "Press any trim button...",
-          "translation": "Press any trim button...",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 24
-        },
-        "tg_press_trim_fmt": {
-          "english": "Press and hold the %s trim...",
-          "translation": "Press and hold the %s trim...",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 29
         },
         "tg_turn_knob": {
           "english": "Turn the knob or slider end to end...",
@@ -11937,27 +11997,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 35
-        },
-        "tg_buttons_check": {
-          "english": "Press each trim button: its name shows below. If one doesn't, check its weight in the TRIM mix.",
-          "translation": "Press each trim button: its name shows below. If one doesn't, check its weight in the TRIM mix.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 95
-        },
-        "tg_button_now_fmt": {
-          "english": "%s",
-          "translation": "%s",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 2
-        },
-        "tg_button_none_fmt": {
-          "english": "No trim button pressed (AUX %d reads %d us).",
-          "translation": "No trim button pressed (AUX %d reads %d us).",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 44
         },
         "tg_gain_q": {
           "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%.",
@@ -12016,18 +12055,11 @@
           "max_length": 16
         },
         "tg_done_title": {
-          "english": "Trim and gain set",
-          "translation": "Trim and gain set",
+          "english": "Gain set",
+          "translation": "Gain set",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 17
-        },
-        "tg_row_trim": {
-          "english": "Trim",
-          "translation": "Trim",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 4
+          "max_length": 8,
+          "reverse_text": false
         },
         "tg_row_gain": {
           "english": "Gain",
@@ -12169,6 +12201,13 @@
           "reverse_text": false,
           "max_length": 57
         },
+        "mod_help_rate": {
+          "english": "Stick commands a turn rate, with damping. Flaps must be retracted.",
+          "translation": "Stick commands a turn rate, with damping. Flaps must be retracted.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 154
+        },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",
           "translation": "Let go of a stick and the model holds its attitude on that axis.",
@@ -12183,12 +12222,12 @@
           "reverse_text": false,
           "max_length": 67
         },
-        "mod_help_auto_trim": {
-          "english": "Fly level with it on for a few seconds, then land and disarm: the trim is saved.",
-          "translation": "Fly level with it on for a few seconds, then land and disarm: the trim is saved.",
+        "mod_help_trim_capture": {
+          "english": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
+          "translation": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 80
+          "max_length": 238
         },
         "mod_help_passthrough": {
           "english": "A bench tool, not a flight mode: sticks straight to the surfaces. Put it on a switch you won't hit in flight.",
@@ -14421,12 +14460,12 @@
         "reverse_text": false,
         "max_length": 8
       },
-      "mode_autotrim": {
-        "english": "Autotrim",
-        "translation": "Autotrim",
+      "mode_trim_capture": {
+        "english": "Trim capture",
+        "translation": "Trim capture",
         "needs_translation": true,
         "reverse_text": false,
-        "max_length": 8
+        "max_length": 12
       },
       "mode_failsafe": {
         "english": "Failsafe",
@@ -14462,6 +14501,20 @@
         "needs_translation": true,
         "reverse_text": false,
         "max_length": 6
+      },
+      "mode_damped": {
+        "english": "Damped",
+        "translation": "Damped",
+        "needs_translation": true,
+        "reverse_text": false,
+        "max_length": 6
+      },
+      "mode_rate": {
+        "english": "Rate",
+        "translation": "Rate",
+        "needs_translation": true,
+        "reverse_text": false,
+        "max_length": 4
       },
       "mode_passthrough": {
         "english": "Passthrough",
@@ -14840,48 +14893,6 @@
         "needs_translation": true,
         "max_length": 13,
         "reverse_text": false
-      },
-      "alert_trim_nose_up": {
-        "english": "TRIM NOSE UP",
-        "translation": "TRIM NOSE UP",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 12
-      },
-      "alert_trim_nose_down": {
-        "english": "TRIM NOSE DOWN",
-        "translation": "TRIM NOSE DOWN",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 14
-      },
-      "alert_trim_roll_right": {
-        "english": "TRIM ROLL RIGHT",
-        "translation": "TRIM ROLL RIGHT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 15
-      },
-      "alert_trim_roll_left": {
-        "english": "TRIM ROLL LEFT",
-        "translation": "TRIM ROLL LEFT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 14
-      },
-      "alert_trim_yaw_right": {
-        "english": "TRIM RUDDER RIGHT",
-        "translation": "TRIM RUDDER RIGHT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 17
-      },
-      "alert_trim_yaw_left": {
-        "english": "TRIM RUDDER LEFT",
-        "translation": "TRIM RUDDER LEFT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 16
       }
     },
     "governor": {

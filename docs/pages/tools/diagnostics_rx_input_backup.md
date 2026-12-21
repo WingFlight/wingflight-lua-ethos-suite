@@ -50,6 +50,6 @@ There is nothing to change here. The lines shown:
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/diagnostics_rx_input_backup.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/diagnostics_rx_input_backup.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Checked against the source at PR #277 (WFSuite Ethos 2.3.x).*

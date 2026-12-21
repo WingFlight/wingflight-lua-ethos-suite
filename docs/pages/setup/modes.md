@@ -35,12 +35,15 @@ Requires a running background task and a flight controller connection.
 
 ## Notes
 
+- The Flight Mode list includes RATE (permanent box id 66, bit 15). TRADITIONAL (box 65) is retired; old TRADITIONAL assignments are cleared on firmware config load.
+- A mode range is written one slot at a time with `MSP_SET_MODE_RANGE`; Save then commits with `MSP_EEPROM_WRITE`. Save is disabled while the model is armed.
+
 TODO: Verify persistence, reboot behaviour, profile scope and any restrictions in
 this page and its shared helpers. Codec defaults may be UI fallbacks rather than
 firmware defaults; wire values may need scaling before display.
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/modes.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/modes.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Scaffolded against WFSuite Ethos 2.3.1; content awaiting review.*

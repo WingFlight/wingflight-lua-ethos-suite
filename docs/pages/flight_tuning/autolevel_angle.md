@@ -40,6 +40,6 @@ Damping needs firmware with MSP API 22.13 or later; the suite requires it.
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/autolevel_angle.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/autolevel_angle.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Checked against WFSuite Ethos 2.3.1.*

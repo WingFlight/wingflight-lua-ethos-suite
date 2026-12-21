@@ -36,6 +36,6 @@ Values are read from the connected FC. The control ranges describe what this edi
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/governor.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/governor.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Reviewed against WFSuite Ethos 2.3.1 page and shared-runtime source; not radio-tested.*

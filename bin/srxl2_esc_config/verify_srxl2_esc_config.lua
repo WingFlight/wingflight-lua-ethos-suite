@@ -175,8 +175,9 @@ if page then
 end
 
 local tool = readFile(SUITE .. "/app/tool.lua")
-local row = tool and tool:match("[^\n]*app/pages/esc_motors_srxl2%.lua[^\n]*")
-check("menu row present in app/tool.lua", row ~= nil)
+local menuData = readFile(SUITE .. "/app/menu_data.lua")
+local row = menuData and menuData:match("[^\n]*app/pages/esc_motors_srxl2%.lua[^\n]*")
+check("menu row present in app/menu_data.lua", row ~= nil)
 if row then
   local icon = row:match('lcd%.loadMask%("([^"]+)"%)')
   check("menu row icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)

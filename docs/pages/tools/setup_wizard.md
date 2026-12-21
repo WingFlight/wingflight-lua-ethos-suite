@@ -37,7 +37,7 @@ bars.
 *System* → *Tools* → *Setup Wizard*
 
 Requires a running background task and a flight controller connection. The
-flight controller firmware must support MSP API 22.16 or newer, as the whole
+flight controller firmware must support MSP API 22.17 or newer, as the whole
 suite does; it refuses older firmware when it connects.
 
 The wizard works on every servo in use, up to 24, whether it is on a PWM output,
@@ -87,11 +87,11 @@ only when something stops the wizard moving the surfaces (see below), including
 | 8. Center | Every surface is held at its centre. One screen per surface: −10/−1/+1/+10 µs until it is neutral. **Identify** rocks only the selected servo gently either side of center for 3 seconds, then centers it again; adjusting or leaving stops it early. More than 100 µs from the normal centre, 1500 µs, is flagged: move the horn instead. |
 | 9. Direction | The wizard moves each axis itself and asks **Like this** / **Not like this** against a picture of the model seen from behind. See below. |
 | 10. Binding limits | One screen per side of each surface (servo 1 Min, servo 1 Max, servo 2 Min, ...), counted together ("3 of 8"). The intro pictures the method on three servo dials: step until it binds, back off one step, **Set**. On each screen the servo is held by a probe that ignores the stored limits, and a dial shows its horn: the side being found is lit, the stored range is the thick part of the arc, and the stored limit for this side is ticked. Step it with −50/−10/+10/+50 µs; **Set** saves this side only, so it is enabled once the servo is on that side of center, and moves to the next screen. **Next** skips the side and keeps its old limit; **Back** returns to the screen before. A flap's limits are its end points: setting one also sets the flap travel so the flap channel's end lands on it. |
-| 11. Throws | The wizard switches PASSTHROUGH on, so your sticks move the surfaces directly. For each axis: hold full stick, measure, and step the axis Throw (−5/−1/+1/+5 %). **Fine-tune** adjusts one surface in one stick direction (that servo's scale on that side), for differential. A surface that reaches its binding limit before full stick is flagged. A saved servo trim counts: it moves the servo's center, so it leaves less travel on one side and more on the other. |
-| 12. Travel check | A row per surface: its reach with full stick on every axis at once, as a percentage of its limit on each side, and a live gauge. On the gauge the bar is the full-stick reach (red past a limit), the marks are the binding limits, the dot is where the servo is now, and a thin mark stays at the furthest it has gone on each side, so trying the stick corners shows what each surface does. Above 100 % it reaches its limit before full stick. The reach, the limit marks and the dot are measured from the trimmed center, so a servo with a saved trim shows less room on the side the trim moved it toward. PASSTHROUGH stays on so the sticks move the surfaces; without the link, or armed, the screen says PASSTHROUGH is off. |
+| 11. Throws | The wizard switches PASSTHROUGH on, so your sticks move the surfaces directly. For each axis: hold full stick, measure, and step the axis Throw (−5/−1/+1/+5 %). **Fine-tune** adjusts one surface in one stick direction (that servo's scale on that side), for differential. A surface that reaches its binding limit before full stick is flagged. |
+| 12. Travel check | A row per surface: its reach with full stick on every axis at once, as a percentage of its limit on each side, and a live gauge. On the gauge the bar is the full-stick reach (red past a limit), the marks are the binding limits, the dot is where the servo is now, and a thin mark stays at the furthest it has gone on each side, so trying the stick corners shows what each surface does. Above 100 % it reaches its limit before full stick. The reach, the limit marks and the dot are measured from the servo's center. PASSTHROUGH stays on so the sticks move the surfaces; without the link, or armed, the screen says PASSTHROUGH is off. |
 | 13. Gyro direction | The wizard switches ANGLE on. For each axis, move the model as the screen says; the surfaces should push back the way the arrows show. If one doesn't, the board orientation is wrong: run the Sensors step again (the step list). Don't reverse servos for this. |
-| 14. Trim and gain | Trim: trim buttons on one channel (the flight controller keeps the trim), a channel per trim (the radio keeps it), or Auto trim only. The screen says what to set up in the radio's mixes, then **Detect** finds the channel when you press a trim button. Gain: one knob, one per axis, or none; turn the knob end to end to find it (0–150 %, centre 75 %). |
-| 15. Mode switches | One screen per mode the flight controller offers (ARM, MANUAL, ATT HOLD, TRAINER, AUTO TRIM, PASSTHROUGH): **Assign** / **Change**, then flick the switch to its on position; **Remove** clears it. Only ARM is required. |
+| 14. Gain | Gain: one knob, one per axis, or none; turn the knob end to end to find it (0–150 %, centre 75 %). |
+| 15. Mode switches | One screen per mode the flight controller offers (ARM, MANUAL, RATE, TRIM CAPTURE, ATT HOLD, TRAINER, PASSTHROUGH): **Assign** / **Change**, then flick the switch to its on position; **Remove** clears it. Only ARM is required. The RATE and TRIM CAPTURE screens follow one another and explain that they are used together: capture the radio trim in MANUAL or DAMPED so RATE applies it as a surface offset. |
 | 16. Flying style | Trainer, Sport, 3D or XA: rates (°/s at full stick, expo) and I-term relax for roll, pitch and yaw, on the current rate and PID profiles. |
 | 17. Finish | What the model has (type, surfaces, ESC protocol, throws, style, ARM switch), then the checks before the first flight, and **Save and finish**. |
 
@@ -159,6 +159,6 @@ The rules are ports of the Configurator's: `lib/setup_wizard_surfaces.lua`
 (`surfaces.js`), `lib/setup_wizard_controls.lua` (`receiver.js`, `modeRanges.js`,
 `trimGain.js`), `lib/setup_wizard_styles.lua` (`styles.js`), `lib/setup_wizard_bus.lua` (`busOutput.js`) and
 `lib/setup_wizard_mix.lua` (`Mixer.buildWizardRules()`). Menu conditions come from
-`app/tool.lua`.
+`app/menu_data.lua`.
 
 *Documented against WFSuite Ethos 2.3.1.*

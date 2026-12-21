@@ -388,8 +388,36 @@ end
 -- setCleanupHandler(fn|nil): installs a page-owned cleanup function that
 --   app/tool.lua calls if Ethos closes the whole tool while a page is open.
 -- menus: optional {menuId -> {title=, entries={...}}} for `menuId` entries.
-function menu_container.openRoot(nav, rootEntries, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, menus, taskGuard)
-  openScreen(nav, menus or {}, rootEntries, nil, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, taskGuard)
+-- Follow the visible menu tree so shortcuts respect the same gates as taps.
+local function findShortcut(entries, menus, script, taskGuard, guard)
+  for _, entry in ipairs(entries) do
+    local sub = entry.menuId and menus[entry.menuId]
+    if (sub or entry.script == script) and isEntryVisible(entry) and isEntryEnabled(entry, taskGuard, guard) then
+      if entry.script == script then return entry end
+      local found = findShortcut(sub.entries, menus, script, taskGuard, sub.guard)
+      if found then return found end
+    end
+  end
+end
+
+function menu_container.openRoot(nav, rootEntries, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, menus, taskGuard, target)
+  local function root()
+    openScreen(nav, menus or {}, rootEntries, nil, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, taskGuard)
+  end
+  -- Build the root only on Back, keeping create() inside the radio's instruction limit.
+  if target and target.script and findShortcut(rootEntries, menus, target.script, taskGuard) then
+    nav.push(nil)
+    loadPage(target.script).open({
+      onBack = function() nav.pop(); root() end,
+      setEventHandler = setEventHandler,
+      setWakeupHandler = setWakeupHandler,
+      setPaintHandler = setPaintHandler,
+      setCleanupHandler = setCleanupHandler,
+    })
+  else
+    if target and taskGuard and not taskGuard.isRunning() then taskGuard.requestAlert() end
+    root()
+  end
 end
 
 return menu_container

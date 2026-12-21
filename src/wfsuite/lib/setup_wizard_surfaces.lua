@@ -57,29 +57,12 @@ M.CENTER_MAX = 2000
 M.SIGNAL_MIN = 880
 M.SIGNAL_MAX = 2159
 
--- SERVO_TRIM_LIMIT_PERCENT (flight/servos.h): the trim is limited to this
--- share of the servo's larger scale.
-M.TRIM_LIMIT_PERCENT = 20
-
--- The saved trim the flight controller adds to the output (getServoTrim() in
--- flight/servos.c). A trim is held inside the limit when it is saved, but a
--- scale lowered afterwards (the Throws step does that) leaves it larger than
--- the limit, and the output then uses the limit.
-function M.appliedTrim(servoConfig, trim)
-  local limit = math.max(servoConfig.rneg or 0, servoConfig.rpos or 0) * M.TRIM_LIMIT_PERCENT // 100
-  return math.max(-limit, math.min(limit, trim or 0))
-end
-
 -- Travel either side of the centre the mixer output can move the servo over:
 -- Min/Max held so that centre + travel stays in the signal range
--- (servoTravelMin/Max() in flight/servos.c), less the saved servo trim. The
--- trim is added before the output is held inside Min/Max, so it takes travel
--- from one side and gives it to the other (the configurator's
--- servoStickConfig()). `trim` is the saved trim in us, 0 when left out.
-function M.usableTravel(servoConfig, trim)
-  trim = M.appliedTrim(servoConfig, trim)
-  return math.max(servoConfig.min, M.SIGNAL_MIN - servoConfig.mid) - trim,
-    math.min(servoConfig.max, M.SIGNAL_MAX - servoConfig.mid) - trim
+-- (servoTravelMin/Max() in flight/servos.c).
+function M.usableTravel(servoConfig)
+  return math.max(servoConfig.min, M.SIGNAL_MIN - servoConfig.mid),
+    math.min(servoConfig.max, M.SIGNAL_MAX - servoConfig.mid)
 end
 
 -- Mixer outputs 1..n are servos 0..n-1 (MIXER_SERVO_OFFSET).
@@ -249,7 +232,7 @@ end
 -- surface has one, at whichever end does the same), in us and as a fraction
 -- of the side's usable travel (usableTravel()). fraction > 1 means the
 -- surface hits its limit before full stick on every axis at once.
-function M.travelReach(surface, servoConfig, axisGains, trim)
+function M.travelReach(surface, servoConfig, axisGains)
   local reversed = ((servoConfig.flags or 0) & M.SERVO_FLAG_REVERSE) ~= 0
   -- Highest and lowest mixer output, before reverse.
   local hi, lo = 0, 0
@@ -274,7 +257,7 @@ function M.travelReach(surface, servoConfig, axisGains, trim)
 
   local posUs = pos * servoConfig.rpos
   local negUs = -neg * servoConfig.rneg
-  local travelMin, travelMax = M.usableTravel(servoConfig, trim)
+  local travelMin, travelMax = M.usableTravel(servoConfig)
   local posLimit = math.max(travelMax, 0)
   local negLimit = math.max(-travelMin, 0)
 

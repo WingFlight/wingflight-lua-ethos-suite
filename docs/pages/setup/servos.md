@@ -8,8 +8,7 @@ source: app/pages/servos.lua
 
 # Servos
 
-Set up each servo's center, travel limits, scale, speed and direction, and trim a
-center live.
+Set up each servo's center, travel limits, scale, speed and direction.
 
 A servo is a servo, however it is connected. There are 24 servos. Servo N is sent on
 PWM output N where the board has one, and on channel N of a bus output (SBUS or F.Bus)
@@ -21,7 +20,7 @@ PWM and BUS pages any more.
 *Configuration* → *Setup* → *Servos*
 
 Requires a running background task and a flight controller connection. The flight
-controller firmware must support MSP API 22.16 or newer; the suite refuses older
+controller firmware must support MSP API 22.17 or newer; the suite refuses older
 firmware when it connects.
 
 ## The list
@@ -88,7 +87,8 @@ Servos tab.
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/servos.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/servos.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Reviewed against WFSuite Ethos 2.3.1 page and shared-runtime source and the
-wingflight-firmware MSP API 22.16 servo messages; not radio-tested.*
+wingflight-firmware MSP API 22.16 servo messages;
+not radio-tested.*

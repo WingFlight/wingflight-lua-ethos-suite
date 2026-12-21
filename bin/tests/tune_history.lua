@@ -103,10 +103,26 @@ local requireModule = package.loaded["wfsuite.lib.require"]
 
 local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
 local tuneHistory = requireModule("lib/tune_history.lua")
+local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
 
 -- Each reply is the simulator fixture with these overrides. wrongAxis[name] = {n = times, axis = a}:
 -- that many answers to that axis's request name axis a instead (rfsuite #2787).
 local reply = {seconds = 147, F = 100, releases = nil, wrongAxis = nil}
+-- Base mode config fields overriding the simulator reply; nil: the defaults
+local baseReply = nil
+local baseAsked = 0               -- how often the base mode config was asked
+local function answerBase(msg)
+  baseAsked = baseAsked + 1
+  local buf = {}
+  for i, b in ipairs(msg.simulatorResponse) do buf[i] = b end
+  if baseReply then
+    local data = baseModeConfig.decode(buf)
+    for k, v in pairs(baseReply) do data[k] = v end
+    local payload = baseModeConfig.encode(data)
+    for i = 1, 16 do buf[i + 1] = payload[i] end
+  end
+  msg.processReply(msg, buf)
+end
 -- The profiles the FC says the flight was flown on: {pid, rate, seconds?}; nil: firmware that
 -- cannot tell, an MSP error
 local flown = nil
@@ -145,6 +161,7 @@ local function load()
   currentMcu = MCU
   reply.F, reply.releases = 100, nil
   flown, flownAsked = nil, 0
+  baseReply, baseAsked = nil, 0
   profiles.pid, profiles.rate = 1, 1
   for k in pairs(files) do files[k] = nil end
   for i = #iniWrites, 1, -1 do iniWrites[i] = nil end
@@ -178,6 +195,9 @@ local NAMES = {"roll", "pitch", "yaw"}
 local function isFlown(msg)
   return msg.command == tuneAdvisor.READ_COMMAND and msg.payload[1] == 3
 end
+local function isBase(msg)
+  return msg.command == baseModeConfig.READ_COMMAND
+end
 local function answerFlown(msg)
   flownAsked = flownAsked + 1
   if not flown then msg.errorHandler(true) return end
@@ -193,8 +213,8 @@ local function pump(fail, limit, seconds)
     while requests[1] and not (limit and #asked >= limit) do
       local msg = table.remove(requests, 1)
       local name = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or isFlown(msg) and "flown"
-        or NAMES[msg.payload[1] + 1]
-      if name ~= "flown" then
+        or isBase(msg) and "base" or NAMES[msg.payload[1] + 1]
+      if name ~= "flown" and name ~= "base" then
         asked[#asked + 1] = name
         times[#times + 1] = clock
       end
@@ -202,9 +222,12 @@ local function pump(fail, limit, seconds)
       local f = fail and fail[name]
       if f and f.n > 0 then
         f.n = f.n - 1
+        if name == "base" then baseAsked = baseAsked + 1 end
         if f.reply then msg.processReply(msg, f.reply) else msg.errorHandler(f.reason) end
       elseif name == "flown" then
         answerFlown(msg)
+      elseif name == "base" then
+        answerBase(msg)
       else
         msg.processReply(msg, msg.simulatorResponse)
       end
@@ -316,6 +339,55 @@ end
 
 do
   load()
+  local asked = fly(147)
+  check("the base mode config is read once per flight", asked == "roll,pitch,yaw,clear" and baseAsked == 1,
+    asked .. " / base " .. baseAsked)
+  local a = tuneHistory.read(MCU)[1].axes[1]
+  check("throws and PID axis settings are saved in the history",
+    a.throwConfig ~= 0 and a.axisConfig ~= 0, tostring(a.throwConfig) .. "/" .. tostring(a.axisConfig))
+
+  baseReply = {roll_throw = 50}
+  fly(150)
+  local flights = tuneHistory.read(MCU)
+  check("a changed throw changes the saved config",
+    flights[1].axes[1].throwConfig ~= flights[2].axes[1].throwConfig)
+  local _, usedThrow = tuneHistory.aggregate(flights, 1)
+  check("flights with different throws are not combined", usedThrow == 1, usedThrow)
+
+  baseReply = {roll_throw = 50, roll_gyro_authority = 60}
+  fly(160)
+  local _, usedAxis = tuneHistory.aggregate(tuneHistory.read(MCU), 1)
+  check("flights with different PID axis settings are not combined", usedAxis == 1, usedAxis)
+
+  baseReply = nil
+  fly(170)
+  local _, usedBack = tuneHistory.aggregate(tuneHistory.read(MCU), 1)
+  check("a flight back on the default config is not combined with the changed ones", usedBack == 1, usedBack)
+end
+
+do
+  load()
+  update({isArmed = true})
+  update({isArmed = false})
+  local asked = pump({base = {n = 99, reason = true}}, nil, 40)
+  check("firmware without the base mode config still saves the flight",
+    asked == "roll,pitch,yaw,clear" and #lines() == 4, asked .. " / " .. #lines() .. " lines")
+  local a = tuneHistory.read(MCU)[1].axes[1]
+  check("no base mode config is recorded as 0", a.throwConfig == 0 and a.axisConfig == 0,
+    tostring(a.throwConfig) .. "/" .. tostring(a.axisConfig))
+end
+
+do
+  load()
+  update({isArmed = true})
+  update({isArmed = false})
+  local asked = pump({base = {n = 1, reason = "max_retries"}}, nil, 40)
+  check("a lost base mode config read is asked again", asked == "roll,pitch,yaw,clear"
+    and #lines() == 4 and baseAsked == 2, asked .. " / base " .. baseAsked .. " / " .. #lines() .. " lines")
+end
+
+do
+  load()
   update({isArmed = true})
   update({isArmed = false})
   local asked = pump({pitch = {n = 1, reason = "max_retries"}})
@@ -385,6 +457,8 @@ do
       local msg = table.remove(requests, 1)
       if isFlown(msg) then
         answerFlown(msg)
+      elseif isBase(msg) then
+        answerBase(msg)
       else
         asked[#asked + 1] = msg.command == tuneAdvisor.CLEAR_COMMAND and "clear" or NAMES[msg.payload[1] + 1]
         msg.processReply(msg, msg.simulatorResponse)
@@ -441,6 +515,16 @@ do
   asked = disarmWith({flown = {n = 1, reply = {2, 3, 12, 0, 3, 2}}}, 40)
   check("another flight time: the axes are read again before the save",
     asked == "roll,pitch,yaw,roll,pitch,yaw,clear" and kept(), asked)
+
+  load()
+  flown = FLOWN
+  fly(147)
+  local fa = tuneHistory.read(MCU)[1].axes[1]
+  check("landed on another profile: the active config is not tied to the flight",
+    fa.throwConfig == -1 and fa.axisConfig == -1, tostring(fa.throwConfig) .. "/" .. tostring(fa.axisConfig))
+  fly(150)
+  local _, usedUntied = tuneHistory.aggregate(tuneHistory.read(MCU), 1)
+  check("flights whose config could not be tied are not combined", usedUntied == 1, usedUntied)
 end
 
 -- An FC that restarted between two reads answers with another flight
@@ -726,6 +810,11 @@ do
   local used, seconds = combined()
   check("a count smaller than the saved flight's: no mark, both counted",
     savedSeconds() == "140,200" and marks() == 0 and used == 2 and seconds == 340, seen())
+end
+
+do
+  heldCase("arm", function() baseReply = {roll_throw = 50} end)
+  check("another throw config since the save: no mark", savedSeconds() == "140,200" and marks() == 0, seen())
 end
 
 do

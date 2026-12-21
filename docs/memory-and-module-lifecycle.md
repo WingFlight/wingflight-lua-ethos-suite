@@ -86,11 +86,6 @@ Living examples: `lib/msp_pid_tuning.lua`, `lib/msp_reboot.lua`,
 `lib/mspcodec.lua`, `lib/settings_store.lua`, `app/page_runtime.lua`,
 `app/field_layout.lua`.
 
-**Known gaps** (loaded repeatedly from many separate page-open call
-sites, no self-cache guard — candidates for the same treatment):
-`lib/msp_eeprom.lua` and `lib/model_preferences.lua` (the latter has a
-real module-level `DEFAULTS` table, making the rebuild cost non-trivial).
-
 ## 4. The subscription-leak trap
 
 This is the sharpest reason to self-cache, and the easiest to miss: a
@@ -410,12 +405,34 @@ are loaded either way, so a pilot who keeps the tool open gets nothing back.
 Wingflight had already deferred most of this subtree before that port; the
 port added the `close()` nil-checks and the `menu_container.lua` change.
 
+The same deferral pattern now also covers:
+
+- `app/menu_data.lua` holds `ROOT_ENTRIES` and `MENUS`, loaded on the first
+  `create()` instead of at module scope in `app/tool.lua`. That keeps every
+  menu entry table and its `lcd.loadMask()` tile icons off a session that never
+  opens the tool; `tool.lua` still owns the guards and syncs the Developer
+  tile's `developerModeEnabled` predicate into the data module, and releases
+  the tables and their package cache entry again in `close()`.
+- `tasks/session.lua` loads connect- and feature-only codecs (`msp_handshake`,
+  `msp_battery`, `msp_flight_stats`, `msp_eeprom`, the dataflash codec,
+  SmartFuel, `msp_rx_map`, etc.) through `ensureX()` helpers on first use.
+- `tasks/tune_history.lua` defers `msp_tune_advisor.lua` and
+  `tune_history.lua`, and `widgets/activelook.lua` defers
+  `activelook_alerts.lua` until the widget is created.
+
+Measured on the X20PRO_EU simulator with memory logs on: the `[bgtask mem]`
+line after the staged boot load fell from about 1023.5 KB to about 965.4 KB,
+and the connected resting heap from about 1045 KB to about 964–979 KB. As with
+the tool subtree, the saving is boot/resting memory for sessions that do not
+use every feature, not a reduction in peak once every feature has been opened.
+
 Two harnesses pin it, both run in the PR workflow:
 
 - `bin/tool_ui/verify_tool_ui_lazy.lua` -- none of the modules above are in
   `package.loaded` before `create()` (including after a `close()` with no
-  `create()`), all are after, and neither `close()` nor a second `create()`
-  loads anything more.
+  `create()`), all are after, `close()` releases `app/menu_data.lua` again,
+  and a second `create()` reloads only that once while reusing the cached UI
+  modules.
 - `bin/tool_ui/verify_no_extra_msp.lua` -- counts `msp.request` at
   `bus.publish` over three tool cycles through both guarded menus, with 100
   wakeups inside one. It answers every request as a live FC would; without

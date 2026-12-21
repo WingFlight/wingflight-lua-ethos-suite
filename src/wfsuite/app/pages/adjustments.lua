@@ -122,9 +122,7 @@ local ADJUST_FUNCTIONS = {
   {id = 85, name = "Master Gain Roll", min = 0, max = 200},
   {id = 86, name = "Master Gain Yaw", min = 0, max = 200},
   {id = 88, name = "Att Hold Gain", min = 0, max = 250},
-  {id = 89, name = "Servo Trim Roll", min = -200, max = 200},
-  {id = 90, name = "Servo Trim Pitch", min = -200, max = 200},
-  {id = 91, name = "Servo Trim Yaw", min = -200, max = 200},
+  -- 89-91 were Servo Trim Roll/Pitch/Yaw (removed with the servo trim system) -- IDs reserved.
   -- Thrust Vector adjustment IDs/ranges verified against
   -- wingflight-firmware src/main/fc/rc_adjustments.h/.c.
   {id = 92, name = "TV Master Gain Roll", min = 0, max = 200},

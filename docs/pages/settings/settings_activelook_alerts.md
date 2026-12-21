@@ -112,4 +112,4 @@ The field help for **Show messages** explains the required sensors, without perm
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/settings_activelook_alerts.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/settings_activelook_alerts.lua). Menu conditions come from `app/menu_data.lua`.

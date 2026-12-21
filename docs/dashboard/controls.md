@@ -11,7 +11,10 @@ Source: `src/wfsuite/widgets/dashboard.lua`.
 Open it by sliding up on the dashboard, or with a long press of PAGE. Close it
 by sliding down or pressing the rotary down. It closes by itself after 10
 seconds without a touch or key press. While it is open the dashboard behind it
-is dimmed.
+is dimmed. The five tiles share the full width of the bar, so the row is centred
+on the screen.
+
+Choose what each position opens in [Settings → Dashboard → Toolbar](../pages/settings/settings_dashboard_toolbar.md). The defaults are shown below.
 
 | Tile | Does | Greyed out when |
 | --- | --- | --- |
@@ -23,6 +26,13 @@ is dimmed.
 
 Erase and Battery write to the flight controller, so both are greyed out while the
 model is armed and do nothing when tapped. Arming also closes an open battery picker.
+
+## Focus frame
+
+While the dashboard widget has focus, a 3 px yellow frame runs around it. Focus
+comes from the rotary: a short press on it selects the widget. The frame is the
+sign that the long PAGE press and the Exit key reach the toolbar and the info
+panel. Without it, a long PAGE press does nothing.
 
 ## Battery picker
 
@@ -70,7 +80,7 @@ has focus, the same as the toolbar's keys.
 | Row | Shows |
 | --- | --- |
 | Link | Telemetry link type (S.Port or CRSF), plus link quality when the link reports it. |
-| Flight mode | Failsafe, GPS Rescue, Rescue, Horizon, Angle, or Normal, from the FC's Flight Mode sensor. The first that applies, in the order the firmware's own CRSF flight-mode text uses. |
+| Flight mode | Failsafe, GPS Rescue, RTH, Loiter, Passthrough, Manual, Att Hold, Trim capture, Angle, Trainer, Rate, or Damped, from the FC's Flight Mode sensor. The first that applies, in the order the firmware's own CRSF flight-mode text uses. |
 | Governor | Governor state (OFF, IDLE, SPOOLUP, ACTIVE, …), when the governor sensor or the System Status sensor reports. |
 | Arming | **Ready** (green), **Blocked** (amber), or **Armed** (red). When blocked, each reason is listed at the bottom of the column. `-` until the FC reports its arming flags (or System Status). |
 | Profile | Active PID, rate and battery profile numbers. |
@@ -108,8 +118,8 @@ The warning can be switched off in *Settings* → *General* → *Display* with
 When the flight controller sends the **System Status** or **System Config**
 telemetry sensor (firmware with MSP API 12.10 or newer, sensor selected under
 *Setup* → *Telemetry*), a banner across the bottom of the dashboard shows the
-most important problem they report. REBOOT REQUIRED, BLACKBOX FULL and the
-TRIM banners come from System Config, the others from System Status, so each banner needs its
+most important problem they report. REBOOT REQUIRED and BLACKBOX FULL come
+from System Config, the others from System Status, so each banner needs its
 own sensor selected. Critical problems are red, warnings amber. When
 more than one is active, the banner adds a count, for example
 `GYRO OVERFLOW (+2)`. The banner goes away by itself when the problem clears.
@@ -125,7 +135,6 @@ more than one is active, the banner adds a count, for example
 | TEST OVERRIDE ACTIVE | Warning | A servo, motor or mixer override from a setup tool is on. |
 | REBOOT REQUIRED | Warning | A saved setting only takes effect after a reboot. Needs **System Config**. |
 | BLACKBOX FULL | Warning | The blackbox storage is full. Needs **System Config**. |
-| TRIM NOSE UP / TRIM NOSE DOWN, TRIM ROLL RIGHT / LEFT, TRIM RUDDER RIGHT / LEFT | Warning | The stabiliser's I-term is holding a steady surface deflection in hands-off, near-level rate flight, so the model is out of trim on that axis and would fly off line in Manual or Passthrough. Trim the way it says. Kept after landing until the next flight has settled. Needs **System Config**. |
 | MAIN POWER LOST | Critical | The flight pack has gone (under 1.0 V) while the receiver still runs on a BEC or backup battery. Needs the **Voltage** and **BEC voltage** telemetry sensors, and only shows once the pack has read a real voltage on this connection. |
 
 In priority order, the footer shows: "background task not running", then MAIN

@@ -15,7 +15,8 @@ Keep behavior correct while minimizing runtime memory churn and CPU load on Etho
   its own header comment and Section 11 below before assuming lazy-loading
   or feature gating is available/wanted here)
 - App/UI: `src/wfsuite/app/` -- pages live flat in `app/pages/*.lua`, menu
-  structure is a static Lua table (`MENUS` in `app/tool.lua`), not a
+  structure is a static Lua table (`ROOT_ENTRIES` / `MENUS` in
+  `app/menu_data.lua`, loaded lazily by `app/tool.lua` on first open), not a
   generated file. There is no `app/modules/` any more.
 - Background scheduler/tasks/MSP transport: `src/wfsuite/tasks/`
   (`tasks/scheduler.lua`, `tasks/session.lua`, `tasks/msp/*` for the
@@ -81,16 +82,18 @@ When clearing collections:
 
 ## 6) Menu System Rules
 
-No generator: the menu is a static Lua table (`MENUS`) hand-written
-directly in `src/wfsuite/app/tool.lua`. Each entry is either
-`{title=, icon=, script="app/pages/<page>.lua"}` (leaf page) or
+No generator: the menu is a static Lua table (`ROOT_ENTRIES` / `MENUS`)
+hand-written directly in `src/wfsuite/app/menu_data.lua`. Each entry is
+either `{title=, icon=, script="app/pages/<page>.lua"}` (leaf page) or
 `{title=, icon=, menuId="<other MENUS key>"}` (submenu). There is no
 `app/modules/manifest.lua`, no `bin/menu/manifest.source.json`, and no
 generate step for this any more -- `bin/menu/` is stale leftover tooling
-from the pre-rewrite architecture (see Section 11).
+from the pre-rewrite architecture (see Section 11). `app/tool.lua` loads
+this file on the first `create()`, keeping the menu tables and their tile
+icons off the boot floor.
 
 Rules:
-- Edit `app/tool.lua`'s `MENUS` table directly.
+- Edit `app/menu_data.lua`'s `MENUS` table directly.
 - Don't leave a single-entry submenu: link straight to the page instead.
 - To sort a crowded screen, give its entries a `group` label rather than
   adding submenus (see `setup_menu` and `flight_tuning_menu`). The first

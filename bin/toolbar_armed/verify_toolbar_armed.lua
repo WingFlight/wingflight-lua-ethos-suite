@@ -99,7 +99,7 @@ system = {
   killEvents = function() end,
   openPage = function() end,
   getMemoryUsage = function() return {mainStackAvailable = 4096} end,
-  getVersion = function() return {simulation = false} end,
+  getVersion = function() return {simulation = false, major = 26, minor = 2} end,
   voltageRange = function() return 7.2, 8.4 end,
   getSource = function() return nil end,
 }
@@ -142,7 +142,7 @@ local bus = requireModule("lib/bus.lua")
 local requests = {}
 bus.subscribe("msp.request", function(payload) requests[#requests + 1] = payload end)
 
-dashboard.init({})
+dashboard.init({systemToolHandle = 99})
 local descriptor = _G.__widget
 check("the dashboard widget registered itself", descriptor ~= nil)
 if descriptor == nil then
@@ -241,6 +241,28 @@ check("armed: tapping Erase publishes no write", #requests == requestsStart)
 tap(TILE.battery)
 check("armed: tapping Battery opens no picker", state.batteryPicker == nil)
 check("armed: tapping Battery publishes no write", #requests == requestsStart)
+
+-- Change a slot while the old rectangles still exist. The theme reload can
+-- take several wakeups, during which no tap should reach the old action.
+local launches = 0
+system.openPage = function() launches = launches + 1 end
+bus.publish("settings.update", {dashboard = {toolbar_slot_5 = "pids"}})
+check("old toolbar hit areas are cleared", not state.toolbarRects[5])
+for _ = 1, 25 do
+  descriptor.wakeup(state)
+  paint()
+  if state.toolbarRects[5] then break end
+end
+local fifth = state.toolbarRects[5]
+check("the fifth tile now shows PIDs", fifth and fifth.item.id == "pids")
+tap(5)
+check("armed: a shortcut cannot launch the tool", enabled(5) == false and launches == 0)
+setArmed(false)
+descriptor.wakeup(state)
+paint()
+tap(5)
+local target = requireModule("lib/tool_target.lua").take()
+check("disarmed: the fifth tile hands PIDs to the tool", launches == 1 and target and target.script == "app/pages/pids.lua")
 
 -- 3. Disarmed: the Erase confirmation opens; OK is answered only after arming.
 setArmed(false)

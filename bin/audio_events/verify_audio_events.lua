@@ -575,9 +575,9 @@ end
 -- ── case 5: the menu reaches six real pages ────────────────────────────────
 
 out("")
-out("case 5: the menu in tool.lua reaches exactly these category pages")
+out("case 5: the menu in menu_data.lua reaches exactly these category pages")
 do
-  local tool = readFile(SUITE .. "/app/tool.lua")
+  local tool = readFile(SUITE .. "/app/menu_data.lua")
 
   check("the monolithic page is gone from the menu",
     not tool:find('script = "app/pages/settings_audio_events.lua"', 1, true),
@@ -974,7 +974,8 @@ local function newMainPowerRig(events, source, evaluate)
       return {RULES = {}, hasWords = function() return false end,
         isActive = function() return false end}
     elseif name == "lib/system_status.lua" then
-      return {AUTOTRIM = 1, BATTERY = {NOT_PRESENT = 0, INIT = 1}}
+      return {TRIM_CAPTURE = {IDLE = 0, CAPTURING = 1, CAPTURED = 2},
+        BATTERY = {NOT_PRESENT = 0, INIT = 1}}
     elseif name == "lib/main_power.lua" then
       return assert(loadfile("lib/main_power.lua"))()
     elseif name == "lib/engine_type.lua" then

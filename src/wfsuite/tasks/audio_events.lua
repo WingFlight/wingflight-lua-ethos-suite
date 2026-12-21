@@ -143,25 +143,24 @@ local FLIGHT_MODE_PRIORITY = {
   {bit = 7, file = "passthrough.wav"},  -- PASSTHROUGH_MODE_BIT
   {bit = 10, file = "manual.wav"},      -- MANUAL_MODE_BIT
   {bit = 5, file = "atthold.wav"},      -- ATTHOLD_MODE_BIT
-  {bit = 11, file = "autotrim.wav"},    -- AUTOTRIM_MODE_BIT
+  {bit = 11, file = "autotrim.wav"},    -- TRIM_CAPTURE_MODE_BIT (legacy audio file name)
   {bit = 1, file = "angle.wav"},        -- ANGLE_MODE_BIT
   {bit = 3, file = "trainer.wav"},      -- TRAINER_MODE_BIT
+  {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT
 }
 
 -- Bits deliberately left out of FLIGHT_MODE_PRIORITY:
 -- * INFLIGHT (8) is the firmware's "are we flying" latch, not a pilot mode;
 --   it never appears in the table, so it can't change the spoken mode (it
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
--- * TRADITIONAL (14) layers on top of whatever mode is active, so under
---   first-match-wins it was masked by Angle/Trainer/etc. It gets its own
---   on/off edge callout in announceFlightMode() instead.
+-- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
+--   when no higher-priority mode or RATE applies.
 --
 -- A LOITER/RTH switch that is on but can't fly (disarmed, no fix/home) never
 -- sets its flight-mode bit. system_status reports it instead
 -- (session.navBlocked, see lib/system_status.lua); effectiveFlightMode()
 -- folds it back in as the requested mode's bit so the table still picks the
 -- right name, and "unavailable" is appended.
-local TRADITIONAL_MODE_BIT = 14
 local NAV_BLOCKED_MODE_BIT = {
   [1] = 12, -- NAV_BLOCKED.LOITER -> LOITER_MODE_BIT
   [2] = 13, -- NAV_BLOCKED.RTH -> RTH_MODE_BIT
@@ -180,7 +179,7 @@ local function flightModeFile(value)
     local m = FLIGHT_MODE_PRIORITY[i]
     if flightModeHasBit(value, m.bit) then return m.file end
   end
-  return "normal.wav"
+  return "damped.wav"
 end
 
 local function effectiveFlightMode(flags, navBlocked)
@@ -647,24 +646,13 @@ local function announceFlightMode()
   last = effectiveFlightMode(last, lastBlocked)
 
   -- Only speak when what would be said actually changes, not on every flag
-  -- change (e.g. AutoTrim toggled underneath a higher-priority mode).
+  -- change (e.g. Trim Capture toggled underneath a higher-priority mode).
   local file = flightModeFile(value)
   local unavailable = blocked ~= 0
   local spoken = file ~= flightModeFile(last) or unavailable ~= (lastBlocked ~= 0)
   if spoken then
     playFlightMode(file)
     if unavailable then playFlightMode("unavailable.wav") end
-  end
-
-  -- Traditional on says "Traditional"; off re-announces the mode now being
-  -- flown (unless the main mode changed at the same time, already spoken).
-  local traditional = flightModeHasBit(value, TRADITIONAL_MODE_BIT)
-  if traditional ~= flightModeHasBit(last, TRADITIONAL_MODE_BIT) then
-    if traditional then
-      playFlightMode("traditional.wav")
-    elseif not spoken then
-      playFlightMode(file)
-    end
   end
 end
 
@@ -750,22 +738,22 @@ local function announceSystemAlerts(now)
   end
 end
 
--- Autotrim: captured (COLLECTING -> SAVE_PENDING), then kept on disarm
--- (SAVE_PENDING -> IDLE while disarmed) or reverted because the switch went
--- off first (SAVE_PENDING -> IDLE while still armed). See wingflight-firmware's
--- flight/autotrim.c.
-local function announceAutotrim()
-  if not events.status_autotrim then return end
+-- Trim Capture: a successful in-flight radio trim capture (CAPTURING or IDLE ->
+-- CAPTURED), or a capture abandoned because the switch, mode or link no longer
+-- allowed it (CAPTURING -> IDLE). The trim stays in the flight controller's RAM
+-- until a restart. See wingflight-firmware's flight/trim_capture.c.
+local function announceTrimCapture()
+  if not events.status_trim_capture then return end
   local status = session.systemStatus
-  local value = status and status.autoTrim
-  local last = previous.autoTrim
+  local value = status and status.trimCapture
+  local last = previous.trimCapture
   if value == nil or last == nil or value == last then return end
 
-  local AUTOTRIM = systemStatusCodec.AUTOTRIM
-  if value == AUTOTRIM.SAVE_PENDING then
+  local TRIM_CAPTURE = systemStatusCodec.TRIM_CAPTURE
+  if value == TRIM_CAPTURE.CAPTURED and last ~= TRIM_CAPTURE.CAPTURED then
     playAlert("trimcaptured.wav")
-  elseif value == AUTOTRIM.IDLE and last == AUTOTRIM.SAVE_PENDING then
-    playAlert(status.armed and "trimcancelled.wav" or "trimsaved.wav")
+  elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
+    playAlert("trimcancelled.wav")
   end
 end
 
@@ -1357,7 +1345,7 @@ local function rememberCurrent()
   previous.gpsFixType = session.gpsFixType
   previous.adjFunction = session.adjFunction
   previous.adjValue = session.adjValue
-  previous.autoTrim = session.systemStatus and session.systemStatus.autoTrim
+  previous.trimCapture = session.systemStatus and session.systemStatus.trimCapture
   for key in pairs(holdPrevious) do holdPrevious[key] = nil end
 end
 
@@ -1446,7 +1434,7 @@ function audio_events.wakeup()
   announceFlightMode()
   announceGpsFix()
   announceSystemAlerts(now)
-  announceAutotrim()
+  announceTrimCapture()
   announceControlLimit(now)
   announceVoltage(now)
   announceEscTemp(now)

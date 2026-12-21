@@ -10,7 +10,9 @@
 -- and landed on another is read while the second is active. It is asked which
 -- profiles the numbers were measured on, and the flight is saved with those.
 -- Firmware that cannot tell answers with an MSP error: the flight then gets the
--- active profiles.
+-- active profiles. The base mode config (MSP2_WING_BASE_MODE_CONFIG) is read
+-- too, to save the throws and PID axis settings in the flight's tune identity;
+-- without the command (older firmware) those are saved as 0.
 --
 -- Event-driven from "session.update", no scheduler job: a capture is armed
 -- by a disarm and runs once the link and aircraft identity are there, so a
@@ -55,8 +57,26 @@
 -- chunk's argument -- see the equivalent note atop tasks/session.lua.
 local bus = ...
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
-local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
-local tuneHistory = requireModule("lib/tune_history.lua")
+-- The codecs and history store are loaded when the first capture needs them
+-- and when a flight is actually saved, not at boot.
+local tuneAdvisor = nil
+local tuneHistory = nil
+local baseModeConfig = nil
+
+local function ensureTuneAdvisor()
+  if not tuneAdvisor then tuneAdvisor = requireModule("lib/msp_tune_advisor.lua") end
+  return tuneAdvisor
+end
+
+local function ensureTuneHistory()
+  if not tuneHistory then tuneHistory = requireModule("lib/tune_history.lua") end
+  return tuneHistory
+end
+
+local function ensureBaseModeConfig()
+  if not baseModeConfig then baseModeConfig = requireModule("lib/msp_base_mode_config.lua") end
+  return baseModeConfig
+end
 
 local START_SECONDS = 5           -- after a disarm, before the first read
 local GAP_SECONDS = 2             -- between one answered request and the next
@@ -75,7 +95,8 @@ local nextAt = 0                  -- no request before this os.clock()
 local failures = 0                -- link errors since the last disarm
 local saveFailures = 0            -- history write failures since the last disarm
 -- flown: what the FC says the flight was measured on; false: its firmware cannot tell; nil: not asked yet
-local capture = {mcuId = nil, modelName = nil, replies = {}, flown = nil}
+-- base: the base mode config (throws and PID axis settings); false: firmware without it; nil: not asked yet
+local capture = {mcuId = nil, modelName = nil, replies = {}, flown = nil, base = nil}
 -- The latest session snapshot's fields this task reads, copied rather than
 -- holding on to the snapshot table
 local link = {armed = nil, connected = false, mcuId = nil, apiVersionSupported = nil, craftName = nil,
@@ -113,6 +134,7 @@ end
 local function clearReplies()
   for i = #capture.replies, 1, -1 do capture.replies[i] = nil end
   capture.flown = nil
+  capture.base = nil
 end
 
 -- The profiles the flight being captured was flown on; nil when not known
@@ -202,15 +224,17 @@ end
 local function sendClear()
   busy = true
   local target = clearMcu
-  bus.publish("msp.request", tuneAdvisor.buildClearMessage(function() onCleared(target) end, onError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildClearMessage(function() onCleared(target) end, onError))
 end
 
 local onData
 local onFlown
+local onBase
+local onBaseError
 
 local function requestAxis(axis)
   busy = true
-  bus.publish("msp.request", tuneAdvisor.buildReadMessage(axis, onData, onError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildReadMessage(axis, onData, onError))
 end
 
 local function onFlownError(reason, refused)
@@ -225,7 +249,7 @@ end
 
 local function requestFlown()
   busy = true
-  bus.publish("msp.request", tuneAdvisor.buildFlownMessage(onFlown, onFlownError))
+  bus.publish("msp.request", ensureTuneAdvisor().buildFlownMessage(onFlown, onFlownError))
 end
 
 -- The counts the FC only ever adds to until its statistics are reset
@@ -241,9 +265,10 @@ local BAND_COUNT = 3
 -- was saved with
 local function heldOf(replies, date, seconds)
   local v, n = {}, 0
-  for axis = 1, tuneAdvisor.AXIS_COUNT do
+  for axis = 1, ensureTuneAdvisor().AXIS_COUNT do
     local a = replies[axis].a
-    for _, k in ipairs(tuneHistory.TUNE_KEYS) do n = n + 1; v[n] = a[k] end
+    for _, k in ipairs(ensureTuneHistory().TUNE_KEYS) do n = n + 1; v[n] = a[k] end
+    for _, k in ipairs(ensureTuneHistory().TUNE_CONFIG_KEYS) do n = n + 1; v[n] = a[k] or 0 end
     for _, k in ipairs(GROWING) do n = n + 1; v[n] = a[k] or 0 end
     for i = 1, BAND_COUNT do
       n = n + 1; v[n] = a.spBands[i].count
@@ -265,11 +290,15 @@ local function containsHeld(h, replies, seconds)
   if pid == nil or rate == nil or pid ~= h.pid or rate ~= h.rate then return false, "profiles" end
   if seconds <= h.seconds then return false, "seconds" end
   local v, n = h.v, 0
-  for axis = 1, tuneAdvisor.AXIS_COUNT do
+  for axis = 1, ensureTuneAdvisor().AXIS_COUNT do
     local a = replies[axis].a
-    for _, k in ipairs(tuneHistory.TUNE_KEYS) do
+    for _, k in ipairs(ensureTuneHistory().TUNE_KEYS) do
       n = n + 1
       if a[k] ~= v[n] then return false, "tune" end
+    end
+    for _, k in ipairs(ensureTuneHistory().TUNE_CONFIG_KEYS) do
+      n = n + 1
+      if (a[k] or 0) ~= v[n] then return false, "tune" end
     end
     for _, k in ipairs(GROWING) do
       n = n + 1
@@ -319,9 +348,27 @@ local function finishCapture()
   -- cannot tell resets its statistics when they change. 0 when the session does not know them
   -- (rfsuite #2785).
   local pidProfile, rateProfile = flownProfiles()
+  -- The rate profile's throws and the PID profile's axis settings are part of the firmware's tune
+  -- identity, so the page must not combine flights measured with different ones. The FC reports
+  -- the active profiles' settings; when the flight ended on another profile than it was flown on,
+  -- the values cannot be tied to the flight (-1), and the flight stands alone.
+  local throwConfig, axisConfig = 0, 0
+  if capture.base then
+    local flown = capture.flown
+    if type(flown) == "table" and (link.pidProfile == nil or link.rateProfile == nil
+        or flown.pidProfile ~= link.pidProfile or flown.rateProfile ~= link.rateProfile) then
+      throwConfig, axisConfig = -1, -1
+    else
+      local tc, ac = ensureBaseModeConfig().configKeys(capture.base)
+      throwConfig = tc or -1
+      axisConfig = ac or -1
+    end
+  end
   for i = 1, #replies do
     replies[i].a.pidProfile = pidProfile or 0
     replies[i].a.rateProfile = rateProfile or 0
+    replies[i].a.throwConfig = throwConfig
+    replies[i].a.axisConfig = axisConfig
   end
   -- 0: no rate flight. The same as the flight saved last: the clear after that
   -- flight never got through and nothing new was flown.
@@ -331,12 +378,12 @@ local function finishCapture()
     local previous = nil
     local contains, why = containsHeld(held[mcuId], replies, seconds)
     if contains then previous = held[mcuId] end
-    local ok, date, marked = tuneHistory.save(mcuId, capture.modelName, replies, previous)
+    local ok, date, marked = ensureTuneHistory().save(mcuId, capture.modelName, replies, previous)
     if not ok then
       -- Keep the replies for another write attempt, but do not retry forever:
       -- the FC still holds the flight until a successful save and clear.
       saveFailures = saveFailures + 1
-      print("[tune_history] cannot write " .. tuneHistory.path(mcuId))
+      print("[tune_history] cannot write " .. ensureTuneHistory().path(mcuId))
       if saveFailures >= MAX_SAVE_FAILURES then
         busy = false
         nextAt = math.huge
@@ -390,8 +437,30 @@ onFlown = function(flown)
     return
   end
   capture.flown = flown
+  waitFor(GAP_SECONDS)
+  publishState()
+end
+
+local function requestBase()
+  busy = true
+  bus.publish("msp.request", ensureBaseModeConfig().buildReadMessage(onBase, onBaseError))
+end
+
+onBase = function(data)
+  capture.base = ensureBaseModeConfig().validReply(data) and data or false
   finishCapture()
   publishState()
+end
+
+onBaseError = function(reason, refused)
+  if reason == true then
+    -- Firmware without MSP2_WING_BASE_MODE_CONFIG: no throw or axis identity
+    capture.base = false
+    finishCapture()
+    publishState()
+    return
+  end
+  onError(reason, refused)
 end
 
 -- Sends the next request when one is due
@@ -411,10 +480,12 @@ local function advance()
       capture.mcuId = link.mcuId
       capture.modelName = modelName()
     end
-    if #capture.replies < tuneAdvisor.AXIS_COUNT then
+    if #capture.replies < ensureTuneAdvisor().AXIS_COUNT then
       requestAxis(#capture.replies + 1)
     elseif capture.flown == nil then
       requestFlown()
+    elseif capture.base == nil then
+      requestBase()
     else
       finishCapture()             -- firmware that cannot tell, or a save that failed, tried again
     end

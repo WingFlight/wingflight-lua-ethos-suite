@@ -18,7 +18,7 @@ class DocumentationTests(unittest.TestCase):
         (self.source / 'app/pages').mkdir(parents=True)
         (self.source / 'app/pages/example.lua').write_text('return {}\n')
         (self.source / 'main.lua').write_text('local version = {major = 1, minor = 2, revision = 3}\n')
-        self.tool = self.source / 'app/tool.lua'
+        self.tool = self.source / 'app/menu_data.lua'
         self.menu = '''local ROOT_ENTRIES = {
   {title = "Settings", menuId = "settings_menu", offline = true},
 }

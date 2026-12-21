@@ -43,8 +43,9 @@
 -- Apply (header Save button) writes the shown axis's changes to the FC. It
 -- reads PID tuning, PID profile and rates, checks each read is complete and
 -- that the FC still holds the tune the flights were flown on (the same
--- profiles, and P, F, B, Relax and RC Rate as the newest flight), changes only
--- the advised fields, writes, commits to EEPROM and reads back to confirm.
+-- profiles, P, F, B, Relax and RC Rate as the newest flight, and its throws
+-- and PID axis settings when the history recorded them), changes only the
+-- advised fields, writes, commits to EEPROM and reads back to confirm.
 -- Anything unexpected stops it before the write. The progress dialog names
 -- each stage. The saved flights are kept: the next flight is on a new tune, so
 -- tune_history.aggregate() starts again from it, and the firmware resets its
@@ -70,6 +71,7 @@ local pidProfile = requireModule("lib/msp_pid_profile.lua")
 local rcTuning = requireModule("lib/msp_rc_tuning.lua")
 local eeprom = requireModule("lib/msp_eeprom.lua")
 local statusMsp = requireModule("lib/msp_status.lua")
+local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.tune_advisor.name)@"
 local BTN_OK = "@i18n(app.btn_ok)@"
@@ -506,7 +508,8 @@ local function open(opts)
   -- flownPid, flownRate: the profiles the newest flight names, nil when it does not
   -- name them. Apply holds the FC to these.
   local view = {data = "-", response = "-", stops = "-", actions = {}, whys = {}, layout = nil,
-    axis = nil, changes = {}, tune = {}, flownPid = nil, flownRate = nil}
+    axis = nil, changes = {}, tune = {}, flownPid = nil, flownRate = nil,
+    throwConfig = 0, axisConfig = 0}
 
   -- Apply state. applying is set from the press until the wakeup handler
   -- takes applyResult (true, or the error text) set by the MSP callbacks;
@@ -577,6 +580,10 @@ local function open(opts)
     view.response, view.stops = advise(a, axis, AXES[selected][1], pilotP, actions, whys, view.changes, own)
     view.axis = axis
     for _, k in ipairs(tuneHistory.TUNE_KEYS) do view.tune[k] = a[k] end
+    local newestFlight = flights[#flights]
+    local newest = newestFlight and newestFlight.axes and newestFlight.axes[axis]
+    view.throwConfig = newest and (newest.throwConfig or 0) or 0
+    view.axisConfig = newest and (newest.axisConfig or 0) or 0
     clearList(view.actions)
     clearList(view.whys)
     if applied[axis] then
@@ -590,7 +597,6 @@ local function open(opts)
       if #view.changes > 0 then
         -- A flight can be flown on one profile and landed on another (tasks/tune_history.lua).
         -- Save writes to the active profiles: not the ones this advice is for then
-        local newest = flights[#flights].axes[axis]
         local knownPid = newest and (newest.pidProfile or 0) > 0 and newest.pidProfile or nil
         local knownRate = newest and (newest.rateProfile or 0) > 0 and newest.rateProfile or nil
         view.flownPid, view.flownRate = knownPid, knownRate
@@ -845,7 +851,21 @@ local function open(opts)
         bus.publish("msp.request", msg)
       end)
     end
-    writeNext(1, 1)
+    -- Throws and the PID axis settings are part of the tune too (firmware tune
+    -- identity). A flight saved with them must still match, when the history carries them.
+    if applying.throwConfig and applying.throwConfig > 0 then
+      checkProfiles(T.errWrite, T.errSwitched, function()
+        bus.publish("msp.request", baseModeConfig.buildReadMessage(function(base)
+          if disposed or not applying or applyResult ~= nil then return end
+          local tc, ac = baseModeConfig.configKeys(base)
+          if not tc then finish(T.errRead) return end
+          if tc ~= applying.throwConfig or ac ~= applying.axisConfig then finish(T.errChanged) return end
+          writeNext(1, 1)
+        end, function() finish(T.errRead) end))
+      end)
+    else
+      writeNext(1, 1)
+    end
   end
 
   local function apply()
@@ -858,6 +878,7 @@ local function open(opts)
     -- does not name are the active ones, as before. linkPid and linkRate are the
     -- telemetry's, which must not change while the Apply runs.
     applying = {axis = view.axis, tune = tune, changes = changes, data = {},
+      throwConfig = view.throwConfig, axisConfig = view.axisConfig,
       pidProfile = view.flownPid or link.pidProfile, rateProfile = view.flownRate or link.rateProfile,
       linkPid = link.pidProfile, linkRate = link.rateProfile}
     applyResult = nil

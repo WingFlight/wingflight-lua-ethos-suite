@@ -31,6 +31,6 @@ The stored input limits are preserved when saving. To edit which outputs receive
 
 ## Source
 
-[Page implementation](../../../src/wfsuite/app/pages/mixer_config.lua). Menu conditions come from `app/tool.lua`.
+[Page implementation](../../../src/wfsuite/app/pages/mixer_config.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Reviewed against WFSuite Ethos 2.3.1 page and shared-runtime source; not radio-tested.*

@@ -12,6 +12,7 @@ local ini = requireModule("lib/ini.lua")
 local activelookConfig = requireModule("lib/activelook_config.lua")
 local mspApiVersion = requireModule("lib/msp_api_version.lua")
 local tableClone = requireModule("lib/table_clone.lua")
+local toolbarTargets = requireModule("lib/toolbar_targets.lua")
 local dashboardThemes = requireModule("lib/dashboard_themes.lua")
 
 local SETTINGS_DIR = "SCRIPTS:/wfsuite.user"
@@ -92,8 +93,7 @@ local DEFAULTS = {
     status_gyro = true,
     status_gps = true,
     status_blackbox = true,
-    status_autotrim = true,
-    status_trim = true,
+    status_trim_capture = true,
     -- Off by default: "control limit" can be chatty on 3D models.
     status_saturation = false,
     smartfuel = true,
@@ -131,6 +131,11 @@ local DEFAULTS = {
     postalertperiod = 30,
   },
   dashboard = {
+    toolbar_slot_1 = toolbarTargets.DEFAULT_SLOTS[1],
+    toolbar_slot_2 = toolbarTargets.DEFAULT_SLOTS[2],
+    toolbar_slot_3 = toolbarTargets.DEFAULT_SLOTS[3],
+    toolbar_slot_4 = toolbarTargets.DEFAULT_SLOTS[4],
+    toolbar_slot_5 = toolbarTargets.DEFAULT_SLOTS[5],
     theme = "default",
     use_same_theme = true,
     theme_preflight = "system/default",
@@ -212,8 +217,13 @@ local function normalizeEvents(values)
   events.status_gyro = coerceBool(events.status_gyro, DEFAULTS.events.status_gyro)
   events.status_gps = coerceBool(events.status_gps, DEFAULTS.events.status_gps)
   events.status_blackbox = coerceBool(events.status_blackbox, DEFAULTS.events.status_blackbox)
-  events.status_autotrim = coerceBool(events.status_autotrim, DEFAULTS.events.status_autotrim)
-  events.status_trim = coerceBool(events.status_trim, DEFAULTS.events.status_trim)
+  -- Older builds stored this callout switch as status_autotrim (the mode was
+  -- called AUTO TRIM); keep the pilot's choice across the rename.
+  if values.status_trim_capture == nil and values.status_autotrim ~= nil then
+    events.status_trim_capture = values.status_autotrim
+  end
+  events.status_autotrim = nil
+  events.status_trim_capture = coerceBool(events.status_trim_capture, DEFAULTS.events.status_trim_capture)
   events.status_saturation = coerceBool(events.status_saturation, DEFAULTS.events.status_saturation)
   events.smartfuel = coerceBool(events.smartfuel, DEFAULTS.events.smartfuel)
   events.smartfuelcallout = clampNumber(events.smartfuelcallout, DEFAULTS.events.smartfuelcallout, 0, 50)
