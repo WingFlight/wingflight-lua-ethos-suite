@@ -775,7 +775,7 @@ local INFO_FLIGHT_MODES = {
   {bit = 7, name = "@i18n(widgets.dashboard.mode_passthrough)@"},
   {bit = 10, name = "@i18n(widgets.dashboard.mode_manual)@"},
   {bit = 5, name = "@i18n(widgets.dashboard.mode_att_hold)@"},
-  {bit = 11, name = "@i18n(widgets.dashboard.mode_autotrim)@"},
+  {bit = 11, name = "@i18n(widgets.dashboard.mode_trim_capture)@"},
   {bit = 1, name = "@i18n(widgets.dashboard.mode_angle)@"},
   {bit = 3, name = "@i18n(widgets.dashboard.mode_trainer)@"},
   {bit = 15, name = "@i18n(widgets.dashboard.mode_rate)@"},

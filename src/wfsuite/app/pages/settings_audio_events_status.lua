@@ -2,7 +2,7 @@
 --
 -- The callouts that follow a decoded System Status / System Config word from
 -- the flight controller rather than a value crossing a threshold: RX backup
--- active, gyro overflow, GPS not responding, blackbox full, autotrim completed,
+-- active, gyro overflow, GPS not responding, blackbox full, trim captured,
 -- and the control-limit warning.
 --
 -- They keep the panel of their own that was in the monolithic page, now as a
@@ -30,8 +30,7 @@ local function open(opts)
     fields.statusGyro = ctx.addBool("@i18n(app.modules.settings.status_gyro)@", "status_gyro")
     fields.statusGps = ctx.addBool("@i18n(app.modules.settings.status_gps)@", "status_gps")
     fields.statusBlackbox = ctx.addBool("@i18n(app.modules.settings.status_blackbox)@", "status_blackbox")
-    fields.statusAutotrim = ctx.addBool("@i18n(app.modules.settings.status_autotrim)@", "status_autotrim")
-    fields.statusTrim = ctx.addBool("@i18n(app.modules.settings.status_trim)@", "status_trim")
+    fields.statusTrimCapture = ctx.addBool("@i18n(app.modules.settings.status_trim_capture)@", "status_trim_capture")
     fields.statusSaturation = ctx.addBool("@i18n(app.modules.settings.status_saturation)@", "status_saturation")
   end)
 end

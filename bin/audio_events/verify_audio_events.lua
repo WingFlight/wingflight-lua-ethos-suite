@@ -974,7 +974,8 @@ local function newMainPowerRig(events, source, evaluate)
       return {RULES = {}, hasWords = function() return false end,
         isActive = function() return false end}
     elseif name == "lib/system_status.lua" then
-      return {AUTOTRIM = 1, BATTERY = {NOT_PRESENT = 0, INIT = 1}}
+      return {TRIM_CAPTURE = {IDLE = 0, CAPTURING = 1, CAPTURED = 2},
+        BATTERY = {NOT_PRESENT = 0, INIT = 1}}
     elseif name == "lib/main_power.lua" then
       return assert(loadfile("lib/main_power.lua"))()
     elseif name == "lib/engine_type.lua" then

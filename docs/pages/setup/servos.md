@@ -8,8 +8,7 @@ source: app/pages/servos.lua
 
 # Servos
 
-Set up each servo's center, travel limits, scale, speed and direction, and trim a
-center live.
+Set up each servo's center, travel limits, scale, speed and direction.
 
 A servo is a servo, however it is connected. There are 24 servos. Servo N is sent on
 PWM output N where the board has one, and on channel N of a bus output (SBUS or F.Bus)

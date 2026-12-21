@@ -49,7 +49,7 @@ local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("
 -- way (app/setup_wizard_ui.lua's notLoaded()).
 local SHELL_MODULES = {
   "wfsuite.lib.msp_mixer_rules", "wfsuite.lib.msp_mixer_input", "wfsuite.lib.msp_mixer_config",
-  "wfsuite.lib.msp_servo_config", "wfsuite.lib.msp_servo", "wfsuite.lib.msp_servo_trim",
+  "wfsuite.lib.msp_servo_config", "wfsuite.lib.msp_servo",
   "wfsuite.lib.msp_servo_names", "wfsuite.lib.servo_names",
   "wfsuite.lib.msp_rc_channels",
   "wfsuite.lib.setup_wizard_surfaces", "wfsuite.app.setup_wizard_ui", "wfsuite.app.setup_wizard_art",
@@ -73,7 +73,6 @@ local mixerInput = requireModule("lib/msp_mixer_input.lua")
 local mixerConfig = requireModule("lib/msp_mixer_config.lua")
 local servoConfig = requireModule("lib/msp_servo_config.lua")
 local servoRead = requireModule("lib/msp_servo.lua")
-local servoTrim = requireModule("lib/msp_servo_trim.lua")
 local servoNamesApi = requireModule("lib/msp_servo_names.lua")
 local servoNameLib = requireModule("lib/servo_names.lua")
 local servoOverride = requireModule("lib/msp_servo_override.lua")
@@ -254,7 +253,6 @@ local function open(opts)
   local rateKeys = {roll = "rate_stabilized_roll", pitch = "rate_stabilized_pitch", yaw = "rate_stabilized_yaw"}
   local inputs = {}        -- axis -> decoded mixer input record (sent back whole)
   local configs = {}       -- servo (0-based) -> decoded servo config
-  local trims = {}         -- servo (0-based) -> saved trim in us
   local mixConfig = nil    -- decoded MSP_MIXER_CONFIG
   local servoNames = nil   -- servo (0-based) -> name; nil on firmware without names
 
@@ -417,7 +415,6 @@ local function open(opts)
     rcRaw = rcRaw,
     rcReads = 0,             -- live RC replies so far: new readings show as a change
     configs = configs,
-    trims = trims,
     inputs = inputs,
     BOX_ANGLE = modeOverride.BOX_ANGLE,
     BOX_PASSTHROUGH = modeOverride.BOX_PASSTHROUGH,
@@ -1113,7 +1110,7 @@ local function open(opts)
   end
 
   local function requestRest()
-    outstanding = 1 + 1 + 3 + 1 + 1 + servoCount
+    outstanding = 1 + 1 + 3 + 1 + servoCount
     -- Best-effort: firmware without servo names refuses the read, and the
     -- wizard then names nothing.
     bus.publish("msp.request", servoNamesApi.buildReadMessage(function(names)
@@ -1142,14 +1139,6 @@ local function open(opts)
         answered()
       end, failed))
     end
-    -- Saved trims take travel from one side (surfacesLib.usableTravel()).
-    -- Filled in place: the steps hold this table.
-    bus.publish("msp.request", servoTrim.buildReadMessage(function(data)
-      if disposed then return end
-      for servo in pairs(trims) do trims[servo] = nil end
-      for servo, value in pairs(data) do trims[servo] = value end
-      answered()
-    end, failed))
     for servo = 0, servoCount - 1 do
       bus.publish("msp.request", servoConfig.buildReadMessage(servo, function(data)
         if disposed then return end

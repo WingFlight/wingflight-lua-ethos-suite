@@ -1,12 +1,12 @@
 -- Pure helpers for the Setup Wizard's radio controls: the Receiver step's
--- channel order, the Mode switches step's switch ranges, and the Trim and
--- gain step's adjustment ranges.
+-- channel order, the Mode switches step's switch ranges, and the Gain
+-- step's adjustment ranges.
 --
 -- A port of wingflight-configurator src/tabs/setup_wizard/receiver.js,
 -- modeRanges.js and trimGain.js. Keep them in step: the cases in
 -- bin/tests/setup_wizard_controls.lua are the configurator's own, from
 -- scripts/tests/setup-wizard-receiver.test.mjs,
--- setup-wizard-trim-gain.test.mjs and setup-wizard-surfaces.test.mjs.
+-- setup-wizard-gain.test.mjs and setup-wizard-surfaces.test.mjs.
 -- Differences from the JS: lists are 1-based Lua arrays, but the values in
 -- them (channels, AUX indexes) are the firmware's 0-based numbers, as in the
 -- JS; ranges use ["end"] for end, as lib/msp_adjustments.lua and
@@ -184,7 +184,7 @@ function M.rangeForSwitch(from, to)
 end
 
 ---------------------------------------------------------------------------
--- Trim and gain (trimGain.js): the adjustment ranges the wizard writes
+-- Gain (trimGain.js): the adjustment ranges the wizard writes
 -- (firmware fc/rc_adjustments.c) and reading them back.
 ---------------------------------------------------------------------------
 
@@ -192,14 +192,11 @@ end
 local ALWAYS_ON_CH = 255
 
 -- Adjustment functions, roll/pitch/yaw (fc/rc_adjustments.h).
-M.SERVO_TRIM = {roll = 89, pitch = 90, yaw = 91}
 M.MASTER_GAIN = {roll = 85, pitch = 84, yaw = 86}
 M.AXES = {"roll", "pitch", "yaw"}
 
--- Values the full channel travel maps to. A trim channel at center adds
--- nothing. A gain knob covers 0-150% master gain: fully down turns the
--- stabilizer off and center is 75%.
-M.TRIM_US = 100
+-- Values the full channel travel maps to. A gain knob covers 0-150% master
+-- gain: fully down turns the stabilizer off and center is 75%.
 M.GAIN_MIN = 0
 M.GAIN_MAX = 150
 
@@ -223,10 +220,6 @@ function M.mappedRange(adjFunction, aux, min, max)
     adjMax = max,
     adjStep = 0,
   }
-end
-
-function M.trimRange(axis, aux)
-  return M.mappedRange(M.SERVO_TRIM[axis], aux, -M.TRIM_US, M.TRIM_US)
 end
 
 function M.gainRange(axis, aux)
@@ -277,96 +270,6 @@ function M.mappedValue(range, position)
   if not (width > 0) or not (span > 0) then return range.adjMin end
   local value = range.adjMin + floor(((position - range.adjRange1.start) * span + width / 2) / width)
   return math.max(range.adjMin, math.min(range.adjMax, value))
-end
-
--- Stepped trim from the trim buttons, all on one channel (Ethos): one free
--- mix on a spare channel, source Maximum, operation Add, and an action per
--- trim button that sets the mix weight while the button is pressed.
-
--- Trim per press, us. Holding a button repeats.
-M.STEPPED_TRIM_STEP = 2
--- The furthest a stepped trim may go.
-M.STEPPED_TRIM_US = 200
-
--- dir -1 steps the trim down (the range's first sub-range), +1 up.
-M.TRIM_BUTTONS = {
-  {button = "T4 Left", axis = "yaw", dir = -1, weight = 30},
-  {button = "T4 Right", axis = "yaw", dir = 1, weight = 40},
-  {button = "T2 Down", axis = "pitch", dir = 1, weight = 50},
-  {button = "T2 Up", axis = "pitch", dir = -1, weight = 60},
-  {button = "T1 Left", axis = "roll", dir = -1, weight = 70},
-  {button = "T1 Right", axis = "roll", dir = 1, weight = 80},
-}
-
--- Channel value for a mix weight of the Maximum source: 100% is 1500 +
--- 512 us on Ethos.
-function M.buttonValue(weight)
-  return 1500 + weight * 5.12
-end
-
--- Ranges are stored in 5 us steps.
-local function roundToStep(us)
-  return round(us / 5) * 5
-end
-
--- The channel window each button's value falls in (index 1-based): from
--- half-way to the button below to half-way to the one above (the same
--- half-gap past the first and last).
-function M.buttonWindow(index)
-  local values = {}
-  for i, b in ipairs(M.TRIM_BUTTONS) do values[i] = M.buttonValue(b.weight) end
-  local value = values[index]
-  local below = index > 1 and values[index - 1] or (2 * value - values[index + 1])
-  local above = index < #values and values[index + 1] or (2 * value - values[index - 1])
-  return {start = roundToStep((below + value) / 2), ["end"] = roundToStep((value + above) / 2)}
-end
-
--- The button the channel is showing at `position` (us), or nil.
-function M.buttonAt(position)
-  if not (position and position > 0) then return nil end
-  for i, b in ipairs(M.TRIM_BUTTONS) do
-    local window = M.buttonWindow(i)
-    if position >= window.start and position < window["end"] then return b end
-  end
-  return nil
-end
-
--- An always-on stepped range for `axis` on AUX channel `aux`.
-function M.steppedTrimRange(axis, aux)
-  local function window(dir)
-    for i, b in ipairs(M.TRIM_BUTTONS) do
-      if b.axis == axis and b.dir == dir then return M.buttonWindow(i) end
-    end
-  end
-  return {
-    adjFunction = M.SERVO_TRIM[axis],
-    enaChannel = ALWAYS_ON_CH,
-    enaRange = {start = 1500, ["end"] = 1500},
-    adjChannel = aux,
-    adjRange1 = window(-1),
-    adjRange2 = window(1),
-    adjMin = -M.STEPPED_TRIM_US,
-    adjMax = M.STEPPED_TRIM_US,
-    adjStep = M.STEPPED_TRIM_STEP,
-  }
-end
-
--- How the trims are set up now: "buttons" (stepped), "programmable" (mapped,
--- a channel each) or nil.
-function M.trimMode(ranges)
-  local found, stepped = false, false
-  for _, axis in ipairs(M.AXES) do
-    for i = 1, #ranges do
-      local r = ranges[i]
-      if r and r.adjFunction == M.SERVO_TRIM[axis] then
-        found = true
-        if (r.adjStep or 0) > 0 then stepped = true end
-        break
-      end
-    end
-  end
-  if not found then return nil end
-  return stepped and "buttons" or "programmable"
 end
 
 -- The slot turned off, as the configurator's resetToOff() does: function,

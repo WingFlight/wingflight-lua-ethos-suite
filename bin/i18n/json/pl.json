@@ -3370,19 +3370,12 @@
           "max_length": 13,
           "reverse_text": false
         },
-        "status_autotrim": {
-          "english": "Autotrim",
-          "translation": "Autotrim",
-          "needs_translation": true,
-          "max_length": 8,
-          "reverse_text": false
-        },
-        "status_trim": {
-          "english": "Out of trim",
-          "translation": "Out of trim",
+        "status_trim_capture": {
+          "english": "Trim capture",
+          "translation": "Trim capture",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 11
+          "max_length": 12
         },
         "status_saturation": {
           "english": "Control limit",
@@ -4096,13 +4089,6 @@
           "max_length": 9,
           "reverse_text": false
         },
-        "trims": {
-          "english": "Trims",
-          "translation": "Wykończenia",
-          "needs_translation": false,
-          "max_length": 5,
-          "reverse_text": false
-        },
         "yaw": {
           "english": "Yaw",
           "translation": "Yaw",
@@ -4124,13 +4110,6 @@
           "max_length": 13,
           "reverse_text": false
         },
-        "yaw_center_trim": {
-          "english": "Yaw Center Trim",
-          "translation": "Yaw Srodek Trim",
-          "needs_translation": false,
-          "max_length": 15,
-          "reverse_text": false
-        },
         "yaw_cw_limit": {
           "english": "Yaw CW Limit",
           "translation": "Odchylenie CW Limit",
@@ -4143,71 +4122,6 @@
           "translation": "Kierunek odchylenia",
           "needs_translation": false,
           "max_length": 13,
-          "reverse_text": false
-        }
-      },
-      "trim": {
-        "collective_trim": {
-          "english": "Col. trim %",
-          "translation": "Kol. przytnij%",
-          "needs_translation": false,
-          "max_length": 11,
-          "reverse_text": false
-        },
-        "disable_mixer_message": {
-          "english": "Return control of the servos to the flight controller.",
-          "translation": "Przywróć kontrolę nad serwami kontrolerowi lotu.",
-          "needs_translation": false,
-          "max_length": 54,
-          "reverse_text": false
-        },
-        "disable_mixer_override": {
-          "english": "Disable mixer override",
-          "translation": "Wyłącz obejście miksera",
-          "needs_translation": false,
-          "max_length": 22,
-          "reverse_text": false
-        },
-        "enable_mixer_message": {
-          "english": "Set all servos to their configured center position. \r\n\r\nThis will result in all values on this page being saved when adjusting the servo trim.",
-          "translation": "Set all servos to their configured Srodek position. \r\n\r\nThis will result in all values on this page being saved when adjusting the servo trim.",
-          "needs_translation": false,
-          "max_length": 142,
-          "reverse_text": false
-        },
-        "enable_mixer_override": {
-          "english": "Enable mixer override",
-          "translation": "Włącz obejście miksera",
-          "needs_translation": false,
-          "max_length": 21,
-          "reverse_text": false
-        },
-        "pitch_trim": {
-          "english": "Pitch trim %",
-          "translation": "Przycięcie wysokości %",
-          "needs_translation": false,
-          "max_length": 12,
-          "reverse_text": false
-        },
-        "roll_trim": {
-          "english": "Roll trim %",
-          "translation": "Rolka przycinania%",
-          "needs_translation": false,
-          "max_length": 11,
-          "reverse_text": false
-        },
-        "tail_motor_idle": {
-          "english": "Tail Motor idle  %",
-          "translation": "Ogon Silnik idle  %",
-          "needs_translation": false,
-          "max_length": 18,
-          "reverse_text": false
-        },
-        "yaw_trim": {
-          "english": "Yaw. trim %",
-          "translation": "Myszkować. przycinać %",
-          "needs_translation": false,
-          "max_length": 11,
           "reverse_text": false
         }
       },
@@ -10419,11 +10333,11 @@
           "max_length": 14
         },
         "step_trimgain": {
-          "english": "Trim and gain",
-          "translation": "Trim and gain",
+          "english": "Gain",
+          "translation": "Gain",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 13
+          "max_length": 4,
+          "reverse_text": false
         },
         "step_modes": {
           "english": "Mode switches",
@@ -12050,67 +11964,18 @@
           "max_length": 50
         },
         "tg_title": {
-          "english": "Trim and gain",
-          "translation": "Trim and gain",
+          "english": "Gain",
+          "translation": "Gain",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 13
+          "max_length": 4,
+          "reverse_text": false
         },
         "tg_intro": {
-          "english": "Two things you'll want in the air on the first flights: a way to trim, and a knob to turn the stabilizer gain up or down.",
-          "translation": "Two things you'll want in the air on the first flights: a way to trim, and a knob to turn the stabilizer gain up or down.",
+          "english": "A knob to turn the stabilizer gain up or down is worth having for the first flights.",
+          "translation": "A knob to turn the stabilizer gain up or down is worth having for the first flights.",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 121
-        },
-        "tg_trim_q": {
-          "english": "How do you want to trim?",
-          "translation": "How do you want to trim?",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 24
-        },
-        "tg_trim_buttons": {
-          "english": "Trim buttons on one channel",
-          "translation": "Trim buttons on one channel",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 27
-        },
-        "tg_trim_channels": {
-          "english": "A channel per trim",
-          "translation": "A channel per trim",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 18
-        },
-        "tg_trim_auto": {
-          "english": "Auto trim only",
-          "translation": "Auto trim only",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 14
-        },
-        "tg_how_buttons": {
-          "english": "On the radio: in Trims keep the aileron, elevator and rudder trims. In those three mixes turn Trim off. Add a free mix TRIM: always on, source Maximum, Add, output a spare channel, with an action per trim button at these weights: T1 Left 70, T1 Right 80, T2 Up 60, T2 Down 50, T4 Left 30, T4 Right 40. Then press Detect and press any trim button.",
-          "translation": "On the radio: in Trims keep the aileron, elevator and rudder trims. In those three mixes turn Trim off. Add a free mix TRIM: always on, source Maximum, Add, output a spare channel, with an action per trim button at these weights: T1 Left 70, T1 Right 80, T2 Up 60, T2 Down 50, T4 Left 30, T4 Right 40. Then press Detect and press any trim button.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 346
-        },
-        "tg_how_channels": {
-          "english": "On the radio: set the aileron, elevator and rudder trims to Coarse. In those three mixes turn Trim off. Add free mixes ROLL TRIM, PITCH TRIM and YAW TRIM: always on, source that trim, Add, 100%, each on its own spare channel. Then press Detect and press each trim when asked.",
-          "translation": "On the radio: set the aileron, elevator and rudder trims to Coarse. In those three mixes turn Trim off. Add free mixes ROLL TRIM, PITCH TRIM and YAW TRIM: always on, source that trim, Add, 100%, each on its own spare channel. Then press Detect and press each trim when asked.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 275
-        },
-        "tg_auto_note": {
-          "english": "Use Auto trim: give it a switch in Mode switches. Fly level with it on for a few seconds, then land and disarm.",
-          "translation": "Use Auto trim: give it a switch in Mode switches. Fly level with it on for a few seconds, then land and disarm.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 111
+          "max_length": 84,
+          "reverse_text": false
         },
         "tg_detect": {
           "english": "Detect",
@@ -12118,20 +11983,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 6
-        },
-        "tg_press_button": {
-          "english": "Press any trim button...",
-          "translation": "Press any trim button...",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 24
-        },
-        "tg_press_trim_fmt": {
-          "english": "Press and hold the %s trim...",
-          "translation": "Press and hold the %s trim...",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 29
         },
         "tg_turn_knob": {
           "english": "Turn the knob or slider end to end...",
@@ -12146,27 +11997,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 35
-        },
-        "tg_buttons_check": {
-          "english": "Press each trim button: its name shows below. If one doesn't, check its weight in the TRIM mix.",
-          "translation": "Press each trim button: its name shows below. If one doesn't, check its weight in the TRIM mix.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 95
-        },
-        "tg_button_now_fmt": {
-          "english": "%s",
-          "translation": "%s",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 2
-        },
-        "tg_button_none_fmt": {
-          "english": "No trim button pressed (AUX %d reads %d us).",
-          "translation": "No trim button pressed (AUX %d reads %d us).",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 44
         },
         "tg_gain_q": {
           "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%.",
@@ -12225,18 +12055,11 @@
           "max_length": 16
         },
         "tg_done_title": {
-          "english": "Trim and gain set",
-          "translation": "Trim and gain set",
+          "english": "Gain set",
+          "translation": "Gain set",
           "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 17
-        },
-        "tg_row_trim": {
-          "english": "Trim",
-          "translation": "Trim",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 4
+          "max_length": 8,
+          "reverse_text": false
         },
         "tg_row_gain": {
           "english": "Gain",
@@ -12383,7 +12206,7 @@
           "translation": "Stick commands a turn rate, with damping. Flaps must be retracted.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 66
+          "max_length": 154
         },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",
@@ -12399,12 +12222,12 @@
           "reverse_text": false,
           "max_length": 67
         },
-        "mod_help_auto_trim": {
-          "english": "Fly level with it on for a few seconds, then land and disarm: the trim is saved.",
-          "translation": "Fly level with it on for a few seconds, then land and disarm: the trim is saved.",
+        "mod_help_trim_capture": {
+          "english": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
+          "translation": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 80
+          "max_length": 238
         },
         "mod_help_passthrough": {
           "english": "A bench tool, not a flight mode: sticks straight to the surfaces. Put it on a switch you won't hit in flight.",
@@ -14637,12 +14460,12 @@
         "reverse_text": false,
         "max_length": 8
       },
-      "mode_autotrim": {
-        "english": "Autotrim",
-        "translation": "Autotrim",
+      "mode_trim_capture": {
+        "english": "Trim capture",
+        "translation": "Trim capture",
         "needs_translation": true,
         "reverse_text": false,
-        "max_length": 8
+        "max_length": 12
       },
       "mode_failsafe": {
         "english": "Failsafe",
@@ -15070,48 +14893,6 @@
         "needs_translation": true,
         "max_length": 13,
         "reverse_text": false
-      },
-      "alert_trim_nose_up": {
-        "english": "TRIM NOSE UP",
-        "translation": "TRIM NOSE UP",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 12
-      },
-      "alert_trim_nose_down": {
-        "english": "TRIM NOSE DOWN",
-        "translation": "TRIM NOSE DOWN",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 14
-      },
-      "alert_trim_roll_right": {
-        "english": "TRIM ROLL RIGHT",
-        "translation": "TRIM ROLL RIGHT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 15
-      },
-      "alert_trim_roll_left": {
-        "english": "TRIM ROLL LEFT",
-        "translation": "TRIM ROLL LEFT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 14
-      },
-      "alert_trim_yaw_right": {
-        "english": "TRIM RUDDER RIGHT",
-        "translation": "TRIM RUDDER RIGHT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 17
-      },
-      "alert_trim_yaw_left": {
-        "english": "TRIM RUDDER LEFT",
-        "translation": "TRIM RUDDER LEFT",
-        "needs_translation": true,
-        "reverse_text": false,
-        "max_length": 16
       }
     },
     "governor": {

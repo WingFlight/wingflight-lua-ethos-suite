@@ -88,7 +88,7 @@ local function new(wiz)
     for _, s in ipairs(wiz.surfaces()) do
       if s.axes[a] then
         local alone = {servo = s.servo, axes = {[a] = s.axes[a]}, axisOrder = {a}, kind = s.kind}
-        local reach = surfacesLib.travelReach(alone, wiz.configs[s.servo], gains, wiz.trims[s.servo])
+        local reach = surfacesLib.travelReach(alone, wiz.configs[s.servo], gains)
         if reach.pos.fraction > 1 or reach.neg.fraction > 1 then names[#names + 1] = tostring(s.servo + 1) end
       end
     end
@@ -97,14 +97,13 @@ local function new(wiz)
 
   -- Which scale field this stick direction uses on this servo, and the most
   -- it may be before full stick passes that side's binding limit: nil when
-  -- the side has no travel left (the saved trim has used it), so no scale
-  -- fits.
+  -- the side has no travel left, so no scale fits.
   local function sideOf(surface, a, direction)
     local config = wiz.configs[surface.servo]
     local output = surfacesLib.outputForAxis(surface, a, direction.stick, wiz.axisGains())
     local reversed = ((config.flags or 0) & surfacesLib.SERVO_FLAG_REVERSE) ~= 0
     local pos = surfacesLib.servoSide(output, reversed) == "pos"
-    local travelMin, travelMax = surfacesLib.usableTravel(config, wiz.trims[surface.servo])
+    local travelMin, travelMax = surfacesLib.usableTravel(config)
     local limit = pos and travelMax or -travelMin
     if output ~= 0 and limit <= 0 then return pos and "rpos" or "rneg", nil end
     return pos and "rpos" or "rneg", surfacesLib.maxScale(output, limit)

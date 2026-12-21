@@ -2147,7 +2147,7 @@ check("travel: every surface inside its limits", shows("trv_ok"))
 before = #sent
 tick(1)
 check("travel: polls the live servo outputs for the gauges", #writesOf(103, before + 1) >= 1)
-check("the saved servo trims were read with the servo configs", #writesOf(233) >= 1)
+check("no servo trim read is made (the command is gone)", #writesOf(233) == 0)
 forced = writesOf(0x5F1B)
 check("travel: forces PASSTHROUGH", #forced >= 1 and bytes(forced[#forced].payload) == "16,39,1,12")
 session({connected = false, isArmed = false, apiVersionMajor = 22, apiVersionMinor = 14})
@@ -2169,7 +2169,7 @@ press(T("dir_like"))
 forced = writesOf(0x5F1B, before + 1)
 check("gyro: done lets ANGLE go", shows("gyr_done") and #forced >= 1 and bytes(forced[#forced].payload) == "16,39,0")
 
--- Trim and gain: one gain knob found by turning it.
+-- Gain: one gain knob found by turning it.
 do
   local pool = {}
   for _ = 1, 42 * 14 do pool[#pool + 1] = 0 end
@@ -2179,9 +2179,8 @@ do
   openPage(14, "trimgain")
   settle()
   press(T("btn_start"))
-  press(T("tg_trim_auto"))
   press(T("tg_gain_single"))
-  check("trim and gain: asks to turn the knob", shows("tg_turn_knob"))
+  check("gain: asks to turn the knob", shows("tg_turn_knob"))
   before = #sent
   rcValues[6] = 2000           -- AUX2
   tick(0.3)
@@ -2189,7 +2188,7 @@ do
   local adj = writesOf(53, before + 1)
   local fns = {}
   for _, m in ipairs(adj) do fns[#fns + 1] = m.payload[2] .. "@" .. m.payload[6] end
-  check("trim and gain: gain on AUX2 for roll, pitch and yaw", table.concat(fns, ",") == "85@1,84@1,86@1",
+  check("gain: gain on AUX2 for roll, pitch and yaw", table.concat(fns, ",") == "85@1,84@1,86@1",
     table.concat(fns, ","))
   replies[52], replies[105] = nil, nil
 end

@@ -93,8 +93,7 @@ local DEFAULTS = {
     status_gyro = true,
     status_gps = true,
     status_blackbox = true,
-    status_autotrim = true,
-    status_trim = true,
+    status_trim_capture = true,
     -- Off by default: "control limit" can be chatty on 3D models.
     status_saturation = false,
     smartfuel = true,
@@ -218,8 +217,13 @@ local function normalizeEvents(values)
   events.status_gyro = coerceBool(events.status_gyro, DEFAULTS.events.status_gyro)
   events.status_gps = coerceBool(events.status_gps, DEFAULTS.events.status_gps)
   events.status_blackbox = coerceBool(events.status_blackbox, DEFAULTS.events.status_blackbox)
-  events.status_autotrim = coerceBool(events.status_autotrim, DEFAULTS.events.status_autotrim)
-  events.status_trim = coerceBool(events.status_trim, DEFAULTS.events.status_trim)
+  -- Older builds stored this callout switch as status_autotrim (the mode was
+  -- called AUTO TRIM); keep the pilot's choice across the rename.
+  if values.status_trim_capture == nil and values.status_autotrim ~= nil then
+    events.status_trim_capture = values.status_autotrim
+  end
+  events.status_autotrim = nil
+  events.status_trim_capture = coerceBool(events.status_trim_capture, DEFAULTS.events.status_trim_capture)
   events.status_saturation = coerceBool(events.status_saturation, DEFAULTS.events.status_saturation)
   events.smartfuel = coerceBool(events.smartfuel, DEFAULTS.events.smartfuel)
   events.smartfuelcallout = clampNumber(events.smartfuelcallout, DEFAULTS.events.smartfuelcallout, 0, 50)

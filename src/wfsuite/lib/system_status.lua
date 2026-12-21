@@ -48,18 +48,10 @@ systemStatus.BATTERY = { -- batteryState_e
   INIT = 4,
 }
 
-systemStatus.AUTOTRIM = { -- autoTrimState_e
+systemStatus.TRIM_CAPTURE = { -- trimCaptureState_e
   IDLE = 0,
-  COLLECTING = 1,
-  SAVE_PENDING = 2,
-}
-
--- Out of trim, per axis (trimMonitorState_e, flight/trim_monitor.h). The FC
--- watches the I-term in hands-off rate flight and says which way to trim.
-systemStatus.TRIM = {
-  IN_TRIM = 0,
-  RIGHT_UP = 1,   -- roll/yaw: trim right; pitch: trim nose up
-  LEFT_DOWN = 2,  -- roll/yaw: trim left; pitch: trim nose down
+  CAPTURING = 1,
+  CAPTURED = 2,
 }
 
 local LOGIC_CONDITION_COUNT = 4
@@ -109,7 +101,7 @@ function systemStatus.decodeStatus(raw)
     accNotCalibrated = flag(value, 19),
     overrideActive = flag(value, 20),
     assistHolding = flag(value, 21),
-    autoTrim = field(value, 22, 0x3),
+    trimCapture = field(value, 22, 0x3),
     blackboxLogging = flag(value, 24),
     logic = logic, -- logic conditions 1-4
   }
@@ -137,9 +129,7 @@ function systemStatus.decodeConfig(raw)
     rxBackupConfigured = flag(value, 20),
     blackboxFull = flag(value, 21),
     rpmSourceActive = flag(value, 22),
-    trimRoll = field(value, 23, 0x3),
-    trimPitch = field(value, 25, 0x3),
-    trimYaw = field(value, 27, 0x3),
+    -- Bits 23-28 are spare (were the removed out-of-trim monitor axes).
     -- RTH/LOITER on a switch or GPS rescue failsafe, but the GPS provider
     -- can't navigate (NMEA, FBUS, CRSF). From the FC settings, not the fix.
     gpsNavUnsupported = flag(value, 29),

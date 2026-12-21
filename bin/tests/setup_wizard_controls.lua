@@ -65,49 +65,24 @@ check("3-position: low to middle", range(C.rangeForSwitch(1000, 1500)) == "1250-
 check("3-position: middle to high", range(C.rangeForSwitch(1500, 2000)) == "1750-2100")
 check("988-2012 endpoints reach the end stops", range(C.rangeForSwitch(988, 2012)) == "1500-2100")
 
--- trimGain.js
+-- trimGain.js: gain only
 local function off() return {adjFunction = 0, adjChannel = 0, adjRange1 = {start = 1500, ["end"] = 1500}} end
 do
-  local r = C.trimRange("roll", 4)
-  check("trim range: roll trim, mapped", r.adjFunction == 89 and r.adjStep == 0)
-  check("trim range: centred adds nothing, ends +-100", C.mappedValue(r, 1500) == 0
-    and C.mappedValue(r, 975) == -100 and C.mappedValue(r, 2025) == 100 and C.mappedValue(r, 2100) == 100)
   local g = C.gainRange("pitch", 2)
   check("gain knob: 0-150%, 75% centred", g.adjFunction == 84 and C.mappedValue(g, 1500) == 75
-    and C.mappedValue(g, 975) == 0 and C.mappedValue(g, 2025) == 150)
+    and C.mappedValue(g, 975) == 0 and C.mappedValue(g, 2025) == 150 and C.mappedValue(g, 2100) == 150)
 end
 do
-  local ranges = {C.gainRange("roll", 1), off(), C.trimRange("yaw", 3), off()}
-  check("slotFor reuses the function's own slot", C.slotFor(ranges, 85) == 1 and C.slotFor(ranges, 91) == 3)
-  check("slotFor takes the first free one", C.slotFor(ranges, 89) == 2)
+  local ranges = {C.gainRange("roll", 1), off(), C.gainRange("yaw", 3), off()}
+  check("slotFor reuses the function's own slot", C.slotFor(ranges, 85) == 1 and C.slotFor(ranges, 86) == 3)
+  check("slotFor takes the first free one", C.slotFor(ranges, 84) == 2)
   check("slotFor: no room", C.slotFor({C.gainRange("roll", 1)}, 89) == -1)
 end
 check("gainMode none", C.gainMode({off(), off()}) == "none")
 check("gainMode single", C.gainMode({C.gainRange("roll", 2), C.gainRange("pitch", 2), C.gainRange("yaw", 2)}) == "single")
 check("gainMode separate", C.gainMode({C.gainRange("roll", 2), C.gainRange("pitch", 3), C.gainRange("yaw", 4)}) == "separate")
-for i, b in ipairs(C.TRIM_BUTTONS) do
-  local value = C.buttonValue(b.weight)
-  local w = C.buttonWindow(i)
-  check(b.button .. ": value well inside its window", w.start % 5 == 0 and w["end"] % 5 == 0
-    and value - w.start >= 20 and w["end"] - value >= 20 and C.buttonAt(math.floor(value + 0.5)) == b
-    and (i == 1 or C.buttonWindow(i - 1)["end"] == w.start))
-end
-check("no button at 1500, 1000, 2012 or nil", C.buttonAt(1500) == nil and C.buttonAt(1000) == nil
-  and C.buttonAt(2012) == nil and C.buttonAt(nil) == nil)
 do
-  local roll = C.steppedTrimRange("roll", 3)
-  check("stepped roll trim", roll.adjFunction == 89 and roll.adjChannel == 3 and roll.adjStep == C.STEPPED_TRIM_STEP
-    and range(roll.adjRange1) == "1835-1885" and range(roll.adjRange2) == "1885-1935")
-  local pitch = C.steppedTrimRange("pitch", 3)
-  check("stepped pitch trim", range(pitch.adjRange1) == "1780-1835" and range(pitch.adjRange2) == "1730-1780")
-  local yaw = C.steppedTrimRange("yaw", 3)
-  check("stepped yaw trim", range(yaw.adjRange1) == "1630-1680" and range(yaw.adjRange2) == "1680-1730")
-end
-check("trimMode none", C.trimMode({off(), off()}) == nil)
-check("trimMode programmable", C.trimMode({C.trimRange("roll", 4), off()}) == "programmable")
-check("trimMode buttons", C.trimMode({C.steppedTrimRange("roll", 3), C.steppedTrimRange("yaw", 3)}) == "buttons")
-do
-  local r = C.resetToOff(C.trimRange("roll", 4))
+  local r = C.resetToOff(C.gainRange("roll", 4))
   check("resetToOff clears the function and keeps the channel", r.adjFunction == 0 and r.adjMax == 100
     and r.adjChannel == 4)
 end
