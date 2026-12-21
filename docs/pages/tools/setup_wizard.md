@@ -37,7 +37,7 @@ bars.
 *System* → *Tools* → *Setup Wizard*
 
 Requires a running background task and a flight controller connection. The
-flight controller firmware must support MSP API 22.16 or newer, as the whole
+flight controller firmware must support MSP API 22.17 or newer, as the whole
 suite does; it refuses older firmware when it connects.
 
 The wizard works on every servo in use, up to 24, whether it is on a PWM output,
@@ -91,7 +91,7 @@ only when something stops the wizard moving the surfaces (see below), including
 | 12. Travel check | A row per surface: its reach with full stick on every axis at once, as a percentage of its limit on each side, and a live gauge. On the gauge the bar is the full-stick reach (red past a limit), the marks are the binding limits, the dot is where the servo is now, and a thin mark stays at the furthest it has gone on each side, so trying the stick corners shows what each surface does. Above 100 % it reaches its limit before full stick. The reach, the limit marks and the dot are measured from the trimmed center, so a servo with a saved trim shows less room on the side the trim moved it toward. PASSTHROUGH stays on so the sticks move the surfaces; without the link, or armed, the screen says PASSTHROUGH is off. |
 | 13. Gyro direction | The wizard switches ANGLE on. For each axis, move the model as the screen says; the surfaces should push back the way the arrows show. If one doesn't, the board orientation is wrong: run the Sensors step again (the step list). Don't reverse servos for this. |
 | 14. Trim and gain | Trim: trim buttons on one channel (the flight controller keeps the trim), a channel per trim (the radio keeps it), or Auto trim only. The screen says what to set up in the radio's mixes, then **Detect** finds the channel when you press a trim button. Gain: one knob, one per axis, or none; turn the knob end to end to find it (0–150 %, centre 75 %). |
-| 15. Mode switches | One screen per mode the flight controller offers (ARM, MANUAL, ATT HOLD, TRAINER, AUTO TRIM, PASSTHROUGH): **Assign** / **Change**, then flick the switch to its on position; **Remove** clears it. Only ARM is required. |
+| 15. Mode switches | One screen per mode the flight controller offers (ARM, MANUAL, RATE, ATT HOLD, TRAINER, AUTO TRIM, PASSTHROUGH): **Assign** / **Change**, then flick the switch to its on position; **Remove** clears it. Only ARM is required. |
 | 16. Flying style | Trainer, Sport, 3D or XA: rates (°/s at full stick, expo) and I-term relax for roll, pitch and yaw, on the current rate and PID profiles. |
 | 17. Finish | What the model has (type, surfaces, ESC protocol, throws, style, ARM switch), then the checks before the first flight, and **Save and finish**. |
 

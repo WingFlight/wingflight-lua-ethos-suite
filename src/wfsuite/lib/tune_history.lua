@@ -65,10 +65,18 @@ for _, f in ipairs({
   {"releases", "releases", "%d"}, {"big_rebounds", "bigRebounds", "%d"},
   {"mean_rebound", "meanRebound", "%.3f"}, {"mean_overshoot", "meanOvershoot", "%.3f"},
   {"mean_counter", "meanCounter", "%.3f"}, {"mean_iterm", "meanIterm", "%.3f"},
+  -- The rate profile's throws and the PID profile's axis settings, encoded by
+  -- tasks/tune_history.lua. The firmware's tune identity includes them, so
+  -- changing either restarts its statistics. 0: firmware without
+  -- MSP2_WING_BASE_MODE_CONFIG; -1: the config could not be tied to the
+  -- flight's profiles.
+  {"throw_config", "throwConfig", "%.0f"}, {"axis_config", "axisConfig", "%.0f"},
 }) do FIELDS[#FIELDS + 1] = f end
 
 -- The tune a flight was measured with: flights are only combined when these match
 local TUNE_KEYS = {"P", "F", "B", "relax", "rcRate"}
+-- Settings outside the axis reply that also identify the tune (MSP2_WING_BASE_MODE_CONFIG)
+local TUNE_CONFIG_KEYS = {"throwConfig", "axisConfig"}
 
 -- The mark line (see the top of this file)
 local MARK = "contains"
@@ -83,7 +91,8 @@ end
 -- FIELDS, HEADER, MARK and AXIS_NAMES are for lib/tune_history_reader.lua,
 -- which parses the file this module writes.
 local tuneHistory = {MAX_FLIGHTS = MAX_FLIGHTS, AXIS_COUNT = AXIS_COUNT, TUNE_KEYS = TUNE_KEYS,
-  FIELDS = FIELDS, HEADER = HEADER, MARK = MARK, AXIS_NAMES = AXIS_NAMES}
+  TUNE_CONFIG_KEYS = TUNE_CONFIG_KEYS, FIELDS = FIELDS, HEADER = HEADER, MARK = MARK,
+  AXIS_NAMES = AXIS_NAMES}
 
 local function safeMkdir(path)
   if os and os.mkdir then pcall(os.mkdir, path) end
@@ -426,13 +435,20 @@ end
 
 -- Flights are combined only on the same tune and the same PID and rate profile, and only when
 -- both profiles are known: two profiles can hold the same P, F, B and RC Rate and differ in
--- everything else (rfsuite #2785). The profiles are not TUNE_KEYS, which Apply checks on the FC.
+-- everything else (rfsuite #2785). The profiles and the base mode config are not TUNE_KEYS,
+-- which Apply checks on the FC.
 local function sameTune(a, b)
   for _, k in ipairs(TUNE_KEYS) do
     if a[k] ~= b[k] then return false end
   end
   if (a.pidProfile or 0) < 1 or (a.rateProfile or 0) < 1 then return false end
-  return a.pidProfile == b.pidProfile and a.rateProfile == b.rateProfile
+  if a.pidProfile ~= b.pidProfile or a.rateProfile ~= b.rateProfile then return false end
+  for _, k in ipairs(TUNE_CONFIG_KEYS) do
+    local av, bv = a[k] or 0, b[k] or 0
+    -- A negative config could not be tied to the flight's profiles: the flight stands alone
+    if av ~= bv or av < 0 then return false end
+  end
+  return true
 end
 
 -- weighted running mean: adds value v with weight w to out[key] over total

@@ -53,10 +53,9 @@ local SIMULATOR_RESPONSE = {
 }
 
 -- Per-field {min, max, default}, same convention as lib/msp_pid_profile.lua's
--- own FIELD_META (see its comment) -- min/max is 0-1000 for every one of
--- these except the F gains, which the firmware floors at 50 (PID_F_GAIN_MIN
--- in src/main/flight/pid.h: MANUAL mode flies on the F-term alone, so F = 0
--- meant no surface movement). `default` is the firmware's reset value
+-- own FIELD_META (see its comment) -- P/I/D/B are 0-1000 and F is the
+-- feed-forward match percent, 0-200 (PID_F_GAIN_MIN/PID_F_GAIN_MAX in
+-- src/main/flight/pid.h). `default` is the firmware's reset value
 -- (src/main/pg/pid.c resetPidProfile()) and differs per axis -- yaw P runs
 -- higher than roll and pitch -- so it needs a per-field entry, not a single
 -- shared constant.
@@ -64,15 +63,15 @@ local FIELD_META = {
   roll_p = {min = 0, max = 1000, default = 105},
   roll_i = {min = 0, max = 1000, default = 45},
   roll_d = {min = 0, max = 1000, default = 0},
-  roll_f = {min = 50, max = 1000, default = 65},
+  roll_f = {min = 0, max = 200, default = 65},
   pitch_p = {min = 0, max = 1000, default = 105},
   pitch_i = {min = 0, max = 1000, default = 45},
   pitch_d = {min = 0, max = 1000, default = 0},
-  pitch_f = {min = 50, max = 1000, default = 65},
+  pitch_f = {min = 0, max = 200, default = 65},
   yaw_p = {min = 0, max = 1000, default = 190},
   yaw_i = {min = 0, max = 1000, default = 45},
   yaw_d = {min = 0, max = 1000, default = 0},
-  yaw_f = {min = 50, max = 1000, default = 65},
+  yaw_f = {min = 0, max = 200, default = 65},
   roll_b = {min = 0, max = 1000, default = 35},
   pitch_b = {min = 0, max = 1000, default = 35},
   yaw_b = {min = 0, max = 1000, default = 35},

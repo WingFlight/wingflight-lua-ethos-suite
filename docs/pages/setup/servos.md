@@ -21,7 +21,7 @@ PWM and BUS pages any more.
 *Configuration* → *Setup* → *Servos*
 
 Requires a running background task and a flight controller connection. The flight
-controller firmware must support MSP API 22.16 or newer; the suite refuses older
+controller firmware must support MSP API 22.17 or newer; the suite refuses older
 firmware when it connects.
 
 ## The list
@@ -91,4 +91,5 @@ Servos tab.
 [Page implementation](../../../src/wfsuite/app/pages/servos.lua). Menu conditions come from `app/menu_data.lua`.
 
 *Reviewed against WFSuite Ethos 2.3.1 page and shared-runtime source and the
-wingflight-firmware MSP API 22.16 servo messages; not radio-tested.*
+wingflight-firmware MSP API 22.16 servo messages;
+not radio-tested.*

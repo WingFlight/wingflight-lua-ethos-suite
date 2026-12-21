@@ -86,6 +86,7 @@ local requireModule = package.loaded["wfsuite.lib.require"]
 
 local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
 local tuneHistory = requireModule("lib/tune_history.lua")
+local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
 local codecs = {
   [112] = requireModule("lib/msp_pid_tuning.lua"),
   [94] = requireModule("lib/msp_pid_profile.lua"),
@@ -94,7 +95,20 @@ local codecs = {
 local WRITE_TO_READ = {[202] = 112, [95] = 94, [204] = 111}
 local EEPROM = 250
 local STATUS = 101
+local BASE_CONFIG = baseModeConfig.READ_COMMAND
 local statusMsp = requireModule("lib/msp_status.lua")
+local baseOverride = nil          -- fields overriding the base mode config reply
+local function baseReply(msg)
+  local buf = {}
+  for i, b in ipairs(msg.simulatorResponse) do buf[i] = b end
+  if baseOverride then
+    local data = baseModeConfig.decode(buf)
+    for k, v in pairs(baseOverride) do data[k] = v end
+    local payload = baseModeConfig.encode(data)
+    for i = 1, 16 do buf[i + 1] = payload[i] end
+  end
+  return buf
+end
 
 -- The saved flights: one flight from the advisor's simulator fixture, whose
 -- tune is the other codecs' fixtures. Roll: F 65 -> 52, RC Rate 18 -> 23.
@@ -197,6 +211,8 @@ local function pump(reply)
       m.processReply(nil, {})
     elseif codecs[m.command] then
       m.processReply(nil, codecs[m.command].encode(fc[m.command]))
+    elseif m.command == BASE_CONFIG then
+      m.processReply(nil, baseReply(m))
     elseif m.command == STATUS then
       m.processReply(nil, statusReply())
     elseif m.command ~= tuneAdvisor.READ_COMMAND then
@@ -285,6 +301,33 @@ do
   local sent = applyNow()
   check("nothing is written", changedFields(before) == "" and not has(sent, 202) and not has(sent, EEPROM),
     table.concat(sent, ","))
+  check("the pilot is told why", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil, lastMessage())
+end
+
+print("Throws or PID axis settings changed since the flights stop Apply")
+do
+  local sim = {}
+  for i, b in ipairs(baseModeConfig.buildReadMessage(function() end).simulatorResponse) do sim[i] = b end
+  local tc, ac = baseModeConfig.configKeys(baseModeConfig.decode(sim))
+  resetFc()
+  flightRoll = {throwConfig = tc, axisConfig = ac}
+  openPage()
+  pump()
+  local sent = applyNow()
+  check("(control) unchanged config: Apply reads it and commits",
+    sent ~= nil and has(sent, BASE_CONFIG) and has(sent, EEPROM), sent and table.concat(sent, ",") or "no Apply")
+
+  resetFc()
+  baseOverride = {roll_throw = 50}
+  openPage()
+  pump()
+  local before = snapshot()
+  sent = applyNow()
+  baseOverride = nil
+  flightRoll = nil
+  check("a changed throw stops Apply before any write",
+    sent ~= nil and not has(sent, 202) and not has(sent, EEPROM) and changedFields(before) == "",
+    sent and table.concat(sent, ",") or "no Apply")
   check("the pilot is told why", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil, lastMessage())
 end
 
@@ -664,13 +707,21 @@ end
 
 print("Advice past a setting's limit is not given")
 do
-  -- F 60 -> 48 is below the firmware's F minimum of 50
+  -- F 190 -> 228 is past the firmware's F maximum of 200
+  resetFc()
+  fc[112].roll_f = 190
+  flightRoll = {F = 190, ffGain = 0.8}
+  openPage()
+  pump()
+  check("neither F nor RC Rate is offered past the F maximum", saveEnabled == false)
+
+  -- F can be lowered down to 0: F 60 -> 48 is now accepted
   resetFc()
   fc[112].roll_f = 60
   flightRoll = {F = 60}
   openPage()
   pump()
-  check("neither F nor RC Rate is offered below the F minimum", saveEnabled == false)
+  check("an F step below the old minimum of 50 is offered", saveEnabled == true)
 
   -- RC Rate 170 -> 213 is past the firmware's 200
   resetFc()
