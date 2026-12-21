@@ -232,7 +232,7 @@ local function pump(hook, wakeup)
       local r = WRITE_TO_READ[m.command]
       if r == BASE_READ then
         -- The read record has a version byte before the write payload and status after.
-        local record = {3}
+        local record = {4}
         for _, byte in ipairs(m.payload or {}) do record[#record + 1] = byte end
         record[#record + 1] = 0
         fc.records[BASE_READ][activeOf(BASE_READ)] = record

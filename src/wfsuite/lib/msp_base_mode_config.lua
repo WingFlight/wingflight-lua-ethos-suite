@@ -1,14 +1,20 @@
 -- Schema + message-builders for MSP2_WING_BASE_MODE_CONFIG /
 -- MSP2_WING_SET_BASE_MODE_CONFIG (cmd 0x5F3E read / 0x5F3F write).
 --
--- The read reply is payload version 3 followed by the base-mode settings:
--- rate_default, the current rate profile's stick_throw for roll/pitch/yaw,
--- the current PID profile's gyro_authority and iterm_stick_limit for
--- roll/pitch/yaw, then read-only status flags -- 12 bytes in all. The throws
--- share the axis expo from MSP_RC_TUNING.
+-- The read reply is payload version 4 followed by the base-mode settings:
+-- the current rate profile's stick_throw for roll/pitch/yaw, the current PID
+-- profile's gyro_authority and iterm_stick_limit for roll/pitch/yaw, then
+-- read-only status flags -- 11 bytes in all. The throws share the axis expo
+-- from MSP_RC_TUNING.
+--
+-- Firmware built before payload version 4 replies version 3, which still
+-- carries the removed rate_default byte after the version -- 12 bytes in
+-- all. It is decoded for compatibility and written back as 0 (DAMPED), so
+-- saving a legacy board migrates it to DAMPED.
 --
 -- The write is the same settings without the version byte or status in the
--- same order: exactly 10 bytes. The firmware clamps values and applies them
+-- same order: exactly 9 bytes, or 10 with the legacy rate_default byte for
+-- version 3 firmware. The firmware clamps values and applies them
 -- immediately. While armed the firmware refuses the write (MSP error).
 --
 -- Field order verified against wingflight-firmware's src/main/msp/msp.c
@@ -23,21 +29,21 @@ local mspcodec = requireModule("lib/mspcodec.lua")
 
 local READ_COMMAND = 0x5F3E
 local WRITE_COMMAND = 0x5F3F
-local PAYLOAD_VERSION = 3
-local VALID_REPLY_BYTES = 12
+local PAYLOAD_VERSION = 4
+local LEGACY_PAYLOAD_VERSION = 3
+local VALID_REPLY_BYTES = 11
+local LEGACY_VALID_REPLY_BYTES = 12
 
--- {name, wireType}, in exact wire order for the 10-byte write.
+-- {name, wireType}, in exact wire order for the 9-byte write.
 local FIELDS = {
-  {"rate_default", "U8"},
   {"roll_throw", "U8"}, {"pitch_throw", "U8"}, {"yaw_throw", "U8"},
   {"roll_gyro_authority", "U8"}, {"pitch_gyro_authority", "U8"}, {"yaw_gyro_authority", "U8"},
   {"roll_iterm_stick_limit", "U8"}, {"pitch_iterm_stick_limit", "U8"}, {"yaw_iterm_stick_limit", "U8"},
 }
 
--- Firmware reset defaults (pg/base_mode.c, pg/pid.c, pg/rates.c).
+-- Firmware reset defaults (pg/pid.c, pg/rates.c).
 local SIMULATOR_RESPONSE = {
-  3,      -- payload version
-  0,      -- rate_default (DAMPED by default)
+  4,      -- payload version
   41, 33, 30,     -- roll/pitch/yaw throw
   40, 40, 40,     -- roll/pitch/yaw gyro_authority
   0, 0, 0,        -- roll/pitch/yaw iterm_stick_limit
@@ -47,8 +53,6 @@ local SIMULATOR_RESPONSE = {
 -- Per-field {min, max, default, suffix}, used by field_layout for the
 -- numeric fields on the Rates and Base Mode pages.
 local FIELD_META = {
-  rate_default = {min = 0, max = 1, default = 0},
-
   roll_throw = {min = 10, max = 100, default = 41, suffix = "%"},
   pitch_throw = {min = 10, max = 100, default = 33, suffix = "%"},
   yaw_throw = {min = 10, max = 100, default = 30, suffix = "%"},
@@ -65,18 +69,28 @@ local msp_base_mode_config = {
   READ_COMMAND = READ_COMMAND,
   WRITE_COMMAND = WRITE_COMMAND,
   PAYLOAD_VERSION = PAYLOAD_VERSION,
+  LEGACY_PAYLOAD_VERSION = LEGACY_PAYLOAD_VERSION,
   VALID_REPLY_BYTES = VALID_REPLY_BYTES,
+  LEGACY_VALID_REPLY_BYTES = LEGACY_VALID_REPLY_BYTES,
   FIELDS = FIELDS,
   FIELD_META = FIELD_META,
 }
 
 function msp_base_mode_config.validReply(data)
-  return data ~= nil and data.version == PAYLOAD_VERSION and data.complete == true
+  return data ~= nil and data.complete == true and
+    (data.version == PAYLOAD_VERSION or data.version == LEGACY_PAYLOAD_VERSION)
 end
 
 function msp_base_mode_config.decode(buf)
   buf.offset = 1
-  local data = {version = mspcodec.readU8(buf)}
+  local version = mspcodec.readU8(buf)
+  local data = {version = version, rate_default = 0}
+  if version == LEGACY_PAYLOAD_VERSION then
+    data.rate_default = mspcodec.readU8(buf)
+    data.complete = #buf >= LEGACY_VALID_REPLY_BYTES
+  else
+    data.complete = #buf >= VALID_REPLY_BYTES
+  end
   for i = 1, #FIELDS do
     local name, wireType = FIELDS[i][1], FIELDS[i][2]
     if wireType == "S8" then
@@ -86,14 +100,13 @@ function msp_base_mode_config.decode(buf)
     end
   end
   data.status = mspcodec.readU8(buf)
-  data.complete = #buf >= VALID_REPLY_BYTES
   return data
 end
 
 -- The firmware hashes throwConfig_t and pidAxisConfig_t into its tune identity,
 -- so changing either restarts its statistics. Encode those settings into two
 -- integers (base 101) so the radio can compare saved flights. Returns nil when
--- the reply is not a complete version 3.
+-- the reply is not a complete version 3 or 4.
 function msp_base_mode_config.configKeys(data)
   if not msp_base_mode_config.validReply(data) then return nil, nil end
   local function code(values)
@@ -108,6 +121,9 @@ end
 
 function msp_base_mode_config.encode(data)
   local payload = {}
+  if data.version == LEGACY_PAYLOAD_VERSION then
+    mspcodec.writeU8(payload, 0) -- legacy rate_default: force DAMPED
+  end
   for i = 1, #FIELDS do
     local name, wireType = FIELDS[i][1], FIELDS[i][2]
     local value = data[name] or 0

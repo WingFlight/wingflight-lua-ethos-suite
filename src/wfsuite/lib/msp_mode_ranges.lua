@@ -2,11 +2,11 @@
 -- plus the rateInUse() check that decides whether the RATE settings can be
 -- flown.
 --
--- Same rule as the Configurator's Rates tab: RATE is in use when the base
--- mode's rate_default is on, when the flight controller reports RATE as the
--- mode currently flown (base-mode status bit 0), or when the Modes tab has
--- a non-empty RATE range (box 66), directly or linked to another mode.
--- Otherwise the Rate row does nothing and the page hides it.
+-- Same rule as the Configurator's Rates tab: RATE is in use when the flight
+-- controller reports RATE as the mode currently flown (base-mode status bit
+-- 0), or when the Modes tab has a non-empty RATE range (box 66), directly or
+-- linked to another mode. Otherwise the Rate row does nothing and the page
+-- hides it.
 --
 -- buildReadMessage() chains the two MSP commands the same way app/pages/
 -- modes.lua reads them: MODE_RANGES first, then MODE_RANGES_EXTRA, handing
@@ -35,13 +35,10 @@ function msp_mode_ranges.buildReadMessage(onData, onError)
   end, onError)
 end
 
--- baseMode: the decoded MSP2_WING_BASE_MODE_CONFIG fields
--- (rate_default and status); modeState: what buildReadMessage() returned.
+-- baseMode: the decoded MSP2_WING_BASE_MODE_CONFIG fields (status);
+-- modeState: what buildReadMessage() returned.
 function msp_mode_ranges.rateInUse(baseMode, modeState)
-  if not baseMode or baseMode.rate_default == nil then
-    return true
-  end
-  if baseMode.rate_default == 1 then
+  if not baseMode or baseMode.status == nil then
     return true
   end
   if ((baseMode.status or 0) % 2) == 1 then

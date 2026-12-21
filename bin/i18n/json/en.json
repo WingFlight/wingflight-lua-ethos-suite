@@ -1207,22 +1207,10 @@
           "max_length": 22
         },
         "rate_modes": {
-          "english": "Rate % (RATE)",
-          "translation": "Rate % (RATE)",
+          "english": "Rate °/s (RATE)",
+          "translation": "Rate °/s (RATE)",
           "needs_translation": false,
-          "max_length": 13
-        },
-        "full_stick": {
-          "english": "Full stick",
-          "translation": "Full stick",
-          "needs_translation": false,
-          "max_length": 10
-        },
-        "full_stick_fmt": {
-          "english": "%d°/s",
-          "translation": "%d°/s",
-          "needs_translation": false,
-          "max_length": 5
+          "max_length": 15
         },
         "expo_modes_both": {
           "english": "Expo (Throw and rate)",
@@ -7690,12 +7678,6 @@
           "needs_translation": false,
           "max_length": 9
         },
-        "rate_default": {
-          "english": "Rate default",
-          "translation": "Rate default",
-          "needs_translation": false,
-          "max_length": 12
-        },
         "channel_fmt": {
           "english": "CH %d",
           "translation": "CH %d",
@@ -8177,10 +8159,10 @@
           "max_length": 24
         },
         "act_rate_fmt": {
-          "english": "Rates > %s > Rate %:  %d -> %d",
-          "translation": "Rates > %s > Rate %:  %d -> %d",
+          "english": "Rates > %s > Rate °/s:  %d -> %d",
+          "translation": "Rates > %s > Rate °/s:  %d -> %d",
           "needs_translation": false,
-          "max_length": 30
+          "max_length": 32
         },
         "act_relax_fmt": {
           "english": "Flight Feel > %s > Relax:  %d -> %d",
@@ -8225,10 +8207,10 @@
           "max_length": 47
         },
         "why_keep_feel": {
-          "english": "Changing F and Rate % together keeps the stick feel.",
-          "translation": "Changing F and Rate % together keeps the stick feel.",
+          "english": "Changing F and Rate together keeps the stick feel.",
+          "translation": "Changing F and Rate together keeps the stick feel.",
           "needs_translation": false,
-          "max_length": 52
+          "max_length": 50
         },
         "why_full_fmt": {
           "english": "Full stick asks %d deg/s but the model tops out at %d.",
@@ -8297,16 +8279,16 @@
           "max_length": 67
         },
         "why_rates_below_fmt": {
-          "english": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
-          "translation": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
+          "english": "Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "translation": "Rate is already %d%% below your setting. Set it on Rates to go further.",
           "needs_translation": false,
-          "max_length": 73
+          "max_length": 71
         },
         "why_rates_above_fmt": {
-          "english": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
-          "translation": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
+          "english": "Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "translation": "Rate is already %d%% above your setting. Set it on Rates to go further.",
           "needs_translation": false,
-          "max_length": 73
+          "max_length": 71
         },
         "data_flights_fmt": {
           "english": "%dm %02ds, %d/%d flights",
