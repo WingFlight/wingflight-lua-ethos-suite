@@ -6,13 +6,12 @@
 --     lua5.4 bin/base_mode_config/verify_base_mode_config.lua
 --
 -- The wire sizes and order are transcribed from wingflight-firmware's
--- src/main/msp/msp.c (wingflight-firmware PR #311): the read reply is U8
--- payload version 1, rate_default, flap_channel, S8 flap_retracted,
--- flap_threshold, U8 x3 stick_throw, U8 x3 throw_expo, U8 x3 gyro_authority,
--- U8 x3 iterm_stick_limit, U8 status flags, S8 flap_position = 19 bytes.
--- The write is the same settings without version, status and flap position =
--- 16 bytes. The pages reject any other length or version so saving cannot
--- write a decoded wrong layout back to the FC.
+-- src/main/msp/msp.c: the read reply is U8 payload version 2, rate_default,
+-- U8 x3 stick_throw, U8 x3 throw_expo, U8 x3 gyro_authority, U8 x3
+-- iterm_stick_limit, U8 status flags = 15 bytes. The write is the same
+-- settings without version or status = 13 bytes. The pages reject any other
+-- length or version so saving cannot write a decoded wrong layout back to the
+-- FC.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -74,13 +73,13 @@ print("case 1: commands, lengths and payload version match the firmware handler"
 
 check("read is MSP2_WING_BASE_MODE_CONFIG (0x5F3E)", codec.READ_COMMAND == 0x5F3E, codec.READ_COMMAND)
 check("write is MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3F)", codec.WRITE_COMMAND == 0x5F3F, codec.WRITE_COMMAND)
-check("PAYLOAD_VERSION is 1", codec.PAYLOAD_VERSION == 1, codec.PAYLOAD_VERSION)
-check("VALID_REPLY_BYTES is 19", codec.VALID_REPLY_BYTES == 19, codec.VALID_REPLY_BYTES)
-check("16 writable fields", #codec.FIELDS == 16, #codec.FIELDS)
+check("PAYLOAD_VERSION is 2", codec.PAYLOAD_VERSION == 2, codec.PAYLOAD_VERSION)
+check("VALID_REPLY_BYTES is 15", codec.VALID_REPLY_BYTES == 15, codec.VALID_REPLY_BYTES)
+check("13 writable fields", #codec.FIELDS == 13, #codec.FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 19 bytes", #sim == 19, #sim)
-check("simulatorResponse carries payload version 1", sim[1] == 1, sim[1])
+check("simulatorResponse is 15 bytes", #sim == 15, #sim)
+check("simulatorResponse carries payload version 2", sim[1] == 2, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
 check("simulatorResponse carries the 41/33/30 throw defaults",
@@ -93,25 +92,21 @@ check("field meta carries the 41/33/30 throw defaults",
 -- ---------------------------------------------------------------------------
 print("case 2: decode and encode are the firmware's byte order")
 
--- version 1, rate_default 1, flap_channel 6, flap_retracted -100,
--- flap_threshold 12, throws 60/50/40, expo 25/35/45, gyro 50/55/60,
--- iterm 10/20/30, status 0x1F, flap_position -100.
+-- version 2, rate_default 1, throws 60/50/40, expo 25/35/45, gyro 50/55/60,
+-- iterm 10/20/30, status 0x03.
 local REPLY = {
-  1, 1, 6, 156, 12,
+  2, 1,
   60, 50, 40,
   25, 35, 45,
   50, 55, 60,
   10, 20, 30,
-  0x1F, 156,
+  0x03,
 }
-check("fixture is 19 bytes", #REPLY == 19, #REPLY)
+check("fixture is 15 bytes", #REPLY == 15, #REPLY)
 
 local data = codec.decode(copy(REPLY))
-check("decodes version", data.version == 1, data.version)
+check("decodes version", data.version == 2, data.version)
 check("decodes rate_default", data.rate_default == 1, data.rate_default)
-check("decodes flap_channel", data.flap_channel == 6, data.flap_channel)
-check("decodes signed flap_retracted", data.flap_retracted == -100, data.flap_retracted)
-check("decodes flap_threshold", data.flap_threshold == 12, data.flap_threshold)
 check("decodes roll/pitch/yaw throw",
   data.roll_throw == 60 and data.pitch_throw == 50 and data.yaw_throw == 40)
 check("decodes roll/pitch/yaw throw_expo",
@@ -120,33 +115,29 @@ check("decodes roll/pitch/yaw gyro_authority",
   data.roll_gyro_authority == 50 and data.pitch_gyro_authority == 55 and data.yaw_gyro_authority == 60)
 check("decodes roll/pitch/yaw iterm_stick_limit",
   data.roll_iterm_stick_limit == 10 and data.pitch_iterm_stick_limit == 20 and data.yaw_iterm_stick_limit == 30)
-check("decodes status flags", data.status == 0x1F, data.status)
-check("decodes signed flap_position", data.flap_position == -100, data.flap_position)
+check("decodes status flags", data.status == 0x03, data.status)
 check("validReply accepts the fixture", codec.validReply(data) == true)
 
 local payload = codec.encode(data)
-check("encode gives exactly 16 bytes", #payload == 16, #payload)
-local same = #payload == 16
-for i = 1, 16 do same = same and payload[i] == REPLY[i + 1] end
-check("encode is the reply without version, status and flap position", same,
+check("encode gives exactly 13 bytes", #payload == 13, #payload)
+local same = #payload == 13
+for i = 1, 13 do same = same and payload[i] == REPLY[i + 1] end
+check("encode is the reply without version or status", same,
   table.concat(payload, ","))
-check("empty encode still gives 16 bytes", #codec.encode({}) == 16, #codec.encode({}))
-
-local neg = codec.encode({flap_retracted = -100, flap_threshold = 10})
-check("signed flap_retracted writes 156", neg[3] == 156, neg[3])
+check("empty encode still gives 13 bytes", #codec.encode({}) == 13, #codec.encode({}))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
 
 local short = {}
-for i = 1, 18 do short[i] = REPLY[i] end
+for i = 1, 14 do short[i] = REPLY[i] end
 local shortData = codec.decode(copy(short))
-check("18-byte reply is marked incomplete", shortData.complete == false)
-check("validReply refuses an 18-byte reply", codec.validReply(shortData) == false)
+check("14-byte reply is marked incomplete", shortData.complete == false)
+check("validReply refuses a 14-byte reply", codec.validReply(shortData) == false)
 
 local wrongVersion = copy(REPLY)
-wrongVersion[1] = 2
-check("validReply refuses payload version 2", codec.validReply(codec.decode(wrongVersion)) == false)
+wrongVersion[1] = 1
+check("validReply refuses payload version 1", codec.validReply(codec.decode(wrongVersion)) == false)
 check("validReply refuses nil", codec.validReply(nil) == false)
 
 -- ---------------------------------------------------------------------------
@@ -176,7 +167,7 @@ for _, key in ipairs({
   local suffix = key:gsub("^roll_", ""):gsub("^pitch_", ""):gsub("^yaw_", "")
   check("Throws page builds " .. key, contains(throwsPage, 'suffix = "' .. suffix .. '"'))
 end
-for _, key in ipairs({"rate_default", "flap_channel", "flap_retracted", "flap_threshold"}) do
+for _, key in ipairs({"rate_default"}) do
   check("Base Mode page exposes " .. key, contains(baseModePage, '"' .. key .. '"'))
 end
 check("Base Mode page exposes gyro_authority per axis",

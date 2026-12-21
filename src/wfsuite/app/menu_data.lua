@@ -279,7 +279,7 @@ local MENUS = {
       -- tuning, so it sits beside PIDs and Rates rather than under Advanced
       -- (see app/pages/master_gains.lua's own header).
       {title = "@i18n(app.modules.master_gains.name)@", icon = lcd.loadMask("app/gfx/master_gains.png"), script = "app/pages/master_gains.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Base mode and flap interlock, plus the per PID profile axis damping.
+      -- Base mode, plus the per PID profile axis damping.
       {title = "@i18n(app.modules.base_mode.name)@", icon = lcd.loadMask("app/gfx/pid_controller.png"), script = "app/pages/base_mode.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Reads what the FC measured in flight and suggests changes to the pages above.
       {title = "@i18n(app.modules.tune_advisor.name)@", icon = lcd.loadMask("app/gfx/tune_advisor.png"), script = "app/pages/tune_advisor.lua", group = "@i18n(app.menu_section_flight_tuning)@"},

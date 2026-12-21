@@ -1,17 +1,15 @@
 -- Schema + message-builders for MSP2_WING_BASE_MODE_CONFIG /
 -- MSP2_WING_SET_BASE_MODE_CONFIG (cmd 0x5F3E read / 0x5F3F write).
 --
--- The read reply is payload version 1 followed by the base-mode settings:
--- rate_default, flap_channel (0 auto, 1-24 channel, 255 none), flap_retracted
--- (S8, percent), flap_threshold (percent), the current rate profile's
--- stick_throw and throw_expo for roll/pitch/yaw, the current PID profile's
--- gyro_authority and iterm_stick_limit for roll/pitch/yaw, then read-only
--- status flags and flap_position (S8, percent) -- 19 bytes in all.
+-- The read reply is payload version 2 followed by the base-mode settings:
+-- rate_default, the current rate profile's stick_throw and throw_expo for
+-- roll/pitch/yaw, the current PID profile's gyro_authority and
+-- iterm_stick_limit for roll/pitch/yaw, then read-only status flags --
+-- 15 bytes in all.
 --
--- The write is the same settings without the version byte, status or flap
--- position, in the same order: exactly 16 bytes. The firmware clamps values
--- and applies them immediately. While armed the firmware refuses the write
--- (MSP error).
+-- The write is the same settings without the version byte or status in the
+-- same order: exactly 13 bytes. The firmware clamps values and applies them
+-- immediately. While armed the firmware refuses the write (MSP error).
 --
 -- Field order verified against wingflight-firmware's src/main/msp/msp.c
 -- (MSP2_WING_BASE_MODE_CONFIG / MSP2_WING_SET_BASE_MODE_CONFIG).
@@ -25,17 +23,12 @@ local mspcodec = requireModule("lib/mspcodec.lua")
 
 local READ_COMMAND = 0x5F3E
 local WRITE_COMMAND = 0x5F3F
-local PAYLOAD_VERSION = 1
-local VALID_REPLY_BYTES = 19
-local FLAP_CHANNEL_AUTO = 0
-local FLAP_CHANNEL_NONE = 255
+local PAYLOAD_VERSION = 2
+local VALID_REPLY_BYTES = 15
 
--- {name, wireType}, in exact wire order for the 16-byte write.
+-- {name, wireType}, in exact wire order for the 13-byte write.
 local FIELDS = {
   {"rate_default", "U8"},
-  {"flap_channel", "U8"},
-  {"flap_retracted", "S8"},
-  {"flap_threshold", "U8"},
   {"roll_throw", "U8"}, {"pitch_throw", "U8"}, {"yaw_throw", "U8"},
   {"roll_throw_expo", "U8"}, {"pitch_throw_expo", "U8"}, {"yaw_throw_expo", "U8"},
   {"roll_gyro_authority", "U8"}, {"pitch_gyro_authority", "U8"}, {"yaw_gyro_authority", "U8"},
@@ -44,26 +37,19 @@ local FIELDS = {
 
 -- Firmware reset defaults (pg/base_mode.c, pg/pid.c, pg/rates.c).
 local SIMULATOR_RESPONSE = {
-  1,      -- payload version
+  2,      -- payload version
   0,      -- rate_default (DAMPED by default)
-  0,      -- flap_channel (auto)
-  156,    -- flap_retracted (-100)
-  10,     -- flap_threshold
   41, 33, 30,     -- roll/pitch/yaw throw
   30, 30, 30,     -- roll/pitch/yaw throw_expo
   40, 40, 40,     -- roll/pitch/yaw gyro_authority
   0, 0, 0,        -- roll/pitch/yaw iterm_stick_limit
   0,      -- status flags
-  156,    -- flap_position (-100)
 }
 
 -- Per-field {min, max, default, suffix}, used by field_layout for the
 -- numeric fields on the Throws and Base Mode pages.
 local FIELD_META = {
   rate_default = {min = 0, max = 1, default = 0},
-  flap_channel = {min = 0, max = 255, default = FLAP_CHANNEL_AUTO},
-  flap_retracted = {min = -100, max = 100, default = -100, suffix = "%"},
-  flap_threshold = {min = 1, max = 100, default = 10, suffix = "%"},
 
   roll_throw = {min = 10, max = 100, default = 41, suffix = "%"},
   pitch_throw = {min = 10, max = 100, default = 33, suffix = "%"},
@@ -85,8 +71,6 @@ local msp_base_mode_config = {
   WRITE_COMMAND = WRITE_COMMAND,
   PAYLOAD_VERSION = PAYLOAD_VERSION,
   VALID_REPLY_BYTES = VALID_REPLY_BYTES,
-  FLAP_CHANNEL_AUTO = FLAP_CHANNEL_AUTO,
-  FLAP_CHANNEL_NONE = FLAP_CHANNEL_NONE,
   FIELDS = FIELDS,
   FIELD_META = FIELD_META,
 }
@@ -107,7 +91,6 @@ function msp_base_mode_config.decode(buf)
     end
   end
   data.status = mspcodec.readU8(buf)
-  data.flap_position = mspcodec.readS8(buf)
   data.complete = #buf >= VALID_REPLY_BYTES
   return data
 end
@@ -115,7 +98,7 @@ end
 -- The firmware hashes throwConfig_t and pidAxisConfig_t into its tune identity,
 -- so changing either restarts its statistics. Encode those settings into two
 -- integers (base 101) so the radio can compare saved flights. Returns nil when
--- the reply is not a complete version 1.
+-- the reply is not a complete version 2.
 function msp_base_mode_config.configKeys(data)
   if not msp_base_mode_config.validReply(data) then return nil, nil end
   local function code(values)

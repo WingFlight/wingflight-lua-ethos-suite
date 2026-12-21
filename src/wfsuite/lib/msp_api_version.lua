@@ -22,10 +22,10 @@ local mspcodec = requireModule("lib/mspcodec.lua")
 local READ_COMMAND = 1
 
 -- Wingflight 22.17 is required for the DAMPED/RATE base mode: it added the
--- base mode configuration messages (throws, gyro authority, I-term stick
--- limit, flap interlock), retired TRADITIONAL for RATE (box id 66) and made
--- the F gain a 0-200% feedforward match. Older firmware would misread the
--- mode slots and the F range. (22.16 had already made a servo index the same
+-- base mode configuration messages (throws, gyro authority and I-term stick
+-- limit), retired TRADITIONAL for RATE (box id 66) and made the F gain a
+-- 0-200% feedforward match. Older firmware would misread the mode slots and
+-- the F range. (22.16 had already made a servo index the same
 -- in every servo message and unified the servo record and status count.)
 local EXPECTED_API_MAJOR = 22
 local MIN_API_MINOR = 17
