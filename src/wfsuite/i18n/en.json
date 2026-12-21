@@ -10269,10 +10269,10 @@
           "translation": "No gain knob"
         },
         "tg_gain_q": {
-          "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%.",
+          "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 90%, fully up 180%.",
           "max_length": 107,
           "needs_translation": false,
-          "translation": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%."
+          "translation": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 90%, fully up 180%."
         },
         "tg_gain_separate": {
           "english": "One per axis",

@@ -115,16 +115,16 @@ local ADJUST_FUNCTIONS = {
   {id = 80, name = "Governor RPM", min = 0, max = 10000},
   {id = 81, name = "Governor Yaw FF", min = 0, max = 250},
   {id = 82, name = "Battery Profile", min = 1, max = 6},
-  {id = 84, name = "Master Gain Pitch", min = 0, max = 200},
-  {id = 85, name = "Master Gain Roll", min = 0, max = 200},
-  {id = 86, name = "Master Gain Yaw", min = 0, max = 200},
+  {id = 84, name = "Master Gain Pitch", min = 0, max = 300},
+  {id = 85, name = "Master Gain Roll", min = 0, max = 300},
+  {id = 86, name = "Master Gain Yaw", min = 0, max = 300},
   {id = 88, name = "Att Hold Gain", min = 0, max = 250},
   -- 89-91 were Servo Trim Roll/Pitch/Yaw (removed with the servo trim system) -- IDs reserved.
   -- Thrust Vector adjustment IDs/ranges verified against
   -- wingflight-firmware src/main/fc/rc_adjustments.h/.c.
-  {id = 92, name = "TV Master Gain Roll", min = 0, max = 200},
-  {id = 93, name = "TV Master Gain Pitch", min = 0, max = 200},
-  {id = 94, name = "TV Master Gain Yaw", min = 0, max = 200},
+  {id = 92, name = "TV Master Gain Roll", min = 0, max = 300},
+  {id = 93, name = "TV Master Gain Pitch", min = 0, max = 300},
+  {id = 94, name = "TV Master Gain Yaw", min = 0, max = 300},
   {id = 95, name = "TV Roll P", min = 0, max = 1000},
   {id = 96, name = "TV Roll I", min = 0, max = 1000},
   {id = 97, name = "TV Roll D", min = 0, max = 1000},
