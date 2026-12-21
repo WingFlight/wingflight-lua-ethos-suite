@@ -7393,6 +7393,34 @@
           "reverse_text": false,
           "translation": "Collectif"
         },
+        "expo_modes_both": {
+          "english": "Expo (Throw and rate)",
+          "max_length": 21,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Expo (Throw and rate)"
+        },
+        "expo_modes_throw": {
+          "english": "Expo (Throw)",
+          "max_length": 12,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Expo (Throw)"
+        },
+        "full_stick": {
+          "english": "Full stick",
+          "max_length": 10,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Full stick"
+        },
+        "full_stick_fmt": {
+          "english": "%d°/s",
+          "max_length": 5,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "%d°/s"
+        },
         "name": {
           "english": "Rates",
           "max_length": 5,
@@ -7413,6 +7441,13 @@
           "needs_translation": false,
           "reverse_text": false,
           "translation": "Taux"
+        },
+        "rate_modes": {
+          "english": "Rate % (RATE)",
+          "max_length": 13,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Rate % (RATE)"
         },
         "rate_type": {
           "english": "Rate Type",
@@ -7490,6 +7525,13 @@
           "needs_translation": false,
           "reverse_text": false,
           "translation": "Wingflight"
+        },
+        "throw_modes": {
+          "english": "Throw (DAMPED, MANUAL)",
+          "max_length": 22,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Throw (DAMPED, MANUAL)"
         },
         "yaw": {
           "english": "Yaw",
