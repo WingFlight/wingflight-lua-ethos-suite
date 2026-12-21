@@ -272,9 +272,9 @@ local MENUS = {
     title = "@i18n(app.menu_section_flight_tuning)@",
     entries = {
       {title = "@i18n(app.modules.pids.name)@", icon = lcd.loadMask("app/gfx/pids.png"), script = "app/pages/pids.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
+      -- Per rate profile throw, rate and shared expo from MSP_RC_TUNING and
+      -- MSP2_WING_BASE_MODE_CONFIG.
       {title = "@i18n(app.modules.rates.name)@", icon = lcd.loadMask("app/gfx/rates.png"), script = "app/pages/rates.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Per rate profile throw and expo from MSP2_WING_BASE_MODE_CONFIG.
-      {title = "@i18n(app.modules.throws.name)@", icon = lcd.loadMask("app/gfx/rates_advanced.png"), script = "app/pages/throws.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Flight Feel (Master Gain, I-term Decay, I-term Relax) is where pilots start
       -- tuning, so it sits beside PIDs and Rates rather than under Advanced
       -- (see app/pages/master_gains.lua's own header).

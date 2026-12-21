@@ -1,5 +1,5 @@
 -- Behaviour check for MSP2_WING_BASE_MODE_CONFIG /
--- MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E / 0x5F3F), the Throws and Base Mode
+-- MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E / 0x5F3F), the Rates and Base Mode
 -- pages, and the DAMPED/RATE flight-mode naming.
 --
 -- Run it:
@@ -48,6 +48,7 @@ end
 local requireModule = package.loaded["wfsuite.lib.require"]
 local codec = requireModule("lib/msp_base_mode_config.lua")
 local pidTuning = requireModule("lib/msp_pid_tuning.lua")
+local modeRanges = requireModule("lib/msp_mode_ranges.lua")
 
 local function readFile(path)
   local f = io.open(path, "rb")
@@ -139,16 +140,19 @@ check("validReply refuses nil", codec.validReply(nil) == false)
 -- ---------------------------------------------------------------------------
 print("case 4: pages, menu rows and field ranges")
 
-local throwsPage = readFile(SUITE .. "/app/pages/throws.lua")
+local ratesPage = readFile(SUITE .. "/app/pages/rates.lua")
 local baseModePage = readFile(SUITE .. "/app/pages/base_mode.lua")
 local menuData = readFile(SUITE .. "/app/menu_data.lua")
 
-check("Throws page uses the base-mode codec",
-  contains(throwsPage, "lib/msp_base_mode_config.lua"))
-check("Throws page is rate-profile scoped",
-  contains(throwsPage, 'profileField = "rateProfile"'))
-check("Throws page validates the reply", contains(throwsPage, "validateRead = baseModeConfig.validReply"))
-check("Throws page is armed-gated", contains(throwsPage, "isMspPage = true"))
+check("Rates page uses the base-mode, rc-tuning and mode-range codecs",
+  contains(ratesPage, "lib/msp_base_mode_config.lua")
+  and contains(ratesPage, "lib/msp_rc_tuning.lua")
+  and contains(ratesPage, "lib/msp_mode_ranges.lua"))
+check("Rates page is rate-profile scoped",
+  contains(ratesPage, 'profileField = "rateProfile"'))
+check("Rates page validates the base-mode reply",
+  contains(ratesPage, "validate = baseModeConfig.validReply"))
+check("Rates page is armed-gated", contains(ratesPage, "isMspPage = true"))
 check("Base Mode page uses the base-mode codec",
   contains(baseModePage, "lib/msp_base_mode_config.lua"))
 check("Base Mode page is PID-profile scoped",
@@ -160,9 +164,12 @@ for _, key in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
 }) do
   local suffix = key:gsub("^roll_", ""):gsub("^pitch_", ""):gsub("^yaw_", "")
-  check("Throws page builds " .. key, contains(throwsPage, 'suffix = "' .. suffix .. '"'))
+  check("Rates page builds " .. key, contains(ratesPage, '"_' .. suffix .. '"'))
 end
-check("Throws page has no throw_expo row", not contains(throwsPage, "throw_expo"))
+check("Rates page has no throw_expo row", not contains(ratesPage, "throw_expo"))
+check("Rates page has a full-stick deg/s row", contains(ratesPage, "full_stick_fmt"))
+check("Rates page hides the Rate row when RATE is not in use",
+  contains(ratesPage, "rateInUse") and contains(ratesPage, "modeRanges.rateInUse"))
 for _, key in ipairs({"rate_default"}) do
   check("Base Mode page exposes " .. key, contains(baseModePage, '"' .. key .. '"'))
 end
@@ -175,16 +182,53 @@ for _, axis in ipairs({"roll", "pitch", "yaw"}) do
     contains(baseModePage, 'axis = "' .. axis .. '"'))
 end
 
-local throwsRow = menuData and menuData:match("[^\n]*app/pages/throws%.lua[^\n]*")
+local ratesRow = menuData and menuData:match("[^\n]*app/pages/rates%.lua[^\n]*")
 local baseRow = menuData and menuData:match("[^\n]*app/pages/base_mode%.lua[^\n]*")
-check("Throws menu row present", throwsRow ~= nil)
+local throwsRow = menuData and menuData:match("[^\n]*app/pages/throws%.lua[^\n]*")
+check("Rates menu row present", ratesRow ~= nil)
 check("Base Mode menu row present", baseRow ~= nil)
-for label, row in pairs({throws = throwsRow, base_mode = baseRow}) do
+check("Throws page and menu row are gone", throwsRow == nil
+  and readFile(SUITE .. "/app/pages/throws.lua") == nil)
+for label, row in pairs({rates = ratesRow, base_mode = baseRow}) do
   if row then
     local icon = row:match('lcd%.loadMask%("([^"]+)"%)')
     check(label .. " menu icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
   end
 end
+
+-- Same rateInUse rule as the Configurator's Rates tab.
+check("rateInUse false when DAMPED is default and RATE has no range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, {ranges = {}, extras = {}}) == false)
+check("rateInUse true when rate_default is on",
+  modeRanges.rateInUse({rate_default = 1, status = 0}, nil) == true)
+check("rateInUse true when RATE is currently flown (status bit 0)",
+  modeRanges.rateInUse({rate_default = 0, status = 1}, nil) == true)
+local activeRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 1700, ["end"] = 2100}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
+}
+local emptyRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
+}
+local linkedRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 12}},
+}
+local wrongLink = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 1, modeLogic = 0, linkedTo = 12}},
+}
+check("rateInUse true with a configured RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, activeRate) == true)
+check("rateInUse false for an empty RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, emptyRate) == false)
+check("rateInUse true for a linked RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, linkedRate) == true)
+check("rateInUse ignores a link whose extra id does not match",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, wrongLink) == false)
+check("rateInUse true when base mode is unavailable",
+  modeRanges.rateInUse(nil, nil) == true)
 
 check("F gain field meta is 0-200, default 65",
   pidTuning.FIELD_META.roll_f.min == 0 and pidTuning.FIELD_META.roll_f.max == 200
@@ -217,8 +261,8 @@ check("Dashboard falls back to DAMPED",
 local enI18n = readFile(ROOT .. "/bin/i18n/json/en.json")
 check("English locale has Damped/Rate mode names",
   contains(enI18n, '"mode_damped"') and contains(enI18n, '"mode_rate"'))
-check("English locale has Throws and Base Mode sections",
-  contains(enI18n, '"throws"') and contains(enI18n, '"base_mode"'))
+check("English locale has Base Mode and Rates sections",
+  contains(enI18n, '"base_mode"') and contains(enI18n, '"rates"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",

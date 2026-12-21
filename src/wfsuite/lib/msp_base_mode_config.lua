@@ -45,7 +45,7 @@ local SIMULATOR_RESPONSE = {
 }
 
 -- Per-field {min, max, default, suffix}, used by field_layout for the
--- numeric fields on the Throws and Base Mode pages.
+-- numeric fields on the Rates and Base Mode pages.
 local FIELD_META = {
   rate_default = {min = 0, max = 1, default = 0},
 

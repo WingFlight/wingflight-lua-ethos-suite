@@ -35,7 +35,7 @@ firmware refuses the write then as well.
   `Base Mode #<profile>`, and the page reloads when the active PID profile changes. Save checks the
   active profile before writing.
 - Save writes all 10 base-mode settings back; the rate profile's throws are edited on
-  [Throws](throws.md). The flight controller clamps values and applies the axis settings immediately,
+  [Rates](rates.md). The flight controller clamps values and applies the axis settings immediately,
   and Save commits them with `MSP_EEPROM_WRITE`.
 
 ## Source

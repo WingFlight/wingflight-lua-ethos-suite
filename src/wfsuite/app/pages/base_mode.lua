@@ -10,7 +10,7 @@
 -- profileField = "pidProfile": gyro_authority and iterm_stick_limit belong to
 -- the PID profile, so the page reloads when the active PID profile changes.
 -- The base-mode global is not profile-scoped; the rate profile's throws are
--- on the Throws page.
+-- on the Rates page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local pageRuntime = requireModule("app/page_runtime.lua")
