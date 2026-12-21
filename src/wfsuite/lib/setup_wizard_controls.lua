@@ -195,10 +195,11 @@ local ALWAYS_ON_CH = 255
 M.MASTER_GAIN = {roll = 85, pitch = 84, yaw = 86}
 M.AXES = {"roll", "pitch", "yaw"}
 
--- Values the full channel travel maps to. A gain knob covers 0-150% master
--- gain: fully down turns the stabilizer off and center is 75%.
+-- Values the full channel travel maps to. A gain knob covers 0-180% master
+-- gain: fully down turns the stabilizer off and center is 90%. The firmware
+-- allows 300%; a knob set up before keeps the range it was saved with.
 M.GAIN_MIN = 0
-M.GAIN_MAX = 150
+M.GAIN_MAX = 180
 
 -- The channel span mapped onto min-max: 25 us past 1000-2000 at each end,
 -- so a radio's full travel stays inside the range and reaches both ends.

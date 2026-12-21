@@ -11985,8 +11985,8 @@
           "max_length": 35
         },
         "tg_gain_q": {
-          "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%.",
-          "translation": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 75%, fully up 150%.",
+          "english": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 90%, fully up 180%.",
+          "translation": "A knob or slider to turn the stabilizer up or down in flight: fully down is off, center 90%, fully up 180%.",
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 107
