@@ -954,41 +954,6 @@
           "reverse_text": false,
           "translation": "CH %d"
         },
-        "flap_auto": {
-          "english": "Auto",
-          "max_length": 4,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Auto"
-        },
-        "flap_channel": {
-          "english": "Flap channel",
-          "max_length": 12,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Flap channel"
-        },
-        "flap_none": {
-          "english": "None",
-          "max_length": 4,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "None"
-        },
-        "flap_retracted": {
-          "english": "Flap retracted",
-          "max_length": 14,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Flap retracted"
-        },
-        "flap_threshold": {
-          "english": "Flap threshold",
-          "max_length": 14,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Flap threshold"
-        },
         "gyro_authority": {
           "english": "Gyro authority",
           "max_length": 14,

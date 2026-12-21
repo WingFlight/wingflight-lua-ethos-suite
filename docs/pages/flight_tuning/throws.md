@@ -33,7 +33,7 @@ firmware refuses the write then as well.
 - The values belong to the active **rate profile**. The title shows `Throws #<profile>`, and the page
   reloads when the active rate profile changes. Save checks the active profile before writing, as the
   other profile-scoped pages do.
-- Save writes all 16 base-mode settings back; the base-mode globals and the PID profile's axis
+- Save writes all 13 base-mode settings back; the base-mode global and the PID profile's axis
   settings are unchanged here and are edited on [Base Mode](base_mode.md).
 - The flight controller applies the values immediately and Save commits them with `MSP_EEPROM_WRITE`.
 

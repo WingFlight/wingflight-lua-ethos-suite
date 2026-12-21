@@ -8917,41 +8917,6 @@
           "reverse_text": false,
           "max_length": 12
         },
-        "flap_channel": {
-          "english": "Flap channel",
-          "translation": "Flap channel",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 12
-        },
-        "flap_retracted": {
-          "english": "Flap retracted",
-          "translation": "Flap retracted",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 14
-        },
-        "flap_threshold": {
-          "english": "Flap threshold",
-          "translation": "Flap threshold",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 14
-        },
-        "flap_auto": {
-          "english": "Auto",
-          "translation": "Auto",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 4
-        },
-        "flap_none": {
-          "english": "None",
-          "translation": "None",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 4
-        },
         "channel_fmt": {
           "english": "CH %d",
           "translation": "CH %d",

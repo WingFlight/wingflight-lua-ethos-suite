@@ -105,7 +105,7 @@ local function baseReply(msg)
     local data = baseModeConfig.decode(buf)
     for k, v in pairs(baseOverride) do data[k] = v end
     local payload = baseModeConfig.encode(data)
-    for i = 1, 16 do buf[i + 1] = payload[i] end
+    for i = 1, #payload do buf[i + 1] = payload[i] end
   end
   return buf
 end
