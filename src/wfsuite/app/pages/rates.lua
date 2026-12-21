@@ -4,12 +4,11 @@
 -- manifest), not part of the Advanced submenu.
 --
 -- First page against MSP_RC_TUNING (cmd 111/204, see
--- lib/msp_rc_tuning.lua). Exposes the 9 "curve shape" fields
--- (rcRates_N/rcExpo_N/rates_N per axis, roll/pitch/yaw only) the original
--- suite's own app/modules/rates/rates.lua page shows. The rest of
--- MSP_RC_TUNING (response_time/accel_limit/setpoint_boost/yaw_dynamic)
--- matches the original's own Advanced -> Rates Advanced submenu instead
--- -- see app/pages/rates_advanced.lua.
+-- lib/msp_rc_tuning.lua). Exposes the 6 stick-shaping fields
+-- (rcRates_N Rate % and rcExpo_N Expo per axis, roll/pitch/yaw only). The
+-- rest of MSP_RC_TUNING (response_time/accel_limit/setpoint_boost/
+-- yaw_dynamic) matches the Advanced -> Rates Advanced submenu instead --
+-- see app/pages/rates_advanced.lua.
 --
 -- No axis-4 (Collective) row and no rates_type/table-picker concept:
 -- wingflight-firmware hardcodes a single rate-curve formula
@@ -41,13 +40,9 @@ local rateCurveScale = requireModule("lib/rate_curve_scale.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.rates.name)@"
 
--- Column order matches the original's own grid: RC Rate, then the
--- "shape"/"super rate"/"max rate" column (always the `rates_N` wire
--- field, whatever a given table calls it -- see lib/rate_curve_scale.lua),
--- then RC Expo.
+-- Column order: Rate %, then the shared Expo.
 local COLUMNS = {
   {title = "@i18n(app.modules.rates.rc_rate)@", role = "rcRate"},
-  {title = "@i18n(app.modules.rates.rate)@", role = "srate"},
   {title = "@i18n(app.modules.rates.rc_expo)@", role = "expo"},
 }
 local ROWS = {
@@ -58,7 +53,6 @@ local ROWS = {
 
 local function fieldKeyFor(role, axis)
   if role == "rcRate" then return "rcRates_" .. axis end
-  if role == "srate" then return "rates_" .. axis end
   return "rcExpo_" .. axis
 end
 
@@ -108,7 +102,7 @@ local function open(opts)
   -- of alignment -- see app/pages/pids.lua's own comment for the
   -- confirmed-live original discovery of this).
   local headerLine = form.addLine(" ")
-  local headerSlots = form.getFieldSlots(headerLine, {0, 0, 0})
+  local headerSlots = form.getFieldSlots(headerLine, {0, 0})
 
   -- Shows the (single, fixed) rate table's name in that same row-label
   -- gutter, in place of the blank " " -- matching the original suite's
@@ -117,7 +111,7 @@ local function open(opts)
   -- from dataRef: there is only ever one table (see this file's own
   -- header comment), so unlike the pre-rewrite version this never needs
   -- correcting once real data loads. headerSlots[1].x is already a
-  -- known-good boundary (it's what right-aligns the "RC Rate" title
+  -- known-good boundary (it's what right-aligns the "Rate %" title
   -- correctly below), so it doubles as the right edge of this rect --
   -- same "true left edge to the first known-good boundary" idiom
   -- app/header.lua's own buildTitleRect() uses for the page title, and
@@ -133,7 +127,7 @@ local function open(opts)
 
   for _, row in ipairs(ROWS) do
     local line = form.addLine(row.label)
-    local slots = form.getFieldSlots(line, {0, 0, 0})
+    local slots = form.getFieldSlots(line, {0, 0})
     for colIndex, column in ipairs(COLUMNS) do
       local key = fieldKeyFor(column.role, row.axis)
       local minVal, maxVal, decimals = rateCurveScale.displayBounds(column.role, row.axisClass)

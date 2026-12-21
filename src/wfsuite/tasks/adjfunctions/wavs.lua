@@ -19,7 +19,9 @@
 -- inertia precomp (66/67), and collective setpoint boost gain (71, the
 -- axis-4 MSP_RC_TUNING field) -- see lib/msp_pid_profile.lua/
 -- lib/msp_rc_tuning.lua's own headers for the wire-level confirmation of
--- each. IDs 76-81 (ADJUSTMENT_GOV_* throttle/rpm/yaw-ff) are
+-- each. IDs 5-7 (former Shape rates, removed) are reserved in the firmware
+-- header with no implementation, like the heli-only IDs below. IDs 76-81
+-- (ADJUSTMENT_GOV_* throttle/rpm/yaw-ff) are
 -- reserved in the firmware header but have no get_/set_ implementation
 -- anywhere yet, so they can't actually fire. IDs 82 (battery profile) and
 -- 84-86 and 88 (master gain per axis, atthold gain) *are* real
@@ -27,9 +29,6 @@
 -- them yet -- left for whenever those wingflight features are ported (see
 -- AGENTS.md's migration notes), same as those features' own MSP fields.
 return {
-  [5] = "pitch rate",
-  [6] = "roll rate",
-  [7] = "yaw rate",
   [8] = "pitch rc rate",
   [9] = "roll rc rate",
   [10] = "yaw rc rate",

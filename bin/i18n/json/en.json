@@ -1183,8 +1183,8 @@
           "max_length": 9
         },
         "rc_rate": {
-          "english": "RC Rate",
-          "translation": "RC Rate",
+          "english": "Rate %",
+          "translation": "Rate %",
           "needs_translation": false,
           "max_length": 7
         },
@@ -1195,8 +1195,8 @@
           "max_length": 4
         },
         "rc_expo": {
-          "english": "RC Expo",
-          "translation": "RC Expo",
+          "english": "Expo",
+          "translation": "Expo",
           "needs_translation": false,
           "max_length": 7
         },
@@ -8141,8 +8141,8 @@
           "max_length": 24
         },
         "act_rate_fmt": {
-          "english": "Rates > %s > RC Rate:  %d -> %d",
-          "translation": "Rates > %s > RC Rate:  %d -> %d",
+          "english": "Rates > %s > Rate %:  %d -> %d",
+          "translation": "Rates > %s > Rate %:  %d -> %d",
           "needs_translation": false,
           "max_length": 31
         },
@@ -8189,8 +8189,8 @@
           "max_length": 47
         },
         "why_keep_feel": {
-          "english": "Changing F and RC Rate together keeps the stick feel.",
-          "translation": "Changing F and RC Rate together keeps the stick feel.",
+          "english": "Changing F and Rate % together keeps the stick feel.",
+          "translation": "Changing F and Rate % together keeps the stick feel.",
           "needs_translation": false,
           "max_length": 53
         },
@@ -8261,14 +8261,14 @@
           "max_length": 67
         },
         "why_rates_below_fmt": {
-          "english": "RC Rate is already %d%% below your setting. Set it on Rates to go further.",
-          "translation": "RC Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "english": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
+          "translation": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
           "needs_translation": false,
           "max_length": 74
         },
         "why_rates_above_fmt": {
-          "english": "RC Rate is already %d%% above your setting. Set it on Rates to go further.",
-          "translation": "RC Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "english": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
+          "translation": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
           "needs_translation": false,
           "max_length": 74
         },

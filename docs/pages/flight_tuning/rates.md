@@ -23,7 +23,8 @@ Requires a running background task and a flight controller connection.
 
 | Setting | What it does |
 | --- | --- |
-| TODO | Inspect the page and its helpers; automatic extraction found no controls. |
+| Rate % (Roll / Pitch / Yaw) | Full-stick rate as a percentage of 500 °/s (1-200, defaults 50 / 40 / 30). 100 % = 500 °/s. |
+| Expo (Roll / Pitch / Yaw) | Shared cubic stick expo in percent (0-100, default 30), used by both the RATE curve and the throws. |
 
 ## Notes
 
@@ -34,9 +35,9 @@ Requires a running background task and a flight controller connection.
   cannot close it: a switch in the moment between the answer and the write still reaches the write.
   Without a rate profile telemetry sensor the page does not know which profile it read, so Save takes the one
   the flight controller names before writing, and a switch made between reading and Save is not caught.
-- The largest value of each field is set by the firmware, not by the page: RC Rate
-  up to 200, Shape and RC Expo up to 100 (`src/main/fc/rc_rates.h:25-27`). A value saved
-  above the limit is cut to the limit at the next boot.
+- The range of each field is set by the firmware, not by the page: Rate % is 1-200 and
+  Expo is 0-100 (`src/main/fc/rc_rates.h`). A value saved outside the range is cut to the
+  limit at the next boot.
 
 TODO: Verify persistence, reboot behaviour, profile scope and any restrictions in
 this page and its shared helpers. Codec defaults may be UI fallbacks rather than

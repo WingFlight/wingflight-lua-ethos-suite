@@ -8,9 +8,9 @@ source: app/pages/throws.lua
 
 # Throws
 
-Sets the stick throw and expo for the active rate profile. In DAMPED (the default base mode) the
-stick moves the control surface by the throw, and expo shapes the response around centre. In RATE
-the same throw sets the feed-forward match, so the two modes keep the same stick feel.
+Sets the stick throw for the active rate profile. In DAMPED (the default base mode) the stick moves
+the control surface by the throw, shaped by the shared axis expo on [Rates](rates.md). In RATE the
+same throw sets the feed-forward match, so the two modes keep the same stick feel.
 
 ## Where to find it
 
@@ -26,15 +26,15 @@ firmware refuses the write then as well.
 | Setting | What it does |
 | --- | --- |
 | Throw (Roll / Pitch / Yaw) | Stick throw in percent (10-100, defaults 41 / 33 / 30). The firmware clamps values to this range. |
-| Expo (Roll / Pitch / Yaw) | Stick expo in percent (0-100, default 30): 0 is linear and higher softens the centre. |
 
 ## Notes
 
 - The values belong to the active **rate profile**. The title shows `Throws #<profile>`, and the page
   reloads when the active rate profile changes. Save checks the active profile before writing, as the
   other profile-scoped pages do.
-- Save writes all 13 base-mode settings back; the base-mode global and the PID profile's axis
-  settings are unchanged here and are edited on [Base Mode](base_mode.md).
+- Save writes all 10 base-mode settings back; the base-mode global and the PID profile's axis
+  settings are unchanged here and are edited on [Base Mode](base_mode.md). The shared axis expo
+  is edited on [Rates](rates.md).
 - The flight controller applies the values immediately and Save commits them with `MSP_EEPROM_WRITE`.
 
 ## Source

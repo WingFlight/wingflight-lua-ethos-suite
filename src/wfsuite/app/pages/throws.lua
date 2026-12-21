@@ -1,15 +1,15 @@
 -- Throws page. Loaded on demand from Flight Tuning -> Throws.
 --
--- Edits the current rate profile's stick_throw and throw_expo fields of
+-- Edits the current rate profile's stick_throw fields of
 -- MSP2_WING_BASE_MODE_CONFIG / MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E /
 -- 0x5F3F, see lib/msp_base_mode_config.lua). The reply also carries the
 -- base-mode settings and the current PID profile's axis settings; the
--- codec reads and writes all 16 settings unchanged, so saving here leaves
--- them as they were.
+-- codec reads and writes all settings unchanged, so saving here leaves them
+-- as they were. The throws share the axis expo from MSP_RC_TUNING.
 --
--- profileField = "rateProfile": stick_throw and throw_expo belong to the
--- rate profile, so the page shows the rate profile suffix and reloads when
--- the active rate profile changes.
+-- profileField = "rateProfile": stick_throw belongs to the rate profile,
+-- so the page shows the rate profile suffix and reloads when the active
+-- rate profile changes.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local pageRuntime = requireModule("app/page_runtime.lua")
@@ -25,7 +25,6 @@ local COLUMNS = {
 }
 local ROWS = {
   {label = "@i18n(app.modules.throws.throw)@", suffix = "throw"},
-  {label = "@i18n(app.modules.throws.expo)@", suffix = "throw_expo"},
 }
 
 local function open(opts)

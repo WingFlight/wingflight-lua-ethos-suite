@@ -6,12 +6,11 @@
 --     lua5.4 bin/base_mode_config/verify_base_mode_config.lua
 --
 -- The wire sizes and order are transcribed from wingflight-firmware's
--- src/main/msp/msp.c: the read reply is U8 payload version 2, rate_default,
--- U8 x3 stick_throw, U8 x3 throw_expo, U8 x3 gyro_authority, U8 x3
--- iterm_stick_limit, U8 status flags = 15 bytes. The write is the same
--- settings without version or status = 13 bytes. The pages reject any other
--- length or version so saving cannot write a decoded wrong layout back to the
--- FC.
+-- src/main/msp/msp.c: the read reply is U8 payload version 3, rate_default,
+-- U8 x3 stick_throw, U8 x3 gyro_authority, U8 x3 iterm_stick_limit,
+-- U8 status flags = 12 bytes. The write is the same settings without version
+-- or status = 10 bytes. The pages reject any other length or version so
+-- saving cannot write a decoded wrong layout back to the FC.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -73,13 +72,13 @@ print("case 1: commands, lengths and payload version match the firmware handler"
 
 check("read is MSP2_WING_BASE_MODE_CONFIG (0x5F3E)", codec.READ_COMMAND == 0x5F3E, codec.READ_COMMAND)
 check("write is MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3F)", codec.WRITE_COMMAND == 0x5F3F, codec.WRITE_COMMAND)
-check("PAYLOAD_VERSION is 2", codec.PAYLOAD_VERSION == 2, codec.PAYLOAD_VERSION)
-check("VALID_REPLY_BYTES is 15", codec.VALID_REPLY_BYTES == 15, codec.VALID_REPLY_BYTES)
-check("13 writable fields", #codec.FIELDS == 13, #codec.FIELDS)
+check("PAYLOAD_VERSION is 3", codec.PAYLOAD_VERSION == 3, codec.PAYLOAD_VERSION)
+check("VALID_REPLY_BYTES is 12", codec.VALID_REPLY_BYTES == 12, codec.VALID_REPLY_BYTES)
+check("10 writable fields", #codec.FIELDS == 10, #codec.FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 15 bytes", #sim == 15, #sim)
-check("simulatorResponse carries payload version 2", sim[1] == 2, sim[1])
+check("simulatorResponse is 12 bytes", #sim == 12, #sim)
+check("simulatorResponse carries payload version 3", sim[1] == 3, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
 check("simulatorResponse carries the 41/33/30 throw defaults",
@@ -92,25 +91,22 @@ check("field meta carries the 41/33/30 throw defaults",
 -- ---------------------------------------------------------------------------
 print("case 2: decode and encode are the firmware's byte order")
 
--- version 2, rate_default 1, throws 60/50/40, expo 25/35/45, gyro 50/55/60,
+-- version 3, rate_default 1, throws 60/50/40, gyro 50/55/60,
 -- iterm 10/20/30, status 0x03.
 local REPLY = {
-  2, 1,
+  3, 1,
   60, 50, 40,
-  25, 35, 45,
   50, 55, 60,
   10, 20, 30,
   0x03,
 }
-check("fixture is 15 bytes", #REPLY == 15, #REPLY)
+check("fixture is 12 bytes", #REPLY == 12, #REPLY)
 
 local data = codec.decode(copy(REPLY))
-check("decodes version", data.version == 2, data.version)
+check("decodes version", data.version == 3, data.version)
 check("decodes rate_default", data.rate_default == 1, data.rate_default)
 check("decodes roll/pitch/yaw throw",
   data.roll_throw == 60 and data.pitch_throw == 50 and data.yaw_throw == 40)
-check("decodes roll/pitch/yaw throw_expo",
-  data.roll_throw_expo == 25 and data.pitch_throw_expo == 35 and data.yaw_throw_expo == 45)
 check("decodes roll/pitch/yaw gyro_authority",
   data.roll_gyro_authority == 50 and data.pitch_gyro_authority == 55 and data.yaw_gyro_authority == 60)
 check("decodes roll/pitch/yaw iterm_stick_limit",
@@ -119,25 +115,25 @@ check("decodes status flags", data.status == 0x03, data.status)
 check("validReply accepts the fixture", codec.validReply(data) == true)
 
 local payload = codec.encode(data)
-check("encode gives exactly 13 bytes", #payload == 13, #payload)
-local same = #payload == 13
-for i = 1, 13 do same = same and payload[i] == REPLY[i + 1] end
+check("encode gives exactly 10 bytes", #payload == 10, #payload)
+local same = #payload == 10
+for i = 1, 10 do same = same and payload[i] == REPLY[i + 1] end
 check("encode is the reply without version or status", same,
   table.concat(payload, ","))
-check("empty encode still gives 13 bytes", #codec.encode({}) == 13, #codec.encode({}))
+check("empty encode still gives 10 bytes", #codec.encode({}) == 10, #codec.encode({}))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
 
 local short = {}
-for i = 1, 14 do short[i] = REPLY[i] end
+for i = 1, 11 do short[i] = REPLY[i] end
 local shortData = codec.decode(copy(short))
-check("14-byte reply is marked incomplete", shortData.complete == false)
-check("validReply refuses a 14-byte reply", codec.validReply(shortData) == false)
+check("11-byte reply is marked incomplete", shortData.complete == false)
+check("validReply refuses an 11-byte reply", codec.validReply(shortData) == false)
 
 local wrongVersion = copy(REPLY)
-wrongVersion[1] = 1
-check("validReply refuses payload version 1", codec.validReply(codec.decode(wrongVersion)) == false)
+wrongVersion[1] = 2
+check("validReply refuses payload version 2", codec.validReply(codec.decode(wrongVersion)) == false)
 check("validReply refuses nil", codec.validReply(nil) == false)
 
 -- ---------------------------------------------------------------------------
@@ -162,11 +158,11 @@ check("Base Mode page is armed-gated", contains(baseModePage, "isMspPage = true"
 
 for _, key in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
-  "roll_throw_expo", "pitch_throw_expo", "yaw_throw_expo",
 }) do
   local suffix = key:gsub("^roll_", ""):gsub("^pitch_", ""):gsub("^yaw_", "")
   check("Throws page builds " .. key, contains(throwsPage, 'suffix = "' .. suffix .. '"'))
 end
+check("Throws page has no throw_expo row", not contains(throwsPage, "throw_expo"))
 for _, key in ipairs({"rate_default"}) do
   check("Base Mode page exposes " .. key, contains(baseModePage, '"' .. key .. '"'))
 end
@@ -239,7 +235,7 @@ print("case 6: configKeys encodes the firmware's tune identity inputs")
 
 local throwKey, axisKey = codec.configKeys(data)
 check("configKeys returns the base-101 throw config key",
-  throwKey == 635850520755, throwKey)
+  throwKey == 617150, throwKey)
 check("configKeys returns the base-101 axis config key",
   axisKey == 531290269225, axisKey)
 
@@ -258,7 +254,6 @@ check("identical replies give identical keys",
 
 for _, field in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
-  "roll_throw_expo", "pitch_throw_expo", "yaw_throw_expo",
 }) do
   local changedThrow, changedAxis = keysWith(field, data[field] + 1)
   check("changing " .. field .. " changes only the throw key",

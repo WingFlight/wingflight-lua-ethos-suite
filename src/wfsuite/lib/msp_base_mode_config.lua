@@ -1,14 +1,14 @@
 -- Schema + message-builders for MSP2_WING_BASE_MODE_CONFIG /
 -- MSP2_WING_SET_BASE_MODE_CONFIG (cmd 0x5F3E read / 0x5F3F write).
 --
--- The read reply is payload version 2 followed by the base-mode settings:
--- rate_default, the current rate profile's stick_throw and throw_expo for
--- roll/pitch/yaw, the current PID profile's gyro_authority and
--- iterm_stick_limit for roll/pitch/yaw, then read-only status flags --
--- 15 bytes in all.
+-- The read reply is payload version 3 followed by the base-mode settings:
+-- rate_default, the current rate profile's stick_throw for roll/pitch/yaw,
+-- the current PID profile's gyro_authority and iterm_stick_limit for
+-- roll/pitch/yaw, then read-only status flags -- 12 bytes in all. The throws
+-- share the axis expo from MSP_RC_TUNING.
 --
 -- The write is the same settings without the version byte or status in the
--- same order: exactly 13 bytes. The firmware clamps values and applies them
+-- same order: exactly 10 bytes. The firmware clamps values and applies them
 -- immediately. While armed the firmware refuses the write (MSP error).
 --
 -- Field order verified against wingflight-firmware's src/main/msp/msp.c
@@ -23,24 +23,22 @@ local mspcodec = requireModule("lib/mspcodec.lua")
 
 local READ_COMMAND = 0x5F3E
 local WRITE_COMMAND = 0x5F3F
-local PAYLOAD_VERSION = 2
-local VALID_REPLY_BYTES = 15
+local PAYLOAD_VERSION = 3
+local VALID_REPLY_BYTES = 12
 
--- {name, wireType}, in exact wire order for the 13-byte write.
+-- {name, wireType}, in exact wire order for the 10-byte write.
 local FIELDS = {
   {"rate_default", "U8"},
   {"roll_throw", "U8"}, {"pitch_throw", "U8"}, {"yaw_throw", "U8"},
-  {"roll_throw_expo", "U8"}, {"pitch_throw_expo", "U8"}, {"yaw_throw_expo", "U8"},
   {"roll_gyro_authority", "U8"}, {"pitch_gyro_authority", "U8"}, {"yaw_gyro_authority", "U8"},
   {"roll_iterm_stick_limit", "U8"}, {"pitch_iterm_stick_limit", "U8"}, {"yaw_iterm_stick_limit", "U8"},
 }
 
 -- Firmware reset defaults (pg/base_mode.c, pg/pid.c, pg/rates.c).
 local SIMULATOR_RESPONSE = {
-  2,      -- payload version
+  3,      -- payload version
   0,      -- rate_default (DAMPED by default)
   41, 33, 30,     -- roll/pitch/yaw throw
-  30, 30, 30,     -- roll/pitch/yaw throw_expo
   40, 40, 40,     -- roll/pitch/yaw gyro_authority
   0, 0, 0,        -- roll/pitch/yaw iterm_stick_limit
   0,      -- status flags
@@ -54,9 +52,6 @@ local FIELD_META = {
   roll_throw = {min = 10, max = 100, default = 41, suffix = "%"},
   pitch_throw = {min = 10, max = 100, default = 33, suffix = "%"},
   yaw_throw = {min = 10, max = 100, default = 30, suffix = "%"},
-  roll_throw_expo = {min = 0, max = 100, default = 30, suffix = "%"},
-  pitch_throw_expo = {min = 0, max = 100, default = 30, suffix = "%"},
-  yaw_throw_expo = {min = 0, max = 100, default = 30, suffix = "%"},
 
   roll_gyro_authority = {min = 5, max = 100, default = 40, suffix = "%"},
   pitch_gyro_authority = {min = 5, max = 100, default = 40, suffix = "%"},
@@ -98,7 +93,7 @@ end
 -- The firmware hashes throwConfig_t and pidAxisConfig_t into its tune identity,
 -- so changing either restarts its statistics. Encode those settings into two
 -- integers (base 101) so the radio can compare saved flights. Returns nil when
--- the reply is not a complete version 2.
+-- the reply is not a complete version 3.
 function msp_base_mode_config.configKeys(data)
   if not msp_base_mode_config.validReply(data) then return nil, nil end
   local function code(values)
@@ -106,8 +101,7 @@ function msp_base_mode_config.configKeys(data)
     for i = 1, #values do v = v * 101 + (values[i] or 0) end
     return v
   end
-  return code({data.roll_throw, data.pitch_throw, data.yaw_throw,
-    data.roll_throw_expo, data.pitch_throw_expo, data.yaw_throw_expo}),
+  return code({data.roll_throw, data.pitch_throw, data.yaw_throw}),
     code({data.roll_gyro_authority, data.pitch_gyro_authority, data.yaw_gyro_authority,
       data.roll_iterm_stick_limit, data.pitch_iterm_stick_limit, data.yaw_iterm_stick_limit})
 end
