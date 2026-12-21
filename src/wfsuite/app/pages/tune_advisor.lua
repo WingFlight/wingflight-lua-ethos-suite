@@ -580,7 +580,8 @@ local function open(opts)
     view.response, view.stops = advise(a, axis, AXES[selected][1], pilotP, actions, whys, view.changes, own)
     view.axis = axis
     for _, k in ipairs(tuneHistory.TUNE_KEYS) do view.tune[k] = a[k] end
-    local newest = flights[#flights].axes[axis]
+    local newestFlight = flights[#flights]
+    local newest = newestFlight and newestFlight.axes and newestFlight.axes[axis]
     view.throwConfig = newest and (newest.throwConfig or 0) or 0
     view.axisConfig = newest and (newest.axisConfig or 0) or 0
     clearList(view.actions)
