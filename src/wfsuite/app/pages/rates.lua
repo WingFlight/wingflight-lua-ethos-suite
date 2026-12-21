@@ -1,65 +1,58 @@
--- Rates profile editor page. Loaded on demand (plain loadfile) only when
--- the user opens Flight Tuning -> Rates -- see app/tool.lua. Top-level
--- Flight Tuning entry (order 2, between PIDs and Governor in the
--- manifest), not part of the Advanced submenu.
+-- Rates and Throws page. Loaded on demand (plain loadfile) only when the
+-- user opens Flight Tuning -> Rates -- see app/tool.lua.
 --
--- First page against MSP_RC_TUNING (cmd 111/204, see
--- lib/msp_rc_tuning.lua). Exposes the 9 "curve shape" fields
--- (rcRates_N/rcExpo_N/rates_N per axis, roll/pitch/yaw only) the original
--- suite's own app/modules/rates/rates.lua page shows. The rest of
--- MSP_RC_TUNING (response_time/accel_limit/setpoint_boost/yaw_dynamic)
--- matches the original's own Advanced -> Rates Advanced submenu instead
--- -- see app/pages/rates_advanced.lua.
+-- Shows the current rate profile's Throw, Rate % and shared Expo together,
+-- matching the Configurator's Rates tab:
+--  - Throw (DAMPED, MANUAL): full-stick surface travel from
+--    MSP2_WING_BASE_MODE_CONFIG (lib/msp_base_mode_config.lua).
+--  - Rate % (RATE): full-stick rotation rate as a percentage of 500 deg/s,
+--    from MSP_RC_TUNING (lib/msp_rc_tuning.lua). The full-stick deg/s it
+--    gives is shown under each value (Rate % x 5). The whole row is left
+--    out when RATE is not in use (see lib/msp_mode_ranges.lua's rateInUse:
+--    rate_default on, RATE currently flown, or a RATE range on Modes).
+--  - Expo: one cubic expo per axis shared by the throw and the rate.
 --
--- No axis-4 (Collective) row and no rates_type/table-picker concept:
--- wingflight-firmware hardcodes a single rate-curve formula
--- (applyWingflightRates() in src/main/fc/rc_rates.c) and the collective
--- axis's fields are wire-present-but-dead placeholders -- see
--- lib/msp_rc_tuning.lua's own header and lib/rate_curve_scale.lua's for
--- the full story (this used to be a 7-table, 4-axis picker page in the
--- pre-rewrite/rotorflight-based version; neither dimension is real here
--- any more). lib/rate_curve_scale.lua's scaleFor()/decimalsFor() take no
--- rates_type argument any more either, so this page needs no "guess now,
--- correct once the real type is known" dance -- bounds/decimals are
--- known and correct from construction, no onLoaded correction pass
--- needed.
+-- No axis-4 (Collective) row and no rates_type/table-picker concept, and no
+-- separate Throw Expo or Shape field: wingflight-firmware hardcodes a single
+-- rate-curve formula (applyWingflightRates() in src/main/fc/rc_rates.c) and
+-- the throws share the axis expo (applyThrowExpo() in flight/setpoint.c).
 --
--- Everything else -- dialog/busy/save/reload/confirm state, long-press-
--- save, profile-switch-reload -- comes from app/page_runtime.lua, shared
--- with every page. `profileField = "rateProfile"` (see the open()'s own
--- call below), not the default "pidProfile" -- this page's
--- MSP_RC_TUNING is scoped by *rate* profile, tracked the same way
--- tasks/session.lua already tracks pidProfile (its own "rate_profile"
--- telemetry sensor read), giving the same "<title> #<profile>" suffix
--- and auto-reload-on-profile-switch app/pages/pids.lua gets, just keyed
--- off the other profile slot.
+-- Multi-source page (app/page_runtime.lua's `sources`): baseMode and
+-- rcTuning are both writable, modes is read-only. baseMode is listed first
+-- because the firmware refuses its write while armed; Save checks that
+-- before writing rcTuning too (isMspPage = true gates the whole save while
+-- armed). The base-mode write carries rate_default, gyro authority and
+-- I-term stick limit unchanged, the same round-trip the Throws/Base Mode
+-- pages do. profileField = "rateProfile": both settings sets belong to the
+-- active rate profile, so the title carries the rate profile suffix and a
+-- rate-profile switch reloads the page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local pageRuntime = requireModule("app/page_runtime.lua")
+local fieldLayout = requireModule("app/field_layout.lua")
 local rcTuning = requireModule("lib/msp_rc_tuning.lua")
+local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
+local modeRanges = requireModule("lib/msp_mode_ranges.lua")
 local rateCurveScale = requireModule("lib/rate_curve_scale.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.rates.name)@"
 
--- Column order matches the original's own grid: RC Rate, then the
--- "shape"/"super rate"/"max rate" column (always the `rates_N` wire
--- field, whatever a given table calls it -- see lib/rate_curve_scale.lua),
--- then RC Expo.
-local COLUMNS = {
-  {title = "@i18n(app.modules.rates.rc_rate)@", role = "rcRate"},
-  {title = "@i18n(app.modules.rates.rate)@", role = "srate"},
-  {title = "@i18n(app.modules.rates.rc_expo)@", role = "expo"},
-}
-local ROWS = {
-  {label = "@i18n(app.modules.rates.roll)@", axis = 1, axisClass = "main"},
-  {label = "@i18n(app.modules.rates.pitch)@", axis = 2, axisClass = "main"},
-  {label = "@i18n(app.modules.rates.yaw)@", axis = 3, axisClass = "main"},
+local AXES = {
+  {axis = 1, key = "roll", label = "@i18n(app.modules.rates.roll)@"},
+  {axis = 2, key = "pitch", label = "@i18n(app.modules.rates.pitch)@"},
+  {axis = 3, key = "yaw", label = "@i18n(app.modules.rates.yaw)@"},
 }
 
-local function fieldKeyFor(role, axis)
-  if role == "rcRate" then return "rcRates_" .. axis end
-  if role == "srate" then return "rates_" .. axis end
-  return "rcExpo_" .. axis
+local FULL_STICK_FMT = "@i18n(app.modules.rates.full_stick_fmt)@"
+-- Rate % -> full-stick deg/s (100 % = 500 deg/s).
+local DPS_PER_RATE_PERCENT = 5
+
+local function rateKey(axis)
+  return "rcRates_" .. axis.axis
+end
+
+local function expoKey(axis)
+  return "rcExpo_" .. axis.axis
 end
 
 -- opts.onBack: called to return to the menu (the header's Menu button or
@@ -68,94 +61,165 @@ end
 -- app/menu_container.lua and app/tool.lua for how Ethos's
 -- event()/wakeup()/close() reach a page.
 local function open(opts)
+  local buildFields
+
   local runtime = pageRuntime.new({
     pageTitle = PAGE_TITLE,
     logTag = "rates",
-    mspModule = rcTuning,
+    sources = {
+      {key = "baseMode", mspModule = baseModeConfig, validate = baseModeConfig.validReply},
+      {key = "rcTuning", mspModule = rcTuning},
+      {key = "modes", mspModule = modeRanges},
+    },
     opts = opts,
     -- "Rates #<profile>" title suffix + auto-reload-on-profile-switch,
     -- same mechanism app/pages/pids.lua gets from the default
-    -- "pidProfile" -- this page's MSP_RC_TUNING is scoped by *rate*
-    -- profile instead (tasks/session.lua's own rateProfile tracking,
-    -- read from the "rate_profile" telemetry sensor).
+    -- "pidProfile" -- this page's data is scoped by *rate* profile instead.
     profileField = "rateProfile",
-    unloadPackageKeys = {"wfsuite.lib.msp_rc_tuning"},
+    -- The base-mode write is refused while armed, so gate the whole page
+    -- save the same way Base Mode does.
+    isMspPage = true,
+    unloadPackageKeys = {
+      "wfsuite.lib.msp_rc_tuning",
+      "wfsuite.lib.msp_base_mode_config",
+      "wfsuite.lib.msp_mode_ranges",
+      "wfsuite.lib.msp_modes",
+    },
+    onLoaded = function()
+      if buildFields then buildFields() end
+    end,
   })
 
   form.clear()
   runtime:buildChrome()
-  -- Captured once, right after buildChrome() -- every field's getter/
-  -- setter closure below captures this small indirection table, not
-  -- `runtime` itself, matching app/pages/pids.lua's own convention (see
-  -- its comment, and app/page_runtime.lua's PageRuntime:dispose(), for
-  -- why: Ethos retains some closures past this page's own lifetime, and
-  -- dataRef -- unlike the full runtime -- gets its contents cleared on
-  -- dispose, so whatever Ethos keeps alive stays small).
+  -- Captured right after buildChrome(), not closing over `runtime` in the
+  -- field closures -- see app/pages/pids.lua's comment on why dataRef/
+  -- controlRef are the safe indirections (Ethos retains some form
+  -- callbacks past this page's lifetime).
   local dataRef = runtime.dataRef
-  -- Same reasoning, for markDirty(): controlRef.runtime gets nilled on
-  -- dispose, so a retained closure here only pins this tiny table, never
-  -- the disposed PageRuntime itself.
   local controlRef = runtime.controlRef
   local function markDirty()
     local rt = controlRef.runtime
     if rt then rt:markDirty() end
   end
 
-  -- Column header line, matching app/pages/pids.lua's own P/I/D/F/O/B
-  -- header convention: a blank-but-non-empty label (" ", not "") so this
-  -- line reserves the same row-label gutter width as the axis rows below
-  -- (an empty "" label reserves none, throwing the 3-slot column math out
-  -- of alignment -- see app/pages/pids.lua's own comment for the
-  -- confirmed-live original discovery of this).
-  local headerLine = form.addLine(" ")
-  local headerSlots = form.getFieldSlots(headerLine, {0, 0, 0})
-
-  -- Shows the (single, fixed) rate table's name in that same row-label
-  -- gutter, in place of the blank " " -- matching the original suite's
-  -- own app/modules/rates/rates.lua, which renders formdata.name at the
-  -- top-left of this exact header row (its col_0). Static now, not read
-  -- from dataRef: there is only ever one table (see this file's own
-  -- header comment), so unlike the pre-rewrite version this never needs
-  -- correcting once real data loads. headerSlots[1].x is already a
-  -- known-good boundary (it's what right-aligns the "RC Rate" title
-  -- correctly below), so it doubles as the right edge of this rect --
-  -- same "true left edge to the first known-good boundary" idiom
-  -- app/header.lua's own buildTitleRect() uses for the page title, and
-  -- for the same reason: form.getFieldSlots()'s own slot 1 x/w is not
-  -- reliable to use directly for an overlaid static text (see that
-  -- file's header comment for the live bug that taught this).
-  local rateTableRect = {x = 0, y = headerSlots[1].y, w = headerSlots[1].x, h = headerSlots[1].h}
-  form.addStaticText(headerLine, rateTableRect, "@i18n(app.modules.rates.tbl_rotorflight)@", LEFT)
-
-  for i, column in ipairs(COLUMNS) do
-    form.addStaticText(headerLine, headerSlots[i], column.title, RIGHT)
+  local fullStickFields = nil
+  local function updateFullStick()
+    if not fullStickFields then return end
+    local tuning = dataRef.data.rcTuning or {}
+    for i, axis in ipairs(AXES) do
+      local field = fullStickFields[i]
+      if field and field.value then
+        local ratePercent = rateCurveScale.toDisplayInt(
+          tuning[rateKey(axis)] or 0, "rcRate", "main")
+        field:value(string.format(FULL_STICK_FMT, ratePercent * DPS_PER_RATE_PERCENT))
+      end
+    end
   end
 
-  for _, row in ipairs(ROWS) do
-    local line = form.addLine(row.label)
-    local slots = form.getFieldSlots(line, {0, 0, 0})
-    for colIndex, column in ipairs(COLUMNS) do
-      local key = fieldKeyFor(column.role, row.axis)
-      local minVal, maxVal, decimals = rateCurveScale.displayBounds(column.role, row.axisClass)
-      local field = form.addNumberField(line, slots[colIndex], minVal, maxVal,
+  local fieldsBuilt = false
+  buildFields = function()
+    if fieldsBuilt then return end
+    fieldsBuilt = true
+
+    local baseMode = dataRef.data.baseMode or {}
+    local rateInUse = modeRanges.rateInUse(baseMode, dataRef.data.modes)
+
+    -- Column header row: Roll / Pitch / Yaw. A blank-but-non-empty label
+    -- (" ", not "") reserves the row-label gutter so the slots line up with
+    -- the rows below (same convention as app/pages/pids.lua).
+    local headerLine = form.addLine(" ")
+    local headerSlots = form.getFieldSlots(headerLine, {0, 0, 0})
+    for i, axis in ipairs(AXES) do
+      form.addStaticText(headerLine, headerSlots[i], axis.label, RIGHT)
+    end
+
+    -- Throw row (DAMPED/MANUAL; also the RATE feedforward match).
+    local throwLine = form.addLine("@i18n(app.modules.rates.throw_modes)@")
+    local throwSlots = form.getFieldSlots(throwLine, {0, 0, 0})
+    for i, axis in ipairs(AXES) do
+      fieldLayout.buildField(runtime, throwLine, throwSlots[i], {
+        key = axis.key .. "_throw",
+        source = "baseMode",
+      })
+    end
+
+    fullStickFields = nil
+    if rateInUse then
+      -- Rate % row.
+      local rateLine = form.addLine("@i18n(app.modules.rates.rate_modes)@")
+      local rateSlots = form.getFieldSlots(rateLine, {0, 0, 0})
+      local rateMin, rateMax, rateDecimals =
+        rateCurveScale.displayBounds("rcRate", "main")
+      for i, axis in ipairs(AXES) do
+        local key = rateKey(axis)
+        local field = form.addNumberField(rateLine, rateSlots[i], rateMin, rateMax,
+          function()
+            local tuning = dataRef.data.rcTuning
+            return rateCurveScale.toDisplayInt(tuning and tuning[key] or 0, "rcRate", "main")
+          end,
+          function(value)
+            markDirty()
+            local tuning = dataRef.data.rcTuning
+            if tuning then
+              tuning[key] = rateCurveScale.fromDisplayInt(value, "rcRate", "main")
+            end
+            updateFullStick()
+          end)
+        field:decimals(rateDecimals)
+        if field.step then
+          field:step(rateCurveScale.displayStep("rcRate", "main"))
+        end
+        field:default(rateCurveScale.defaultDisplayInt("rcRate", axis.axis, "main"))
+        runtime:registerField("rcTuning:" .. key, field)
+      end
+
+      -- Full-stick deg/s the Rate % values give, read-only under Rate.
+      local fullStickLine = form.addLine("@i18n(app.modules.rates.full_stick)@")
+      local fullStickSlots = form.getFieldSlots(fullStickLine, {0, 0, 0})
+      fullStickFields = {}
+      for i = 1, #AXES do
+        fullStickFields[i] =
+          form.addStaticText(fullStickLine, fullStickSlots[i], "--", RIGHT)
+      end
+    end
+
+    -- Expo row (shared by the throw and the rate).
+    local expoLabel = rateInUse and "@i18n(app.modules.rates.expo_modes_both)@"
+      or "@i18n(app.modules.rates.expo_modes_throw)@"
+    local expoLine = form.addLine(expoLabel)
+    local expoSlots = form.getFieldSlots(expoLine, {0, 0, 0})
+    local expoMin, expoMax, expoDecimals =
+      rateCurveScale.displayBounds("expo", "main")
+    for i, axis in ipairs(AXES) do
+      local key = expoKey(axis)
+      local field = form.addNumberField(expoLine, expoSlots[i], expoMin, expoMax,
         function()
-          return rateCurveScale.toDisplayInt(dataRef.data[key], column.role, row.axisClass)
+          local tuning = dataRef.data.rcTuning
+          return rateCurveScale.toDisplayInt(tuning and tuning[key] or 0, "expo", "main")
         end,
         function(value)
           markDirty()
-          dataRef.data[key] = rateCurveScale.fromDisplayInt(value, column.role, row.axisClass)
+          local tuning = dataRef.data.rcTuning
+          if tuning then
+            tuning[key] = rateCurveScale.fromDisplayInt(value, "expo", "main")
+          end
         end)
-      field:decimals(decimals)
-      if field.step then field:step(rateCurveScale.displayStep(column.role, row.axisClass)) end
-      -- Ethos's own "reset to default" long-press gesture resets to
-      -- whatever :default() was last given -- see app/pages/pids.lua's
-      -- own comment on the same call. Values are wingflight-firmware's
-      -- recommended rate-curve defaults (see lib/rate_curve_scale.lua's
-      -- own DEFAULT_RAW comment for provenance), converted through the
-      -- same toDisplayInt() domain the get()/set() closures above use.
-      field:default(rateCurveScale.defaultDisplayInt(column.role, row.axis, row.axisClass))
-      runtime:registerField(key, field)
+      field:decimals(expoDecimals)
+      if field.step then
+        field:step(rateCurveScale.displayStep("expo", "main"))
+      end
+      field:default(rateCurveScale.defaultDisplayInt("expo", axis.axis, "main"))
+      runtime:registerField("rcTuning:" .. key, field)
     end
+
+    -- Fields built here were not in runtime.fields when loadData()'s own
+    -- "enable every registered field" pass ran, so enable them now
+    -- (same pattern as app/pages/configuration.lua).
+    for _, field in pairs(runtime.fields) do
+      field:enable(true)
+    end
+    updateFullStick()
   end
 
   runtime:loadInitial()

@@ -1,17 +1,16 @@
 -- Behaviour check for MSP2_WING_BASE_MODE_CONFIG /
--- MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E / 0x5F3F), the Throws and Base Mode
+-- MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E / 0x5F3F), the Rates and Base Mode
 -- pages, and the DAMPED/RATE flight-mode naming.
 --
 -- Run it:
 --     lua5.4 bin/base_mode_config/verify_base_mode_config.lua
 --
 -- The wire sizes and order are transcribed from wingflight-firmware's
--- src/main/msp/msp.c: the read reply is U8 payload version 2, rate_default,
--- U8 x3 stick_throw, U8 x3 throw_expo, U8 x3 gyro_authority, U8 x3
--- iterm_stick_limit, U8 status flags = 15 bytes. The write is the same
--- settings without version or status = 13 bytes. The pages reject any other
--- length or version so saving cannot write a decoded wrong layout back to the
--- FC.
+-- src/main/msp/msp.c: the read reply is U8 payload version 3, rate_default,
+-- U8 x3 stick_throw, U8 x3 gyro_authority, U8 x3 iterm_stick_limit,
+-- U8 status flags = 12 bytes. The write is the same settings without version
+-- or status = 10 bytes. The pages reject any other length or version so
+-- saving cannot write a decoded wrong layout back to the FC.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -49,6 +48,7 @@ end
 local requireModule = package.loaded["wfsuite.lib.require"]
 local codec = requireModule("lib/msp_base_mode_config.lua")
 local pidTuning = requireModule("lib/msp_pid_tuning.lua")
+local modeRanges = requireModule("lib/msp_mode_ranges.lua")
 
 local function readFile(path)
   local f = io.open(path, "rb")
@@ -73,13 +73,13 @@ print("case 1: commands, lengths and payload version match the firmware handler"
 
 check("read is MSP2_WING_BASE_MODE_CONFIG (0x5F3E)", codec.READ_COMMAND == 0x5F3E, codec.READ_COMMAND)
 check("write is MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3F)", codec.WRITE_COMMAND == 0x5F3F, codec.WRITE_COMMAND)
-check("PAYLOAD_VERSION is 2", codec.PAYLOAD_VERSION == 2, codec.PAYLOAD_VERSION)
-check("VALID_REPLY_BYTES is 15", codec.VALID_REPLY_BYTES == 15, codec.VALID_REPLY_BYTES)
-check("13 writable fields", #codec.FIELDS == 13, #codec.FIELDS)
+check("PAYLOAD_VERSION is 3", codec.PAYLOAD_VERSION == 3, codec.PAYLOAD_VERSION)
+check("VALID_REPLY_BYTES is 12", codec.VALID_REPLY_BYTES == 12, codec.VALID_REPLY_BYTES)
+check("10 writable fields", #codec.FIELDS == 10, #codec.FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 15 bytes", #sim == 15, #sim)
-check("simulatorResponse carries payload version 2", sim[1] == 2, sim[1])
+check("simulatorResponse is 12 bytes", #sim == 12, #sim)
+check("simulatorResponse carries payload version 3", sim[1] == 3, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
 check("simulatorResponse carries the 41/33/30 throw defaults",
@@ -92,25 +92,22 @@ check("field meta carries the 41/33/30 throw defaults",
 -- ---------------------------------------------------------------------------
 print("case 2: decode and encode are the firmware's byte order")
 
--- version 2, rate_default 1, throws 60/50/40, expo 25/35/45, gyro 50/55/60,
+-- version 3, rate_default 1, throws 60/50/40, gyro 50/55/60,
 -- iterm 10/20/30, status 0x03.
 local REPLY = {
-  2, 1,
+  3, 1,
   60, 50, 40,
-  25, 35, 45,
   50, 55, 60,
   10, 20, 30,
   0x03,
 }
-check("fixture is 15 bytes", #REPLY == 15, #REPLY)
+check("fixture is 12 bytes", #REPLY == 12, #REPLY)
 
 local data = codec.decode(copy(REPLY))
-check("decodes version", data.version == 2, data.version)
+check("decodes version", data.version == 3, data.version)
 check("decodes rate_default", data.rate_default == 1, data.rate_default)
 check("decodes roll/pitch/yaw throw",
   data.roll_throw == 60 and data.pitch_throw == 50 and data.yaw_throw == 40)
-check("decodes roll/pitch/yaw throw_expo",
-  data.roll_throw_expo == 25 and data.pitch_throw_expo == 35 and data.yaw_throw_expo == 45)
 check("decodes roll/pitch/yaw gyro_authority",
   data.roll_gyro_authority == 50 and data.pitch_gyro_authority == 55 and data.yaw_gyro_authority == 60)
 check("decodes roll/pitch/yaw iterm_stick_limit",
@@ -119,40 +116,43 @@ check("decodes status flags", data.status == 0x03, data.status)
 check("validReply accepts the fixture", codec.validReply(data) == true)
 
 local payload = codec.encode(data)
-check("encode gives exactly 13 bytes", #payload == 13, #payload)
-local same = #payload == 13
-for i = 1, 13 do same = same and payload[i] == REPLY[i + 1] end
+check("encode gives exactly 10 bytes", #payload == 10, #payload)
+local same = #payload == 10
+for i = 1, 10 do same = same and payload[i] == REPLY[i + 1] end
 check("encode is the reply without version or status", same,
   table.concat(payload, ","))
-check("empty encode still gives 13 bytes", #codec.encode({}) == 13, #codec.encode({}))
+check("empty encode still gives 10 bytes", #codec.encode({}) == 10, #codec.encode({}))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
 
 local short = {}
-for i = 1, 14 do short[i] = REPLY[i] end
+for i = 1, 11 do short[i] = REPLY[i] end
 local shortData = codec.decode(copy(short))
-check("14-byte reply is marked incomplete", shortData.complete == false)
-check("validReply refuses a 14-byte reply", codec.validReply(shortData) == false)
+check("11-byte reply is marked incomplete", shortData.complete == false)
+check("validReply refuses an 11-byte reply", codec.validReply(shortData) == false)
 
 local wrongVersion = copy(REPLY)
-wrongVersion[1] = 1
-check("validReply refuses payload version 1", codec.validReply(codec.decode(wrongVersion)) == false)
+wrongVersion[1] = 2
+check("validReply refuses payload version 2", codec.validReply(codec.decode(wrongVersion)) == false)
 check("validReply refuses nil", codec.validReply(nil) == false)
 
 -- ---------------------------------------------------------------------------
 print("case 4: pages, menu rows and field ranges")
 
-local throwsPage = readFile(SUITE .. "/app/pages/throws.lua")
+local ratesPage = readFile(SUITE .. "/app/pages/rates.lua")
 local baseModePage = readFile(SUITE .. "/app/pages/base_mode.lua")
 local menuData = readFile(SUITE .. "/app/menu_data.lua")
 
-check("Throws page uses the base-mode codec",
-  contains(throwsPage, "lib/msp_base_mode_config.lua"))
-check("Throws page is rate-profile scoped",
-  contains(throwsPage, 'profileField = "rateProfile"'))
-check("Throws page validates the reply", contains(throwsPage, "validateRead = baseModeConfig.validReply"))
-check("Throws page is armed-gated", contains(throwsPage, "isMspPage = true"))
+check("Rates page uses the base-mode, rc-tuning and mode-range codecs",
+  contains(ratesPage, "lib/msp_base_mode_config.lua")
+  and contains(ratesPage, "lib/msp_rc_tuning.lua")
+  and contains(ratesPage, "lib/msp_mode_ranges.lua"))
+check("Rates page is rate-profile scoped",
+  contains(ratesPage, 'profileField = "rateProfile"'))
+check("Rates page validates the base-mode reply",
+  contains(ratesPage, "validate = baseModeConfig.validReply"))
+check("Rates page is armed-gated", contains(ratesPage, "isMspPage = true"))
 check("Base Mode page uses the base-mode codec",
   contains(baseModePage, "lib/msp_base_mode_config.lua"))
 check("Base Mode page is PID-profile scoped",
@@ -162,11 +162,14 @@ check("Base Mode page is armed-gated", contains(baseModePage, "isMspPage = true"
 
 for _, key in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
-  "roll_throw_expo", "pitch_throw_expo", "yaw_throw_expo",
 }) do
   local suffix = key:gsub("^roll_", ""):gsub("^pitch_", ""):gsub("^yaw_", "")
-  check("Throws page builds " .. key, contains(throwsPage, 'suffix = "' .. suffix .. '"'))
+  check("Rates page builds " .. key, contains(ratesPage, '"_' .. suffix .. '"'))
 end
+check("Rates page has no throw_expo row", not contains(ratesPage, "throw_expo"))
+check("Rates page has a full-stick deg/s row", contains(ratesPage, "full_stick_fmt"))
+check("Rates page hides the Rate row when RATE is not in use",
+  contains(ratesPage, "rateInUse") and contains(ratesPage, "modeRanges.rateInUse"))
 for _, key in ipairs({"rate_default"}) do
   check("Base Mode page exposes " .. key, contains(baseModePage, '"' .. key .. '"'))
 end
@@ -179,16 +182,53 @@ for _, axis in ipairs({"roll", "pitch", "yaw"}) do
     contains(baseModePage, 'axis = "' .. axis .. '"'))
 end
 
-local throwsRow = menuData and menuData:match("[^\n]*app/pages/throws%.lua[^\n]*")
+local ratesRow = menuData and menuData:match("[^\n]*app/pages/rates%.lua[^\n]*")
 local baseRow = menuData and menuData:match("[^\n]*app/pages/base_mode%.lua[^\n]*")
-check("Throws menu row present", throwsRow ~= nil)
+local throwsRow = menuData and menuData:match("[^\n]*app/pages/throws%.lua[^\n]*")
+check("Rates menu row present", ratesRow ~= nil)
 check("Base Mode menu row present", baseRow ~= nil)
-for label, row in pairs({throws = throwsRow, base_mode = baseRow}) do
+check("Throws page and menu row are gone", throwsRow == nil
+  and readFile(SUITE .. "/app/pages/throws.lua") == nil)
+for label, row in pairs({rates = ratesRow, base_mode = baseRow}) do
   if row then
     local icon = row:match('lcd%.loadMask%("([^"]+)"%)')
     check(label .. " menu icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
   end
 end
+
+-- Same rateInUse rule as the Configurator's Rates tab.
+check("rateInUse false when DAMPED is default and RATE has no range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, {ranges = {}, extras = {}}) == false)
+check("rateInUse true when rate_default is on",
+  modeRanges.rateInUse({rate_default = 1, status = 0}, nil) == true)
+check("rateInUse true when RATE is currently flown (status bit 0)",
+  modeRanges.rateInUse({rate_default = 0, status = 1}, nil) == true)
+local activeRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 1700, ["end"] = 2100}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
+}
+local emptyRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
+}
+local linkedRate = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 66, modeLogic = 0, linkedTo = 12}},
+}
+local wrongLink = {
+  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
+  extras = {{id = 1, modeLogic = 0, linkedTo = 12}},
+}
+check("rateInUse true with a configured RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, activeRate) == true)
+check("rateInUse false for an empty RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, emptyRate) == false)
+check("rateInUse true for a linked RATE range",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, linkedRate) == true)
+check("rateInUse ignores a link whose extra id does not match",
+  modeRanges.rateInUse({rate_default = 0, status = 0}, wrongLink) == false)
+check("rateInUse true when base mode is unavailable",
+  modeRanges.rateInUse(nil, nil) == true)
 
 check("F gain field meta is 0-200, default 65",
   pidTuning.FIELD_META.roll_f.min == 0 and pidTuning.FIELD_META.roll_f.max == 200
@@ -221,8 +261,8 @@ check("Dashboard falls back to DAMPED",
 local enI18n = readFile(ROOT .. "/bin/i18n/json/en.json")
 check("English locale has Damped/Rate mode names",
   contains(enI18n, '"mode_damped"') and contains(enI18n, '"mode_rate"'))
-check("English locale has Throws and Base Mode sections",
-  contains(enI18n, '"throws"') and contains(enI18n, '"base_mode"'))
+check("English locale has Base Mode and Rates sections",
+  contains(enI18n, '"base_mode"') and contains(enI18n, '"rates"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",
@@ -239,7 +279,7 @@ print("case 6: configKeys encodes the firmware's tune identity inputs")
 
 local throwKey, axisKey = codec.configKeys(data)
 check("configKeys returns the base-101 throw config key",
-  throwKey == 635850520755, throwKey)
+  throwKey == 617150, throwKey)
 check("configKeys returns the base-101 axis config key",
   axisKey == 531290269225, axisKey)
 
@@ -258,7 +298,6 @@ check("identical replies give identical keys",
 
 for _, field in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
-  "roll_throw_expo", "pitch_throw_expo", "yaw_throw_expo",
 }) do
   local changedThrow, changedAxis = keysWith(field, data[field] + 1)
   check("changing " .. field .. " changes only the throw key",

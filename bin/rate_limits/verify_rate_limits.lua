@@ -6,9 +6,9 @@
 --     lua5.4 bin/rate_limits/verify_rate_limits.lua --self-test
 --
 -- What it drives: the real lib/rate_curve_scale.lua. The expected limits are the
--- firmware's constants in src/main/fc/rc_rates.h:25-27 (CONTROL_RATE_CONFIG_RC_RATES_MAX,
--- _SUPER_RATE_MAX, _RC_EXPO_MAX), one set for every rate table, as
--- validateAndFixRatesSettings() clamps them (src/main/config/config.c:197-206).
+-- firmware's constants in src/main/fc/rc_rates.h (CONTROL_RATE_CONFIG_RC_RATES_MAX,
+-- _RC_EXPO_MAX), as validateAndFixRatesSettings() clamps them
+-- (src/main/config/config.c).
 --
 -- --self-test puts back the flat 255 ceiling (the behaviour before this fix) and
 -- requires the value checks to go red.
@@ -35,10 +35,10 @@ local function check(label, ok, detail)
   return ok
 end
 
--- Firmware limits per role (raw bytes), from src/main/fc/rc_rates.h:25-27.
-local FIRMWARE = {rcRate = 200, srate = 100, expo = 100}
-local ROLES = {"rcRate", "srate", "expo"}
-local AXIS_CLASSES = {"main", "col"}
+-- Firmware limits per role (raw bytes), from src/main/fc/rc_rates.h.
+local FIRMWARE = {rcRate = 200, expo = 100}
+local ROLES = {"rcRate", "expo"}
+local AXIS_CLASSES = {"main"}
 
 local function loadModule(text)
   local chunk, err
@@ -58,8 +58,8 @@ local function moduleUnderTest()
   local f = assert(io.open(ROOT .. "/src/wfsuite/lib/rate_curve_scale.lua", "r"))
   local text = f:read("a")
   f:close()
-  local mutated, n = text:gsub("local RAW_LIMITS = {\n  rcRate = 200,\n  srate = 100,\n  expo = 100,\n}",
-    "local RAW_LIMITS = {rcRate = 255, srate = 255, expo = 255}")
+  local mutated, n = text:gsub("local RAW_LIMITS = {[^}]*}",
+    "local RAW_LIMITS = {rcRate = 255, expo = 255}", 1)
   assert(n == 1, "self-test could not find the RAW_LIMITS table")
   return loadModule(mutated)
 end
@@ -78,6 +78,15 @@ if SELF_TEST then
 end
 
 print("Rate limits: lib/rate_curve_scale.lua")
+
+do
+  local rateMin, rateMax = m.displayBounds("rcRate", "main")
+  local expoMin, expoMax = m.displayBounds("expo", "main")
+  check("Rate % is displayed as raw percent (1-200) and Expo as 0-100",
+    rateMin == 1 and rateMax == 200 and expoMin == 0 and expoMax == 100,
+    string.format("%s-%s / %s-%s", tostring(rateMin), tostring(rateMax),
+      tostring(expoMin), tostring(expoMax)))
+end
 
 do
   local allMatch, first = true, nil

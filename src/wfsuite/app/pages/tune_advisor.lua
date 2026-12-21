@@ -164,7 +164,7 @@ local FF_HOT = 1.15
 local FF_LOW = 0.85
 local FF_STEP_MAX = 0.2         -- change F (and RC Rate) by at most 20% per step
 local RC_RATE_MAX = 200         -- CONTROL_RATE_CONFIG_RC_RATES_MAX
-local RC_RATE_DPS = 5           -- the Rates page shows RC Rate as raw x 5 deg/s
+local RC_RATE_DPS = 5           -- full-stick deg/s per Rate % unit
 
 -- Throttle fact
 local BAND_MIN_COUNT = 300
@@ -329,7 +329,7 @@ local function advise(a, axis, name, pilotP, actions, whys, changes, own)
         round(math.abs(a.rcRate / own.rcRate - 1) * 100)))
     elseif fits and newRate ~= a.rcRate then
       change(string.format(T.actFFmt, name, a.F, newF), "F", a.F, newF)
-      change(string.format(T.actRateFmt, name, a.rcRate * RC_RATE_DPS, newRate * RC_RATE_DPS),
+      change(string.format(T.actRateFmt, name, a.rcRate, newRate),
         "rcRate", a.rcRate, newRate)
       why(hot and T.whyFast or T.whySlow)
       why(T.whyKeepFeel)
@@ -346,7 +346,7 @@ local function advise(a, axis, name, pilotP, actions, whys, changes, own)
       local newRate = round(a.rcRate * k)
       local fits = inRange("rcRate", axis, newRate)
       if fits then
-        change(string.format(T.actRateFmt, name, a.rcRate * RC_RATE_DPS, newRate * RC_RATE_DPS),
+        change(string.format(T.actRateFmt, name, a.rcRate, newRate),
           "rcRate", a.rcRate, newRate)
       end
       why(string.format(T.whyFullFmt, a.rcRate * RC_RATE_DPS, a.fullMaxRate))

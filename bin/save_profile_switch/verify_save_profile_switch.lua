@@ -115,12 +115,29 @@ _G.KEY_ENTER_LONG, _G.KEY_RTN_BREAK, _G.KEY_EXIT_BREAK, _G.KEY_ENTER_BREAK = 5, 
 -- ── the FC ─────────────────────────────────────────────────────────────
 
 local STATUS, PID_READ, PID_WRITE, RATE_READ, RATE_WRITE, EEPROM = 101, 112, 202, 111, 204, 250
-local WRITE_TO_READ = { [PID_WRITE] = PID_READ, [RATE_WRITE] = RATE_READ }
+local MODE_RANGES, MODE_RANGES_EXTRA = 34, 238
+local BASE_READ, BASE_WRITE = 0x5F3E, 0x5F3F
+local WRITE_TO_READ = {
+  [PID_WRITE] = PID_READ,
+  [RATE_WRITE] = RATE_READ,
+  [BASE_WRITE] = BASE_READ,
+}
 
 local codecs = {
   [PID_READ] = assert(loadfile("lib/msp_pid_tuning.lua"))(),
   [RATE_READ] = assert(loadfile("lib/msp_rc_tuning.lua"))(),
+  [BASE_READ] = assert(loadfile("lib/msp_base_mode_config.lua"))(),
 }
+
+-- A RATE range (box 66) on AUX3, so the Rates page builds its Rate row.
+local MODE_RANGES_REPLY = {66, 2, 20, 60}
+for _ = 1, 19 do
+  for _ = 1, 4 do MODE_RANGES_REPLY[#MODE_RANGES_REPLY + 1] = 0 end
+end
+local MODE_RANGES_EXTRA_REPLY = {20, 66, 0, 0}
+for _ = 1, 19 do
+  for _ = 1, 3 do MODE_RANGES_EXTRA_REPLY[#MODE_RANGES_EXTRA_REPLY + 1] = 0 end
+end
 local statusCodec = assert(loadfile("lib/msp_status.lua"))()
 
 local function copy(t)
@@ -137,10 +154,11 @@ end
 -- fc.pid / fc.rate are the active profiles
 local fc
 local function resetFc()
-  fc = { pid = 1, rate = 1, records = { [PID_READ] = {}, [RATE_READ] = {} } }
+  fc = { pid = 1, rate = 1, records = { [PID_READ] = {}, [RATE_READ] = {}, [BASE_READ] = {} } }
   for p = 1, 2 do
     fc.records[PID_READ][p] = fixture(PID_READ)
     fc.records[RATE_READ][p] = fixture(RATE_READ)
+    fc.records[BASE_READ][p] = fixture(BASE_READ)
   end
 end
 
@@ -212,11 +230,23 @@ local function pump(hook, wakeup)
       m.processReply(m, statusReply())
     elseif WRITE_TO_READ[m.command] then
       local r = WRITE_TO_READ[m.command]
-      fc.records[r][activeOf(r)] = copy(m.payload)
+      if r == BASE_READ then
+        -- The read record has a version byte before the write payload and status after.
+        local record = {3}
+        for _, byte in ipairs(m.payload or {}) do record[#record + 1] = byte end
+        record[#record + 1] = 0
+        fc.records[BASE_READ][activeOf(BASE_READ)] = record
+      else
+        fc.records[r][activeOf(r)] = copy(m.payload)
+      end
       if switchAfter then fc.pid, fc.rate = 2, 2 end
       if action == "lost" then m.errorHandler("max_retries") else m.processReply(m, {}) end
     elseif codecs[m.command] then
       m.processReply(m, copy(fc.records[m.command][activeOf(m.command)]))
+    elseif m.command == MODE_RANGES then
+      m.processReply(m, MODE_RANGES_REPLY)
+    elseif m.command == MODE_RANGES_EXTRA then
+      m.processReply(m, MODE_RANGES_EXTRA_REPLY)
     else
       m.processReply(m, {})   -- EEPROM
     end
@@ -254,8 +284,15 @@ end
 -- Each save changes one field of the page's record to NEW
 local NEW = 77
 local PAGES = {
-  pids = { file = "app/pages/pids.lua", read = PID_READ, write = PID_WRITE, field = "roll_p" },
-  rates = { file = "app/pages/rates.lua", read = RATE_READ, write = RATE_WRITE, field = "rcRates_1" },
+  pids = {
+    file = "app/pages/pids.lua", read = PID_READ, write = PID_WRITE, field = "roll_p",
+    writes = { PID_WRITE }, sequence = "101,202,250",
+  },
+  rates = {
+    file = "app/pages/rates.lua", read = RATE_READ, write = RATE_WRITE,
+    source = "rcTuning", field = "rcRates_1", writes = { BASE_WRITE, RATE_WRITE },
+    sequence = "101," .. BASE_WRITE .. ",101," .. RATE_WRITE .. ",250",
+  },
 }
 
 local function openPage(name)
@@ -275,7 +312,11 @@ local function openPage(name)
   publishSession()
   pump(nil, opts.wakeup)
   local rt = lastRuntime
-  rt.data[page.field] = NEW
+  if page.source then
+    rt.data[page.source][page.field] = NEW
+  else
+    rt.data[page.field] = NEW
+  end
   rt:markDirty()
   return rt, opts, page
 end
@@ -307,8 +348,14 @@ for _, name in ipairs({ "pids", "rates" }) do
     local sent, retries = save(rt, opts)
     check("the record lands in profile 1", wrote(page, 1))
     check("MSP_STATUS is asked before the write, then the commit",
-      table.concat(sent, ",") == "101," .. page.write .. ",250", table.concat(sent, ","))
-    check("the write leaves the queue once", #retries == 1 and retries[1] == 0)
+      table.concat(sent, ",") == page.sequence, table.concat(sent, ","))
+    check("the write leaves the queue once",
+      #retries == #page.writes and (function()
+        for i = 1, #retries do
+          if retries[i] ~= 0 or count(sent, page.writes[i]) ~= 1 then return false end
+        end
+        return true
+      end)())
     check("no save error", not reported(SAVE_FAILED), lastDialog())
     if opts.cleanup then opts.cleanup() end
   end
@@ -318,7 +365,9 @@ for _, name in ipairs({ "pids", "rates" }) do
     local rt, opts, page = openPage(name)
     fc.pid, fc.rate = 2, 2
     local sent = save(rt, opts)
-    check("nothing is written", not wrote(page, 1) and not wrote(page, 2) and not has(sent, page.write),
+    local wroteAny = false
+    for _, cmd in ipairs(page.writes) do wroteAny = wroteAny or has(sent, cmd) end
+    check("nothing is written", not wrote(page, 1) and not wrote(page, 2) and not wroteAny,
       table.concat(sent, ","))
     check("nothing is committed", not has(sent, EEPROM))
     check("reported as a failed save", reported(SAVE_FAILED), lastDialog())
@@ -335,6 +384,10 @@ for _, name in ipairs({ "pids", "rates" }) do
     check("the write is not resent into profile 2", count(sent, page.write) == 1 and not wrote(page, 2),
       table.concat(sent, ","))
     check("nothing is committed", not has(sent, EEPROM))
+    if page.writes[1] ~= page.write then
+      check("the earlier base-mode write also stays in profile 1",
+        count(sent, page.writes[1]) == 1)
+    end
     if opts.cleanup then opts.cleanup() end
   end
 end

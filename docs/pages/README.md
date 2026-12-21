@@ -8,7 +8,7 @@ sidebar_label: Pages
 Reference documentation for each configuration and settings page reachable
 within the WFSuite Ethos system tool.
 
-**Coverage:** 92 reachable pages in navigation hierarchy. Drafts require review.
+**Coverage:** 91 reachable pages in navigation hierarchy. Drafts require review.
 
 The *Conditions* column names what hides, greys out or locks a page; the sentences
 and structure follow [_template.md](../_template.md).
@@ -23,8 +23,7 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | Page | File | Conditions | Status |
 | --- | --- | --- | --- |
 | PIDs | [flight_tuning/pids.md](flight_tuning/pids.md) | Requires a running background task and a flight controller connection. | draft |
-| Rates | [flight_tuning/rates.md](flight_tuning/rates.md) | Requires a running background task and a flight controller connection. | draft |
-| Throws | [flight_tuning/throws.md](flight_tuning/throws.md) | Requires a running background task and a flight controller connection. | reviewed |
+| Rates | [flight_tuning/rates.md](flight_tuning/rates.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Flight Feel | [flight_tuning/master_gains.md](flight_tuning/master_gains.md) | Requires a running background task and a flight controller connection. | draft |
 | Base Mode | [flight_tuning/base_mode.md](flight_tuning/base_mode.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Tune Advisor | [flight_tuning/tune_advisor.md](flight_tuning/tune_advisor.md) | Requires a running background task and a flight controller connection. | reviewed |

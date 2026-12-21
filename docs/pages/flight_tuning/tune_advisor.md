@@ -22,7 +22,7 @@ or make them yourself on *PIDs*, *Rates* or *Flight Feel*. Then fly again and co
 
 The flight controller counts only armed, airborne RATE flight. Time in DAMPED, ANGLE, ATT HOLD, TRAINER, the GPS modes,
 failsafe, MANUAL or PASSTHROUGH is left out. The page combines up to the last 5 flights flown with the same tune
-as the newest one: a flight before a change to P, F, B, Relax or RC Rate on that axis, or to the throws of its rate
+as the newest one: a flight before a change to P, F, B, Relax or Rate % on that axis, or to the throws of its rate
 profile or the Gyro authority or I-term stick limit of its PID profile, is left out, because the advice is worked
 out against the tune you fly now. A flight on another PID or rate profile is left out too, even with the same
 values on that axis, and flights are only combined when the radio knew both profiles. A flight that ended on
@@ -68,20 +68,20 @@ newer firmware".
 | Flight data | Minutes and seconds of rate flight in the flights combined, and how many of the last 5 that is, for example "1m 53s, 2/5 flights". |
 | Response | How fast the model turns compared with the rate the stick asks for, for example "53% faster than asked". "Needs more flying" shows how much data is still needed; "Too uneven to judge" is common on pitch in 3D flying. |
 | Stops | How much the model bounces back after you centre the stick, as a share of the turn rate. Needs 10 stops. |
-| Suggested changes | Up to three changes, each named by the page and setting to change and in the units that page shows, for example *PIDs > Roll > F: 100 -> 80* and *Rates > Roll > RC Rate: 350 -> 440*. When there is something to change, a last line says *Save* writes them. After they are written, this shows "Changes saved to the flight controller" until the next flight is saved. |
+| Suggested changes | Up to three changes, each named by the page and setting to change and in the units that page shows, for example *PIDs > Roll > F: 100 -> 80* and *Rates > Roll > Rate %: 50 -> 63*. When there is something to change, a last line says *Save* writes them. After they are written, this shows "Changes saved to the flight controller" until the next flight is saved. |
 | Why | The reason for each change, and a fact worth knowing when there is room (for example how much faster the model turns at high throttle). |
 | Save button | Writes the suggested changes for the shown axis to the flight controller. Enabled only while connected, disarmed and with a change to make. See *Applying the changes* below. |
 | Tool button | Erases this model's saved flights, and the flight controller's current measurements, after asking to confirm. |
 
 The suggestions follow these rules:
 
-- **Turns faster or slower than asked** (more than 15% off): change F and RC Rate by the same amount in
+- **Turns faster or slower than asked** (more than 15% off): change F and Rate % by the same amount in
   opposite directions. The stick moves the surfaces as far as before, but now asks for the rate the model
-  really flies. One step changes F by at most 20%. F and RC Rate stay between 60% and 167% of your own values, which
+  really flies. One step changes F by at most 20%. F and Rate % stay between 60% and 167% of your own values, which
   allows two steps either way; your own value is the last one you set by hand, worked out from `changes.csv` as for
-  P. Past that the page gives no F step and the reasons say how far F or RC Rate already is: set them on *PIDs* or
+  P. Past that the page gives no F step and the reasons say how far F or Rate % already is: set them on *PIDs* or
   *Rates* to go further. A step back toward your own value is always given.
-- **Full stick asks for more roll rate than the model reaches** (roll only), with the surfaces at their limit: lower RC Rate
+- **Full stick asks for more roll rate than the model reaches** (roll only), with the surfaces at their limit: lower Rate %
   toward what the model reaches, by at most 20% per step, or add surface throw.
 - **Stops bounce back 12% or more**: if the I-term pushes back, raise *Flight Feel > Relax* by one. If F does not
   match yet, fix F first. Otherwise the controller is barely braking the stop: raise P by 20% (or add B). The
@@ -89,8 +89,8 @@ The suggestions follow these rules:
   hand: the page works it out from `changes.csv` (see below), and setting P by hand starts the count again. If stops
   still bounce back after that, the reasons say "P is already ...% above your setting. Check the mechanics."
   More P will not fix it.
-- **A change would go past a setting's limit** (F below 0 or above 200, P above 1000, RC Rate above 1000 deg/s): the
-  page does not suggest it, or any change that goes with it (F is never suggested without its RC Rate). Instead,
+- **A change would go past a setting's limit** (F below 0 or above 200, P above 1000, Rate % above 200): the
+  page does not suggest it, or any change that goes with it (F is never suggested without its Rate %). Instead,
   the reasons say "The change needed goes past a setting's limit." Look for the cause outside the tune, for
   example surface throw or linkages.
 
@@ -101,7 +101,7 @@ The suggestions follow these rules:
 1. **Reading current settings**: reads PIDs, Flight Feel and Rates from the flight controller. A failed or short
    read stops here and nothing is changed.
 2. It checks that the flight controller still holds the tune these flights were flown with: the same PID and rate
-   profile, the same P, F, B, Relax and RC Rate on that axis, and, when the history recorded them, the same throws
+   profile, the same P, F, B, Relax and Rate % on that axis, and, when the history recorded them, the same throws
    and Gyro authority and I-term stick limit. If anything differs (you changed it by hand, switched profile, or
    already applied this advice), it stops and nothing is changed: fly again on the current settings. It also stops
    if a new value is out of range or the model is armed.
@@ -135,7 +135,7 @@ Once an Apply leaves `changes.csv` above 16 KiB, it is started afresh: it keeps 
 
 ## Adjustment functions
 
-In-flight adjustments (*Setup* → *Controls* → *Adjustments*) can change settings the advisor compares (P, F, RC Rate
+In-flight adjustments (*Setup* → *Controls* → *Adjustments*) can change settings the advisor compares (P, F, Rate %
 and Relax per axis) and can switch the PID and rate profile. *Save* never switches a profile: it is available only
 while the PID and rate profile of the newest flight are active (when the radio knows them), and stops if they change
 while it reads and writes. The firmware applies an adjustment
@@ -156,10 +156,10 @@ straight away and saves it when you disarm.
   settings (or switched profile) is measured partly on the old value and saved as if flown on the value you ended
   on. If you did use one, press *Clear* and fly again.
 - **Adjusting between flights is fine for what the advisor compares.** A switch (stepped) adjustment is saved at
-  disarm, so the next flight is on a new tune. After a change to P, F, B, RC Rate or Relax the advisor starts again
+  disarm, so the next flight is on a new tune. After a change to P, F, B, Rate % or Relax the advisor starts again
   from it on that axis, as it does after *Save*. Changing throws or the Gyro authority or I-term stick limit on the
-  *Throws* or *Base Mode* pages also starts a new set of flights, and *Save* stops if they were changed after the
-  newest flight. An I or D gain, a master gain, Shape and RC Expo are not among
+  *Rates* or *Base Mode* pages also starts a new set of flights, and *Save* stops if they were changed after the
+  newest flight. An I or D gain, a master gain and Expo are not among
   what it compares: after a change to one of them, the flights from before can stay combined with the next ones, and
   one the flight controller still holds can instead be left out (see *Notes*). Press *Clear* after such a change if
   the advice should rest on the new tune only.
@@ -171,7 +171,7 @@ straight away and saves it when you disarm.
   axis settings of the newest flight when recorded, and each change's
   starting value, so an adjustment to one of those made since the flights stops it with nothing changed, as long
   as the value still differs when *Save* reads it; an adjustment on another axis, or one set back, does not. An
-  adjustment to an I or D gain, a master gain, Shape or RC Expo does not stop it either.
+  adjustment to an I or D gain, a master gain or Expo does not stop it either.
   It asks the flight controller which profiles are active and stops with nothing changed unless they are the ones
   the newest flight was saved under, even when the telemetry does not report them.
   It checks the profiles before each write: a switch before the first write stops it with nothing changed, and a
@@ -206,9 +206,9 @@ straight away and saves it when you disarm.
     tell that apart from the same flight continuing. The reading is then saved beside the earlier flight
     unmarked, and both count.
   - A change the reading does not carry. The tune the radio compares is what the flight controller reports: P, F,
-    B, Relax and RC Rate, plus the rate profile's throws and the PID profile's Gyro authority and I-term stick
+    B, Relax and Rate %, plus the rate profile's throws and the PID profile's Gyro authority and I-term stick
     limit. A change that makes the flight controller start its measurements again but is not among
-    these (an I, D or O gain, a master gain, the PID mode, Shape or RC Expo) erases the earlier flight from
+    these (an I, D or O gain, a master gain, the PID mode, Expo) erases the earlier flight from
     it too. It needs no change back: made between flights it restarts the measurements when you arm, and made
     during a flight it does so on firmware with #270. On that firmware a value the reading does carry, or the
     profile, changed during the flight and set back does the same. A longer next reading on the same profiles and

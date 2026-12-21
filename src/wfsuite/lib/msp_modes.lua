@@ -117,8 +117,9 @@ local BOXNAMES_SIM = {
 }
 
 local function buildModeRangesSim()
-  local response = {1, 0, 216, 40, 0, 0, 80, 120}
-  for _ = 1, 18 do
+  -- ANGLE on AUX1, ARM on AUX1, RATE (box 66) on AUX3.
+  local response = {1, 0, 216, 40, 0, 0, 80, 120, 66, 2, 20, 60}
+  for _ = 1, 17 do
     response[#response + 1] = 0
     response[#response + 1] = 0
     response[#response + 1] = 136
@@ -128,8 +129,8 @@ local function buildModeRangesSim()
 end
 
 local function buildModeRangesExtraSim()
-  local response = {20, 1, 0, 0}
-  for _ = 1, 19 do
+  local response = {20, 1, 0, 0, 0, 0, 0, 66, 0, 0}
+  for _ = 1, 17 do
     response[#response + 1] = 0
     response[#response + 1] = 0
     response[#response + 1] = 0

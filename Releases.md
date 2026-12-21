@@ -1,7 +1,8 @@
 # 0.0.47
 
-Use with firmware that reports MSP API 22.17 (DAMPED base mode); older firmware is refused.
-Add Throws and Base Mode pages: throw and expo for the active rate profile, DAMPED/RATE selection, and gyro authority and I-term stick limit for the active PID profile.
+Use with firmware that reports MSP API 22.17 (DAMPED base mode and Rate %/shared expo); older firmware is refused.
+Add a Base Mode page: DAMPED/RATE selection, and gyro authority and I-term stick limit for the active PID profile.
+Change Rates to show Throw, Rate % and one shared Expo together for the active rate profile (the separate Throws page is gone), show the full-stick deg/s beside Rate %, and hide the Rate row when RATE is not assigned on Modes or the default base mode; remove Shape and the separate Throw Expo.
 Change the Modes page, Setup Wizard, dashboard and flight mode callouts to RATE (box 66) and DAMPED, replacing the retired TRADITIONAL and Normal names.
 Change the F gain range to 0-200% and include the throws and PID axis settings in the Tune Advisor flight identity.
 

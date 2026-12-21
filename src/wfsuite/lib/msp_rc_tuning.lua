@@ -3,27 +3,23 @@
 --
 -- Field order/types confirmed directly against wingflight-firmware's
 -- actual wire serializer (src/main/msp/msp.c's MSP_RC_TUNING/
--- MSP_SET_RC_TUNING cases): field count/order is unchanged from the
--- rotorflight-based guess this replaced -- grouped axis-by-axis (all 5
--- fields of axis 1, then axis 2, etc.), no "wire order differs from
--- struct order" caveat needed. NOT uniform width: every field is U8
--- except accel_limit_1..4, which are U16.
+-- MSP_SET_RC_TUNING cases): grouped axis-by-axis (all 4 fields of axis 1,
+-- then axis 2, etc.), no "wire order differs from struct order" caveat
+-- needed. NOT uniform width: every field is U8 except accel_limit_1..3,
+-- which are U16.
 --
 -- Wingflight MSP API 22.3 dropped the always-zero heli-only placeholder
 -- bytes from this message (`rates_type`, the axis-4 collective block, the
--- axis-4 setpoint boost pair and `cyclic_ring`/`cyclic_polarity`), so every
--- field here is live. The firmware hardcodes a single rate-curve formula
--- (applyWingflightRates() in src/main/fc/rc_rates.c); see
+-- axis-4 setpoint boost pair and `cyclic_ring`/`cyclic_polarity`), and the
+-- rate simplification dropped the per-axis Shape (`rates_N`) byte, so
+-- every field here is live. The firmware hardcodes a single rate-curve
+-- formula (applyWingflightRates() in src/main/fc/rc_rates.c); see
 -- lib/rate_curve_scale.lua.
 --
 -- This module is deliberately raw-wire-values-only, same as every other
--- MSP codec in this project -- it does NOT know about rates_type-
--- dependent display scaling for rcRates_N/rcExpo_N/rates_N (the "curve
--- shape" fields, whose *displayed* units/decimals genuinely depend on
--- which of the 7 rate tables is active -- Betaflight/Raceflight/Kiss/
--- Actual/Quick/Wingflight all reuse the same three wire fields per axis,
--- just interpreted differently). That display-only concern belongs to
--- app/pages/rates.lua, via lib/rate_curve_scale.lua -- kept separate so
+-- MSP codec in this project -- it does NOT know about display scaling for
+-- rcRates_N (Rate %) / rcExpo_N (Expo). That display-only concern belongs
+-- to app/pages/rates.lua, via lib/rate_curve_scale.lua -- kept separate so
 -- this codec stays the same simple "raw bytes in, raw bytes out" shape
 -- as every other lib/msp_*.lua module.
 
@@ -46,9 +42,9 @@ local WRITE_COMMAND = 204
 -- {name, wireType}, in exact wire order.
 local FIELDS = {
 
-  {"rcRates_1", "U8"}, {"rcExpo_1", "U8"}, {"rates_1", "U8"}, {"response_time_1", "U8"}, {"accel_limit_1", "U16"},
-  {"rcRates_2", "U8"}, {"rcExpo_2", "U8"}, {"rates_2", "U8"}, {"response_time_2", "U8"}, {"accel_limit_2", "U16"},
-  {"rcRates_3", "U8"}, {"rcExpo_3", "U8"}, {"rates_3", "U8"}, {"response_time_3", "U8"}, {"accel_limit_3", "U16"},
+  {"rcRates_1", "U8"}, {"rcExpo_1", "U8"}, {"response_time_1", "U8"}, {"accel_limit_1", "U16"},
+  {"rcRates_2", "U8"}, {"rcExpo_2", "U8"}, {"response_time_2", "U8"}, {"accel_limit_2", "U16"},
+  {"rcRates_3", "U8"}, {"rcExpo_3", "U8"}, {"response_time_3", "U8"}, {"accel_limit_3", "U16"},
 
   {"setpoint_boost_gain_1", "U8"}, {"setpoint_boost_cutoff_1", "U8"},
   {"setpoint_boost_gain_2", "U8"}, {"setpoint_boost_cutoff_2", "U8"},
@@ -65,9 +61,9 @@ local FIELDS = {
 -- actually sends: plausible values for every field, in wire order.
 local SIMULATOR_RESPONSE = {
 
-  18, 0, 24, 30, 0, 0,   -- axis 1 (roll): rcRates,rcExpo,rates,response_time,accel_limit(U16)
-  18, 0, 24, 30, 0, 0,   -- axis 2 (pitch)
-  18, 0, 40, 30, 0, 0,   -- axis 3 (yaw)
+  18, 0, 30, 0, 0,   -- axis 1 (roll): rcRates,rcExpo,response_time,accel_limit(U16)
+  18, 0, 30, 0, 0,   -- axis 2 (pitch)
+  18, 0, 30, 0, 0,   -- axis 3 (yaw)
 
   0, 15,   -- setpoint_boost_gain_1, cutoff_1
   0, 90,   -- setpoint_boost_gain_2, cutoff_2
@@ -78,8 +74,8 @@ local SIMULATOR_RESPONSE = {
 }
 
 -- Per-field {min, max, default, suffix}, for the fields whose meaning
--- and scale is FIXED regardless of rates_type (i.e. everything except
--- rcRates_N/rcExpo_N/rates_N -- see lib/rate_curve_scale.lua for those).
+-- and scale is fixed (i.e. everything except rcRates_N/rcExpo_N -- see
+-- lib/rate_curve_scale.lua for those).
 -- Bounds/behavior cross-checked against rotorflight-configurator's own
 -- src/js/msp/MSPHelper.js (MSP_RC_TUNING/MSP_SET_RC_TUNING cases), which
 -- reads/writes every one of these as a plain raw integer -- no division

@@ -66,7 +66,7 @@ ALLOWLIST_PATH = os.path.join("bin", "i18n", "allowed_untranslated.txt")
 #: replaced by another. It is the honest thing to hold all the same, because the
 #: alternative -- a recorded set of every literal in the tree -- is a file nobody would
 #: keep true.
-BASELINE_UNTRANSLATED = 71  # measured on the Ethos tree, 2026-10-11 (b585088b)
+BASELINE_UNTRANSLATED = 47  # measured on the Ethos tree, 2026-12-21
 BASELINE_ASSEMBLED = 0
 
 #: The table fields that carry text a pilot reads. `label` and `title` are most of it;

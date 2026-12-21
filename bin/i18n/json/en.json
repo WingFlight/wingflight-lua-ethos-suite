@@ -1183,10 +1183,10 @@
           "max_length": 9
         },
         "rc_rate": {
-          "english": "RC Rate",
-          "translation": "RC Rate",
+          "english": "Rate %",
+          "translation": "Rate %",
           "needs_translation": false,
-          "max_length": 7
+          "max_length": 6
         },
         "rate": {
           "english": "Rate",
@@ -1195,10 +1195,46 @@
           "max_length": 4
         },
         "rc_expo": {
-          "english": "RC Expo",
-          "translation": "RC Expo",
+          "english": "Expo",
+          "translation": "Expo",
           "needs_translation": false,
-          "max_length": 7
+          "max_length": 4
+        },
+        "throw_modes": {
+          "english": "Throw (DAMPED, MANUAL)",
+          "translation": "Throw (DAMPED, MANUAL)",
+          "needs_translation": false,
+          "max_length": 22
+        },
+        "rate_modes": {
+          "english": "Rate % (RATE)",
+          "translation": "Rate % (RATE)",
+          "needs_translation": false,
+          "max_length": 13
+        },
+        "full_stick": {
+          "english": "Full stick",
+          "translation": "Full stick",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "full_stick_fmt": {
+          "english": "%d°/s",
+          "translation": "%d°/s",
+          "needs_translation": false,
+          "max_length": 5
+        },
+        "expo_modes_both": {
+          "english": "Expo (Throw and rate)",
+          "translation": "Expo (Throw and rate)",
+          "needs_translation": false,
+          "max_length": 21
+        },
+        "expo_modes_throw": {
+          "english": "Expo (Throw)",
+          "translation": "Expo (Throw)",
+          "needs_translation": false,
+          "max_length": 12
         },
         "roll": {
           "english": "Roll",
@@ -8141,10 +8177,10 @@
           "max_length": 24
         },
         "act_rate_fmt": {
-          "english": "Rates > %s > RC Rate:  %d -> %d",
-          "translation": "Rates > %s > RC Rate:  %d -> %d",
+          "english": "Rates > %s > Rate %:  %d -> %d",
+          "translation": "Rates > %s > Rate %:  %d -> %d",
           "needs_translation": false,
-          "max_length": 31
+          "max_length": 30
         },
         "act_relax_fmt": {
           "english": "Flight Feel > %s > Relax:  %d -> %d",
@@ -8189,10 +8225,10 @@
           "max_length": 47
         },
         "why_keep_feel": {
-          "english": "Changing F and RC Rate together keeps the stick feel.",
-          "translation": "Changing F and RC Rate together keeps the stick feel.",
+          "english": "Changing F and Rate % together keeps the stick feel.",
+          "translation": "Changing F and Rate % together keeps the stick feel.",
           "needs_translation": false,
-          "max_length": 53
+          "max_length": 52
         },
         "why_full_fmt": {
           "english": "Full stick asks %d deg/s but the model tops out at %d.",
@@ -8261,16 +8297,16 @@
           "max_length": 67
         },
         "why_rates_below_fmt": {
-          "english": "RC Rate is already %d%% below your setting. Set it on Rates to go further.",
-          "translation": "RC Rate is already %d%% below your setting. Set it on Rates to go further.",
+          "english": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
+          "translation": "Rate % is already %d%% below your setting. Set it on Rates to go further.",
           "needs_translation": false,
-          "max_length": 74
+          "max_length": 73
         },
         "why_rates_above_fmt": {
-          "english": "RC Rate is already %d%% above your setting. Set it on Rates to go further.",
-          "translation": "RC Rate is already %d%% above your setting. Set it on Rates to go further.",
+          "english": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
+          "translation": "Rate % is already %d%% above your setting. Set it on Rates to go further.",
           "needs_translation": false,
-          "max_length": 74
+          "max_length": 73
         },
         "data_flights_fmt": {
           "english": "%dm %02ds, %d/%d flights",
