@@ -12733,6 +12733,141 @@
           "reverse_text": false,
           "max_length": 35
         }
+      },
+      "trim_capture": {
+        "name": {
+          "english": "Trim Capture",
+          "translation": "Trim Capture",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 12
+        },
+        "saved_roll": {
+          "english": "Saved roll",
+          "translation": "Saved roll",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 10
+        },
+        "saved_pitch": {
+          "english": "Saved pitch",
+          "translation": "Saved pitch",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 11
+        },
+        "saved_yaw": {
+          "english": "Saved yaw",
+          "translation": "Saved yaw",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 9
+        },
+        "in_use": {
+          "english": "In use",
+          "translation": "In use",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 6
+        },
+        "src_saved": {
+          "english": "Saved trim",
+          "translation": "Saved trim",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 10
+        },
+        "src_flight": {
+          "english": "In-flight capture",
+          "translation": "In-flight capture",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 17
+        },
+        "src_none": {
+          "english": "None",
+          "translation": "None",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        },
+        "not_supported": {
+          "english": "Needs newer firmware",
+          "translation": "Needs newer firmware",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 20
+        },
+        "btn_save": {
+          "english": "Save",
+          "translation": "Save",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        },
+        "btn_clear": {
+          "english": "Clear",
+          "translation": "Clear",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 5
+        },
+        "msg_tool": {
+          "english": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first.",
+          "translation": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 91
+        },
+        "msg_saving": {
+          "english": "Saving trim. Keep the sticks still.",
+          "translation": "Saving trim. Keep the sticks still.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 35
+        },
+        "msg_saved": {
+          "english": "Trim saved. It is used from every power-up.",
+          "translation": "Trim saved. It is used from every power-up.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 43
+        },
+        "msg_not_saved": {
+          "english": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again.",
+          "translation": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 100
+        },
+        "msg_unavailable": {
+          "english": "Not available: disarm, keep the receiver linked, and close the CLI.",
+          "translation": "Not available: disarm, keep the receiver linked, and close the CLI.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 67
+        },
+        "msg_clear_confirm": {
+          "english": "Clear the saved trim? RATE then reads any radio trim as a turn command.",
+          "translation": "Clear the saved trim? RATE then reads any radio trim as a turn command.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 71
+        },
+        "msg_cleared": {
+          "english": "Saved trim cleared.",
+          "translation": "Saved trim cleared.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 19
+        },
+        "msg_disarm": {
+          "english": "Not available while armed.",
+          "translation": "Not available while armed.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 26
+        }
       }
     },
     "menu_section_controls": {

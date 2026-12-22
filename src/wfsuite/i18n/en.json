@@ -10651,6 +10651,122 @@
           "translation": "Thrust Vector"
         }
       },
+      "trim_capture": {
+        "btn_clear": {
+          "english": "Clear",
+          "max_length": 5,
+          "needs_translation": false,
+          "translation": "Clear"
+        },
+        "btn_save": {
+          "english": "Save",
+          "max_length": 4,
+          "needs_translation": false,
+          "translation": "Save"
+        },
+        "in_use": {
+          "english": "In use",
+          "max_length": 6,
+          "needs_translation": false,
+          "translation": "In use"
+        },
+        "msg_clear_confirm": {
+          "english": "Clear the saved trim? RATE then reads any radio trim as a turn command.",
+          "max_length": 71,
+          "needs_translation": false,
+          "translation": "Clear the saved trim? RATE then reads any radio trim as a turn command."
+        },
+        "msg_cleared": {
+          "english": "Saved trim cleared.",
+          "max_length": 19,
+          "needs_translation": false,
+          "translation": "Saved trim cleared."
+        },
+        "msg_disarm": {
+          "english": "Not available while armed.",
+          "max_length": 26,
+          "needs_translation": false,
+          "translation": "Not available while armed."
+        },
+        "msg_not_saved": {
+          "english": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again.",
+          "max_length": 100,
+          "needs_translation": false,
+          "translation": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again."
+        },
+        "msg_saved": {
+          "english": "Trim saved. It is used from every power-up.",
+          "max_length": 43,
+          "needs_translation": false,
+          "translation": "Trim saved. It is used from every power-up."
+        },
+        "msg_saving": {
+          "english": "Saving trim. Keep the sticks still.",
+          "max_length": 35,
+          "needs_translation": false,
+          "translation": "Saving trim. Keep the sticks still."
+        },
+        "msg_tool": {
+          "english": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first.",
+          "max_length": 91,
+          "needs_translation": false,
+          "translation": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first."
+        },
+        "msg_unavailable": {
+          "english": "Not available: disarm, keep the receiver linked, and close the CLI.",
+          "max_length": 67,
+          "needs_translation": false,
+          "translation": "Not available: disarm, keep the receiver linked, and close the CLI."
+        },
+        "name": {
+          "english": "Trim Capture",
+          "max_length": 12,
+          "needs_translation": false,
+          "translation": "Trim Capture"
+        },
+        "not_supported": {
+          "english": "Needs newer firmware",
+          "max_length": 20,
+          "needs_translation": false,
+          "translation": "Needs newer firmware"
+        },
+        "saved_pitch": {
+          "english": "Saved pitch",
+          "max_length": 11,
+          "needs_translation": false,
+          "translation": "Saved pitch"
+        },
+        "saved_roll": {
+          "english": "Saved roll",
+          "max_length": 10,
+          "needs_translation": false,
+          "translation": "Saved roll"
+        },
+        "saved_yaw": {
+          "english": "Saved yaw",
+          "max_length": 9,
+          "needs_translation": false,
+          "translation": "Saved yaw"
+        },
+        "src_flight": {
+          "english": "In-flight capture",
+          "max_length": 17,
+          "needs_translation": false,
+          "translation": "In-flight capture"
+        },
+        "src_none": {
+          "english": "None",
+          "max_length": 4,
+          "needs_translation": false,
+          "translation": "None"
+        },
+        "src_saved": {
+          "english": "Saved trim",
+          "max_length": 10,
+          "needs_translation": false,
+          "translation": "Saved trim"
+        }
+      },
       "tune_advisor": {
         "act_f_fmt": {
           "english": "PIDs > %s > F:  %d -> %d",
