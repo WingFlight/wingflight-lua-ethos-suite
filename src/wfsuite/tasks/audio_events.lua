@@ -154,8 +154,8 @@ local FLIGHT_MODE_PRIORITY = {
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
 -- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
 --   asks for a capture, it is not a mode the model flies in. The result is
---   called out from the FC's capture state instead ("Trim captured" or
---   "Trim cancelled", announceTrimCapture()).
+--   called out from the FC's capture state instead ("Trim captured", "Trim
+--   cancelled" or "Trim capture unavailable", announceTrimCapture()).
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -743,9 +743,12 @@ local function announceSystemAlerts(now)
 end
 
 -- Trim Capture: a successful in-flight radio trim capture (CAPTURING or IDLE ->
--- CAPTURED), or a capture abandoned because the switch, mode or link no longer
--- allowed it (CAPTURING -> IDLE). The trim stays in the flight controller's RAM
--- until a restart. See wingflight-firmware's flight/trim_capture.c.
+-- CAPTURED), a capture abandoned because the switch, mode or link no longer
+-- allowed it (CAPTURING -> IDLE), or a switch request the FC dropped because a
+-- capture was not allowed at all, e.g. in RATE or on the ground (-> REFUSED;
+-- older firmware drops it without reporting, and nothing is said). The trim
+-- stays in the flight controller's RAM until a restart. See
+-- wingflight-firmware's flight/trim_capture.c.
 local function announceTrimCapture()
   if not events.status_trim_capture then return end
   local status = session.systemStatus
@@ -758,6 +761,8 @@ local function announceTrimCapture()
     playAlert("trimcaptured.wav")
   elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
     playAlert("trimcancelled.wav")
+  elseif value == TRIM_CAPTURE.REFUSED then
+    playAlert("trimunavailable.wav")
   end
 end
 

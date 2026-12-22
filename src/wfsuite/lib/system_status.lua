@@ -52,6 +52,7 @@ systemStatus.TRIM_CAPTURE = { -- trimCaptureState_e
   IDLE = 0,
   CAPTURING = 1,
   CAPTURED = 2,
+  REFUSED = 3,  -- the switch asked while a capture was not allowed (shown for 3 s)
 }
 
 local LOGIC_CONDITION_COUNT = 4

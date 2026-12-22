@@ -123,6 +123,9 @@ local function run()
   check("trim capture state decodes as capturing", status.trimCapture == codec.TRIM_CAPTURE.CAPTURING)
   status = codec.decodeStatus(2 << 22)
   check("trim capture state decodes as captured", status.trimCapture == codec.TRIM_CAPTURE.CAPTURED)
+  status = codec.decodeStatus(3 << 22)
+  check("trim capture state decodes as refused", status.trimCapture == codec.TRIM_CAPTURE.REFUSED)
+  check("a refused capture leaves bit 24 alone", codec.decodeStatus(3 << 22).blackboxLogging ~= true)
 
   -- GPS can't navigate: System Config bit 29, banner only.
   rule = alerts.topBanner(nil, codec.decodeConfig(1 << 29))

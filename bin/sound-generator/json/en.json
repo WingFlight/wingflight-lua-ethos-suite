@@ -720,6 +720,12 @@
     "needs_translation": false
   },
   {
+    "file": "events/alerts/trimunavailable.wav",
+    "english": "Trim capture unavailable",
+    "translation": "Trim capture unavailable",
+    "needs_translation": false
+  },
+  {
     "file": "events/alerts/controllimit.wav",
     "english": "Control limit",
     "translation": "Control limit",
