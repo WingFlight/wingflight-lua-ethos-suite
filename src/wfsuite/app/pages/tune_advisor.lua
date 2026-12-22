@@ -63,7 +63,9 @@ local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("
 -- the page closes, as app/page_runtime.lua's unloadPackageKeys does. The four
 -- modules the background task also uses are freed only if they were not
 -- already loaded before this visit (app/setup_wizard_ui.lua's notLoaded()
--- pattern), so a capture that loaded them is not duplicated.
+-- pattern). tasks/tune_history.lua looks them up in package.loaded on each
+-- use instead of keeping its own reference, so freeing them here while a
+-- capture has used them does not leave a second copy behind.
 local UNLOAD_PACKAGE_KEYS = {
   "wfsuite.lib.msp_pid_tuning",
   "wfsuite.lib.msp_pid_profile",

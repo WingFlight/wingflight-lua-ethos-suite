@@ -58,24 +58,22 @@
 local bus = ...
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 -- The codecs and history store are loaded when the first capture needs them
--- and when a flight is actually saved, not at boot.
-local tuneAdvisor = nil
-local tuneHistory = nil
-local baseModeConfig = nil
-
+-- and when a flight is actually saved, not at boot. They are looked up in
+-- package.loaded on every use rather than kept in upvalues: the Tune Advisor
+-- page frees the ones it loaded when it closes, and a copy held here would
+-- then stay in RAM beside the one the page loads on its next visit. The
+-- literal keys keep the lookup free of allocation (requireModule() would
+-- build the key string on every call).
 local function ensureTuneAdvisor()
-  if not tuneAdvisor then tuneAdvisor = requireModule("lib/msp_tune_advisor.lua") end
-  return tuneAdvisor
+  return package.loaded["wfsuite.lib.msp_tune_advisor"] or requireModule("lib/msp_tune_advisor.lua")
 end
 
 local function ensureTuneHistory()
-  if not tuneHistory then tuneHistory = requireModule("lib/tune_history.lua") end
-  return tuneHistory
+  return package.loaded["wfsuite.lib.tune_history"] or requireModule("lib/tune_history.lua")
 end
 
 local function ensureBaseModeConfig()
-  if not baseModeConfig then baseModeConfig = requireModule("lib/msp_base_mode_config.lua") end
-  return baseModeConfig
+  return package.loaded["wfsuite.lib.msp_base_mode_config"] or requireModule("lib/msp_base_mode_config.lua")
 end
 
 local START_SECONDS = 5           -- after a disarm, before the first read
