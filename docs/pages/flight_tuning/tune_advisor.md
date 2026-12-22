@@ -158,7 +158,7 @@ straight away and saves it when you disarm.
 - **Adjusting between flights is fine for what the advisor compares.** A switch (stepped) adjustment is saved at
   disarm, so the next flight is on a new tune. After a change to P, F, B, Rate % or Relax the advisor starts again
   from it on that axis, as it does after *Save*. Changing throws or the Gyro authority or I-term stick limit on the
-  *Rates* or *Base Mode* pages also starts a new set of flights, and *Save* stops if they were changed after the
+  *Rates* or *Flight Feel* → *Axis Feel* pages also starts a new set of flights, and *Save* stops if they were changed after the
   newest flight. An I or D gain, a master gain and Expo are not among
   what it compares: after a change to one of them, the flights from before can stay combined with the next ones, and
   one the flight controller still holds can instead be left out (see *Notes*). Press *Clear* after such a change if

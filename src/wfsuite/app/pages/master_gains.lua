@@ -1,5 +1,6 @@
--- Flight Feel page (file name kept from its Master Gains origin). Loaded on
--- demand from Flight Tuning -> Flight Feel.
+-- Flight Feel -> Gains page (file name kept from its Master Gains origin).
+-- Loaded on demand from Flight Tuning -> Flight Feel -> Gains; Axis Feel
+-- (app/pages/axis_feel.lua) is the other page under Flight Feel.
 --
 -- Edits the same MSP_PID_PROFILE / MSP_SET_PID_PROFILE command (cmd
 -- 94/95, see lib/msp_pid_profile.lua) as app/pages/pid_controller.lua --
@@ -22,7 +23,7 @@ local pageRuntime = requireModule("app/page_runtime.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local pidProfile = requireModule("lib/msp_pid_profile.lua")
 
-local PAGE_TITLE = "@i18n(app.modules.master_gains.name)@"
+local PAGE_TITLE = "@i18n(app.modules.master_gains.name)@ / @i18n(app.modules.master_gains.gains)@"
 
 -- Gain, Decay, Relax column widths (see field_layout.tableSlots); Relax
 -- gets a little more room. Curves are assigned on app/pages/gain_curves.lua.

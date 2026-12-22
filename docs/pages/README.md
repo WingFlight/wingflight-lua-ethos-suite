@@ -24,8 +24,8 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | --- | --- | --- | --- |
 | PIDs | [flight_tuning/pids.md](flight_tuning/pids.md) | Requires a running background task and a flight controller connection. | draft |
 | Rates | [flight_tuning/rates.md](flight_tuning/rates.md) | Requires a running background task and a flight controller connection. | reviewed |
-| Flight Feel | [flight_tuning/master_gains.md](flight_tuning/master_gains.md) | Requires a running background task and a flight controller connection. | draft |
-| Base Mode | [flight_tuning/base_mode.md](flight_tuning/base_mode.md) | Requires a running background task and a flight controller connection. | reviewed |
+| Gains | [flight_tuning/master_gains.md](flight_tuning/master_gains.md) | Requires a running background task and a flight controller connection. | reviewed |
+| Axis Feel | [flight_tuning/axis_feel.md](flight_tuning/axis_feel.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Trim Capture | [flight_tuning/trim_capture.md](flight_tuning/trim_capture.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Tune Advisor | [flight_tuning/tune_advisor.md](flight_tuning/tune_advisor.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Filters | [flight_tuning/filters.md](flight_tuning/filters.md) | Requires a running background task and a flight controller connection. | draft |

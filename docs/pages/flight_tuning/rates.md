@@ -43,7 +43,7 @@ firmware refuses the base-mode write then as well.
   Without a rate profile telemetry sensor the page does not know which profile it read, so Save takes the one
   the flight controller names before writing, and a switch made between reading and Save is not caught.
 - Save writes all 10 base-mode settings back; the base-mode global and the PID profile's gyro
-  authority and I-term stick limit are unchanged here and are edited on [Base Mode](base_mode.md).
+  authority and I-term stick limit are unchanged here and are edited on [Axis Feel](axis_feel.md).
 - The range of each field is set by the firmware, not by the page: Throw is 10-100, Rate % is
   1-200 and Expo is 0-100 (`src/main/fc/rc_rates.h`). A value saved outside the range is cut to the
   limit at the next boot.

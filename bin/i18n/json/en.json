@@ -7669,6 +7669,12 @@
           "translation": "Speed",
           "needs_translation": false,
           "max_length": 5
+        },
+        "gains": {
+          "english": "Gains",
+          "translation": "Gains",
+          "needs_translation": false,
+          "max_length": 5
         }
       },
       "base_mode": {
@@ -11047,6 +11053,14 @@
           "translation": "Not available while armed.",
           "needs_translation": false,
           "max_length": 26
+        }
+      },
+      "axis_feel": {
+        "name": {
+          "english": "Axis Feel",
+          "translation": "Axis Feel",
+          "needs_translation": false,
+          "max_length": 9
         }
       }
     },

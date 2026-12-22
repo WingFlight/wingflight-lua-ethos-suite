@@ -815,6 +815,14 @@
           "translation": "Trainer limits"
         }
       },
+      "axis_feel": {
+        "name": {
+          "english": "Axis Feel",
+          "max_length": 9,
+          "needs_translation": false,
+          "translation": "Axis Feel"
+        }
+      },
       "base_mode": {
         "channel_fmt": {
           "english": "CH %d",
@@ -4863,6 +4871,12 @@
           "max_length": 4,
           "needs_translation": false,
           "translation": "Gain"
+        },
+        "gains": {
+          "english": "Gains",
+          "max_length": 5,
+          "needs_translation": false,
+          "translation": "Gains"
         },
         "lock": {
           "english": "Decay",
