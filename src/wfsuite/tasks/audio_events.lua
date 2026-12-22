@@ -155,8 +155,8 @@ local FLIGHT_MODE_PRIORITY = {
 -- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
 --   asks for a capture, it is not a mode the model flies in. The result is
 --   called out from the FC's capture state instead ("Trim captured", "Trim
---   saved" for a capture made disarmed and saved, "Trim cancelled" or "Trim
---   capture unavailable", announceTrimCapture()).
+--   saved" for a capture made disarmed and saved, "Trim not captured" /
+--   "Trim not saved" or "Trim capture unavailable", announceTrimCapture()).
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -750,6 +750,13 @@ end
 -- older firmware drops it without reporting, and nothing is said). The trim
 -- stays in the flight controller's RAM until a restart. See
 -- wingflight-firmware's flight/trim_capture.c.
+-- Whether the capture running started armed (an in-flight capture) or
+-- disarmed (a ground save), for its failure callout: a flight capture ended
+-- by a disarm is still "not captured".
+local trimCaptureArmed = false
+
+-- The same words as AegisV2 (lua-scripts.md 6.2): "Trim saved" / "Trim not
+-- saved" for a ground save, "Trim captured" / "Trim not captured" in flight.
 local function announceTrimCapture()
   if not events.status_trim_capture then return end
   local status = session.systemStatus
@@ -758,12 +765,15 @@ local function announceTrimCapture()
   if value == nil or last == nil or value == last then return end
 
   local TRIM_CAPTURE = systemStatusCodec.TRIM_CAPTURE
+  if value == TRIM_CAPTURE.CAPTURING then
+    trimCaptureArmed = status.armed == true
+  end
   if value == TRIM_CAPTURE.CAPTURED and last ~= TRIM_CAPTURE.CAPTURED then
     -- Bit 29 marks a ground save (disarmed, written to EEPROM); firmware
     -- without it never sets the bit and gets "Trim captured".
     playAlert(status.trimSaved and "trimsaved.wav" or "trimcaptured.wav")
   elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
-    playAlert("trimcancelled.wav")
+    playAlert(trimCaptureArmed and "trimnotcaptured.wav" or "trimnotsaved.wav")
   elseif value == TRIM_CAPTURE.REFUSED then
     playAlert("trimunavailable.wav")
   end

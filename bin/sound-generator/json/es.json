@@ -714,8 +714,14 @@
     "needs_translation": true
   },
   {
-    "file": "events/alerts/trimcancelled.wav",
-    "english": "Trim cancelled",
+    "file": "events/alerts/trimnotsaved.wav",
+    "english": "Trim not saved",
+    "translation": null,
+    "needs_translation": true
+  },
+  {
+    "file": "events/alerts/trimnotcaptured.wav",
+    "english": "Trim not captured",
     "translation": null,
     "needs_translation": true
   },

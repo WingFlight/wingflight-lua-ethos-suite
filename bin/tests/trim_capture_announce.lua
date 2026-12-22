@@ -2,8 +2,9 @@
 -- Drives the real tasks/audio_events.lua and lib/system_status.lua with a
 -- mocked bus, settings and Ethos audio calls; never plays a sound. Pins the
 -- Trim Capture callouts from the FC's capture state (System Status bits
--- 22-23): "Trim captured" on CAPTURED, "Trim cancelled" when a capture in
--- progress ends without one, "Trim capture unavailable" when the FC refuses a
+-- 22-23): "Trim captured" on CAPTURED; when a capture in progress ends
+-- without one, "Trim not captured" if it started armed (in flight) and "Trim
+-- not saved" if it started disarmed (a ground save), as AegisV2 says them; "Trim capture unavailable" when the FC refuses a
 -- switch request (REFUSED, e.g. in RATE or armed on the ground), "Trim saved"
 -- for a ground save (CAPTURED with bit 29), each once per change, and nothing
 -- when the setting is off.
@@ -42,6 +43,7 @@ local codec = package.loaded["wfsuite.lib.require"]("lib/system_status.lua")
 local IDLE, CAPTURING = codec.TRIM_CAPTURE.IDLE, codec.TRIM_CAPTURE.CAPTURING
 local CAPTURED, REFUSED = codec.TRIM_CAPTURE.CAPTURED, codec.TRIM_CAPTURE.REFUSED
 local SAVED = CAPTURED + 2 ^ 7 -- CAPTURED with bit 29 (fed as state * 2^22)
+local function armed(state) return state + 2 ^ -22 end -- bit 0, armed
 
 -- Feeds one trim capture state per tick; the first tick is the baseline and
 -- announces nothing. Returns the callouts played.
@@ -69,8 +71,17 @@ end
 local said = run({IDLE, CAPTURING, CAPTURING, CAPTURED, CAPTURED, IDLE})
 check("a capture says Trim captured once", said == "trimcaptured", said)
 
+said = run({armed(IDLE), armed(CAPTURING), armed(IDLE)})
+check("an in-flight capture that ends without a trim says Trim not captured", said == "trimnotcaptured", said)
+
 said = run({IDLE, CAPTURING, IDLE})
-check("a capture that ends without a trim says Trim cancelled", said == "trimcancelled", said)
+check("a ground save that ends without a trim says Trim not saved", said == "trimnotsaved", said)
+
+said = run({armed(IDLE), armed(CAPTURING), IDLE})
+check("an in-flight capture ended by a disarm is still Trim not captured", said == "trimnotcaptured", said)
+
+said = run({IDLE, CAPTURING, armed(IDLE)})
+check("a ground save ended by arming is still Trim not saved", said == "trimnotsaved", said)
 
 said = run({IDLE, REFUSED, REFUSED, REFUSED, IDLE})
 check("a refused request says Trim capture unavailable once", said == "trimunavailable", said)

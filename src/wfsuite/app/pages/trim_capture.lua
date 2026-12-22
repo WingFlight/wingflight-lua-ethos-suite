@@ -5,8 +5,10 @@
 -- The Tool button does the ground save without the TRIM CAPTURE switch, or
 -- clears the saved trim (MSP2_WING_SET_TRIM_CAPTURE). A save is a capture like
 -- the switch's: the page waits for its result (lib/trim_capture_save_wait.lua)
--- and only then reports it. Polls only while a save runs; reads once on open
--- and on Reload otherwise.
+-- and only then reports it, in AegisV2's words ("Trim saved", "Trim not
+-- saved", "Trim capture unavailable") with the flight controller's reason on a
+-- second line (firmware with payload version 2). Polls only while a save runs;
+-- reads once on open and on Reload otherwise.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local bus = requireModule("lib/bus.lua")
@@ -29,11 +31,37 @@ local BTN_CLEAR = "@i18n(app.modules.trim_capture.btn_clear)@"
 local US_FMT = "%+d us"
 local NO_VALUE = "-"
 
+-- Without a reason (version 1 firmware) the longer messages say what to check.
 local SAVE_RESULT_MESSAGE = {
   saved = "@i18n(app.modules.trim_capture.msg_saved)@",
   failed = "@i18n(app.modules.trim_capture.msg_not_saved)@",
   refused = "@i18n(app.modules.trim_capture.msg_unavailable)@",
 }
+local SAVE_RESULT_TITLE = {
+  failed = "@i18n(app.modules.trim_capture.title_not_saved)@",
+  refused = "@i18n(app.modules.trim_capture.title_unavailable)@",
+}
+-- Indexed by lib/msp_trim_capture.lua's REASON values.
+local REASON_TEXT = {
+  [1] = "@i18n(app.modules.trim_capture.reason_not_still)@",
+  [2] = "@i18n(app.modules.trim_capture.reason_too_far)@",
+  [3] = "@i18n(app.modules.trim_capture.reason_switch_released)@",
+  [4] = "@i18n(app.modules.trim_capture.reason_armed)@",
+  [5] = "@i18n(app.modules.trim_capture.reason_disarmed)@",
+  [6] = "@i18n(app.modules.trim_capture.reason_not_airborne)@",
+  [7] = "@i18n(app.modules.trim_capture.reason_no_link)@",
+  [8] = "@i18n(app.modules.trim_capture.reason_failsafe)@",
+  [9] = "@i18n(app.modules.trim_capture.reason_mode)@",
+  [10] = "@i18n(app.modules.trim_capture.reason_cli)@",
+  [11] = "@i18n(app.modules.trim_capture.reason_configurator)@",
+}
+
+local function resultMessage(result, reason)
+  local reasonText = reason and REASON_TEXT[reason]
+  local title = SAVE_RESULT_TITLE[result]
+  if reasonText and title then return title .. "\n" .. reasonText end
+  return SAVE_RESULT_MESSAGE[result] or SAVE_RESULT_MESSAGE.failed
+end
 
 local function open(opts)
   opts = opts or {}
@@ -47,6 +75,8 @@ local function open(opts)
   local dialog = nil
   local waiting = nil
   local waitingFocus = nil
+  -- Set when a save was refused: the next read gives the reason.
+  local refusalPending = false
 
   local function unloadPageModules()
     for i = 1, #UNLOAD_PACKAGE_KEYS do
@@ -121,14 +151,14 @@ local function open(opts)
     })
   end
 
-  local function finishSave(result)
+  local function finishSave(result, reason)
     local focusFn = waitingFocus
     waiting = nil
     waitingFocus = nil
     if disposed then return end
     closeDialog(focusFn)
     updateFields()
-    showMessage(SAVE_RESULT_MESSAGE[result] or SAVE_RESULT_MESSAGE.failed)
+    showMessage(resultMessage(result, reason))
   end
 
   local function read()
@@ -140,14 +170,22 @@ local function open(opts)
       if disposed then return end
       data = reply
       unsupported = false
+      if refusalPending then
+        refusalPending = false
+        showMessage(resultMessage("refused", reply.reason))
+      end
       if waiting then
         local result = saveWait.onRead(waiting, reply, os.clock())
-        if result ~= "wait" then finishSave(result) return end
+        if result ~= "wait" then finishSave(result, reply.reason) return end
       end
       updateFields()
     end, function()
       readPending = false
       if disposed then return end
+      if refusalPending then
+        refusalPending = false
+        showMessage(resultMessage("refused"))
+      end
       if waiting then
         local result = saveWait.onError(waiting, os.clock())
         if result ~= "wait" then finishSave(result) return end
@@ -171,7 +209,9 @@ local function open(opts)
     end, function()
       if disposed then return end
       closeDialog(focusFn)
-      showMessage(SAVE_RESULT_MESSAGE.refused)
+      -- Refused: read the state for the reason, then say it.
+      refusalPending = true
+      read()
     end))
   end
 
@@ -221,6 +261,7 @@ local function open(opts)
 
   local function dispose()
     disposed = true
+    refusalPending = false
     waiting = nil
     waitingFocus = nil
     closeDialog()

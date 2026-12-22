@@ -3,5 +3,5 @@
   "name": "Check the Trim Capture callouts",
   "step": "Check the Trim Capture callouts",
   "script": "bin/tests/trim_capture_announce.lua",
-  "rationale": "The Trim Capture callouts come from the FC's capture state in System Status bits 22-23: Trim captured, Trim cancelled, and Trim capture unavailable when the FC refuses a switch request (state 3, e.g. in RATE or on the ground). The harness pins each one, that each is said once per change, and that the setting turns them off."
+  "rationale": "The Trim Capture callouts come from the FC's capture state in System Status bits 22-23: Trim captured, Trim saved (bit 29, a ground save), Trim not captured / Trim not saved when a capture that started armed / disarmed ends without a trim (AegisV2's words), and Trim capture unavailable when the FC refuses a request (state 3, e.g. in RATE or armed on the ground). The harness pins each one, that each is said once per change, and that the setting turns them off."
 }

@@ -12874,6 +12874,97 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 26
+        },
+        "title_not_saved": {
+          "english": "Trim not saved",
+          "translation": "Trim not saved",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 14
+        },
+        "title_unavailable": {
+          "english": "Trim capture unavailable",
+          "translation": "Trim capture unavailable",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 24
+        },
+        "reason_not_still": {
+          "english": "Sticks did not stay still.",
+          "translation": "Sticks did not stay still.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 26
+        },
+        "reason_too_far": {
+          "english": "Sticks too far from centre. Check the trims.",
+          "translation": "Sticks too far from centre. Check the trims.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 44
+        },
+        "reason_switch_released": {
+          "english": "Switch released too early.",
+          "translation": "Switch released too early.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 26
+        },
+        "reason_armed": {
+          "english": "Armed. Disarm first.",
+          "translation": "Armed. Disarm first.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 20
+        },
+        "reason_disarmed": {
+          "english": "Disarmed.",
+          "translation": "Disarmed.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 9
+        },
+        "reason_not_airborne": {
+          "english": "Not flying yet.",
+          "translation": "Not flying yet.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 15
+        },
+        "reason_no_link": {
+          "english": "No receiver link.",
+          "translation": "No receiver link.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 17
+        },
+        "reason_failsafe": {
+          "english": "Failsafe active.",
+          "translation": "Failsafe active.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 16
+        },
+        "reason_mode": {
+          "english": "Not in MANUAL or DAMPED.",
+          "translation": "Not in MANUAL or DAMPED.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 24
+        },
+        "reason_cli": {
+          "english": "CLI open. Close it first.",
+          "translation": "CLI open. Close it first.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 25
+        },
+        "reason_configurator": {
+          "english": "Configurator connected.",
+          "translation": "Configurator connected.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 23
         }
       },
       "axis_feel": {

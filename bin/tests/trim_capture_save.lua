@@ -1,7 +1,7 @@
 -- Run from the repository root with Lua 5.3+: lua bin/tests/trim_capture_save.lua
 -- Pins the Trim Capture page's MSP and its save result:
 -- * lib/msp_trim_capture.lua against wingflight-firmware's MSP2_WING_TRIM_CAPTURE
---   (0x5F40) reply and MSP2_WING_SET_TRIM_CAPTURE (0x5F41) actions 1 save, 2 clear;
+--   (0x5F40) reply (payload version 2 appends the reason byte) and MSP2_WING_SET_TRIM_CAPTURE (0x5F41) actions 1 save, 2 clear;
 -- * lib/trim_capture_save_wait.lua: "saved" only on CAPTURED with the ground-save
 --   flag, "failed" when the capture ends without one or nothing answers in time,
 --   "refused" on REFUSED, and a poll no sooner than POLL_INTERVAL.
@@ -49,12 +49,32 @@ check("decodes the saved trim as signed us", d.savedRoll == -40 and d.savedPitch
 check("decodes the trim in use", d.inUseRoll == -50 and d.inUsePitch == 30 and d.inUseYaw == -1)
 d = codec.decode({1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
 check("flags clear decode as false", d.groundSave == false and d.flightActive == false)
+check("version 1 has no reason", d.reason == nil)
+d = codec.decode({2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2})
+check("version 2 decodes the reason byte", d.reason == codec.REASON.TOO_FAR, d.reason)
+d = codec.decode({2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0})
+check("a short version 2 reply has no reason", d.reason == nil)
+check("reason values match trimCaptureReason_e",
+  codec.REASON.NONE == 0 and codec.REASON.NOT_STILL == 1 and codec.REASON.SWITCH_RELEASED == 3
+  and codec.REASON.ARMED == 4 and codec.REASON.NO_LINK == 7 and codec.REASON.CLI == 10
+  and codec.REASON.CONFIGURATOR == 11)
 
 local got
 codec.buildReadMessage(function(v) got = v end).processReply(nil, reply)
 check("the read message decodes its reply", got and got.savedRoll == -40)
 local sim = codec.decode(codec.buildReadMessage().simulatorResponse)
-check("the simulator reply decodes", sim.version == 1 and sim.state == S.IDLE and sim.savedRoll == -12 and sim.savedPitch == 8)
+check("the simulator reply decodes", sim.version == 2 and sim.state == S.IDLE and sim.savedRoll == -12
+  and sim.savedPitch == 8 and sim.reason == codec.REASON.NONE)
+
+-- The page's reason text is indexed by the codec's REASON values
+local page = assert(io.open(ROOT .. "app/pages/trim_capture.lua", "rb")):read("a")
+for name, value in pairs(codec.REASON) do
+  if value ~= codec.REASON.NONE then
+    local key = name:lower()
+    check("page reason " .. value .. " is " .. key,
+      page:find("[" .. value .. "] = \"@i18n(app.modules.trim_capture.reason_" .. key .. ")@\"", 1, true) ~= nil)
+  end
+end
 
 -- Save wait
 local function run(states, step)
