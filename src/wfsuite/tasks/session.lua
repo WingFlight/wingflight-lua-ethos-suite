@@ -179,7 +179,7 @@ local session = {
   fuelPercent = nil,
   governorMode = nil, -- always nil: MSP_GOVERNOR_CONFIG (heli engine-RPM governor mode) no longer
                        -- exists on wingflight-firmware's wire at all; every consumer (dashboard,
-                       -- ActiveLook, audio_events.lua's announceGovernor()) already treats nil the
+                       -- ActiveLook) already treats nil the
                        -- same as "unknown/inactive", so this is left declared but never populated
                        -- rather than threading a removal through every reader.
   governorState = nil, -- live telemetry sensor value ("governor"), unrelated to the config command

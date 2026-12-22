@@ -14,7 +14,6 @@
 --     are spoken one after another, separated by the speaking gate, each
 --     without being repeated;
 --   * a single change is still spoken at once, with no added delay;
---   * a governor change waits behind a profile announcement and is spoken once;
 --   * a change still waiting when the link drops is not spoken after a reconnect;
 --   * a thrust vector profile change waits behind the rate profile and is spoken once.
 --
@@ -179,15 +178,6 @@ do
   runTo(rig, 0.50, 2.00, {connected = true, isArmed = true})
   check("a single change is still spoken at once, and only once",
     rig.timeline() == "0.50 armed.wav", "got: " .. rig.timeline())
-end
-
-do
-  local rig = newRig({pid_profile = true, governor = true})
-  seed(rig, {connected = true, isArmed = true, pidProfile = 1, governorMode = 1, governorState = 1})
-  runTo(rig, 0.50, 2.50, {connected = true, isArmed = true, pidProfile = 2, governorMode = 1, governorState = 2})
-  check("a governor change waits behind a profile announcement and is spoken once",
-    rig.timeline() == "0.50 profile.wav; 0.50 num:2; 1.75 spoolup.wav",
-    "got: " .. rig.timeline())
 end
 
 do

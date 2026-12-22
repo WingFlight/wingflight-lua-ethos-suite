@@ -8772,13 +8772,6 @@
           "reverse_text": true,
           "translation": "חזרות מתחת ל-0%"
         },
-        "governor_state": {
-          "english": "Governor state",
-          "max_length": 14,
-          "needs_translation": false,
-          "reverse_text": true,
-          "translation": "מצב מושל"
-        },
         "gps_fix_state": {
           "english": "GPS fix state",
           "max_length": 13,

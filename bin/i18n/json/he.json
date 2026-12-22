@@ -2670,13 +2670,6 @@
           "reverse_text": true,
           "max_length": 17
         },
-        "governor_state": {
-          "english": "Governor state",
-          "max_length": 14,
-          "needs_translation": false,
-          "translation": "מצב מושל",
-          "reverse_text": true
-        },
         "gps_fix_state": {
           "english": "GPS fix state",
           "max_length": 13,

@@ -55,7 +55,6 @@ local DEFAULTS = {
   },
   events = {
     armflags = true,
-    governor = true,
     flight_mode = true,
     voltage = true,
     voltage_repeat_interval = 10,
@@ -199,7 +198,6 @@ local function normalizeEvents(values)
   values = type(values) == "table" and values or {}
   for key, value in pairs(values) do events[key] = value end
   events.armflags = coerceBool(events.armflags, DEFAULTS.events.armflags)
-  events.governor = coerceBool(events.governor, DEFAULTS.events.governor)
   events.flight_mode = coerceBool(events.flight_mode, DEFAULTS.events.flight_mode)
   events.voltage = coerceBool(events.voltage, DEFAULTS.events.voltage)
   events.voltage_repeat_interval = clampNumber(events.voltage_repeat_interval, DEFAULTS.events.voltage_repeat_interval, 5, 120)

@@ -114,20 +114,6 @@ local MAIN_POWER_OK_SOUNDS = {
 }
 local SPEAK_NUM_SECONDS = 0.6
 
-local GOVERNOR_FILES = {
-  [0] = "off.wav",
-  [1] = "idle.wav",
-  [2] = "spoolup.wav",
-  [3] = "recovery.wav",
-  [4] = "active.wav",
-  [5] = "thr-off.wav",
-  [6] = "lost-hs.wav",
-  [7] = "autorot.wav",
-  [8] = "bailout.wav",
-  [100] = "disabled.wav",
-  [101] = "disarmed.wav",
-}
-
 -- Bit -> announcement file, checked top to bottom (first match wins) --
 -- same decreasing-importance order wingflight-firmware uses for its own
 -- CRSF flight-mode text sensor, so the spoken callout always matches
@@ -209,8 +195,6 @@ local AUDIO_SESSION_KEYS = {
   "rateProfile",
   "tvProfile",
   "batteryProfile",
-  "governorMode",
-  "governorState",
   "flightModeFlags",
   "navBlocked",
   "gpsFixType",
@@ -270,10 +254,6 @@ end
 
 local function playStatus(file)
   playFile("status", "alerts/" .. file)
-end
-
-local function playGovernor(file)
-  playFile("events", "gov/" .. file)
 end
 
 local function playFlightMode(file)
@@ -560,23 +540,7 @@ local function announceBatteryProfile(now)
   end
 end
 
-local function announceGovernor(now)
-  if not events.governor then return end
-  if session.connected ~= true or session.isArmed ~= true then return end
-  local mode = tonumber(session.governorMode)
-  if mode == nil or mode == 0 then return end
-
-  local value = tonumber(session.governorState)
-  local last = tonumber(previous.governorState)
-  if value == nil or last == nil or value == last then return end
-  local file = GOVERNOR_FILES[math.floor(value)]
-  if not file then return end
-  if not canSpeak(now) then holdPrevious.governorState = true; return end
-  markSpoken(now, SPEAK_WAV_SECONDS)
-  playGovernor(file)
-end
-
--- Unlike announceGovernor(), not armed-gated: mode selection (Angle,
+-- The flight mode callout is not armed-gated: mode selection (Angle,
 -- Trainer, etc.) is useful information before arming too, matching this
 -- project's own last-known-good telemetry.lua, which never checked
 -- isArmed for this announcement either.
@@ -1333,7 +1297,6 @@ local function rememberCurrent()
   if not holdPrevious.rateProfile then previous.rateProfile = session.rateProfile end
   if not holdPrevious.tvProfile then previous.tvProfile = session.tvProfile end
   if not holdPrevious.batteryProfile then previous.batteryProfile = session.batteryProfile end
-  if not holdPrevious.governorState then previous.governorState = session.governorState end
   if not flightModeHeld then
     previous.flightModeFlags = session.flightModeFlags
     previous.navBlocked = session.navBlocked
@@ -1427,7 +1390,6 @@ function audio_events.wakeup()
   announceProfile(now, "rateProfile", events.rate_profile, "rates.wav")
   announceProfile(now, "tvProfile", events.tv_profile, "tv.wav")
   announceBatteryProfile(now)
-  announceGovernor(now)
   announceFlightMode()
   announceGpsFix()
   announceSystemAlerts(now)
