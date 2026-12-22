@@ -1045,6 +1045,11 @@ local function runHandshake(mspQueue, protocol)
   requestTelemetryConfig(mspQueue, protocol)
 end
 
+-- The system_config reading last decoded. Each decode is a new table, so a
+-- reading that has not changed (the usual case, every tick) is not decoded
+-- again, whether it was taken or rejected. Cleared with session.systemConfig.
+local lastConfigReading
+
 -- Set once system_status has reported a healthy GPS this connection; see
 -- updateSystemStatus().
 local gpsSeenHealthy = false
@@ -1135,6 +1140,7 @@ local function setConnected(value, mspQueue, protocol)
     session.flightModeFlags = nil
     session.systemStatus = nil
     session.systemConfig = nil
+    lastConfigReading = nil
     session.gpsFixType = nil
     session.navBlocked = nil
     session.gpsSats = nil
@@ -1279,7 +1285,12 @@ end
 
 local function updateProfiles(protocol)
   if not telemetrySensors then return end
-  local config = systemStatusCodec.decodeConfig(telemetrySensors.getValue(protocol, "system_config"))
+  local reading = telemetrySensors.getValue(protocol, "system_config")
+  local config
+  if reading ~= lastConfigReading then
+    lastConfigReading = reading
+    config = systemStatusCodec.decodeConfig(reading)
+  end
   if config and not validConfig(config) then config = nil end
   if config and (session.systemConfig == nil or config.raw ~= session.systemConfig.raw) then
     session.systemConfig = config
@@ -1625,6 +1636,10 @@ bus.subscribe("craft.name.saved", onCraftNameSaved)
 -- lib/diy_sensor.lua's own existing-sensor check means this is a no-op
 -- write rather than a duplicate if something else also broadcasts at the
 -- same appId).
+-- The local estimator's inputs, refilled every 0.5 s: SmartFuel:update() reads
+-- them and keeps none.
+local fuelInputs = {}
+
 local function updateFuel(protocol)
   if not telemetrySensors then return end
   if session.smartfuelMode == nil or not session.batteryConfig then
@@ -1642,18 +1657,18 @@ local function updateFuel(protocol)
       percent = ensureSmartfuelReserve().applyPercent(raw, bc.consumptionWarningPercentage)
     end
   else
-    percent, settling = ensureLocalSmartFuel():update({
-      voltage = telemetrySensors.getValue(protocol, "voltage"),
-      consumption = telemetrySensors.getValue(protocol, "consumption"),
-      cellCount = bc.cellCount,
-      minV = bc.vbatMinCell,
-      fullV = bc.vbatFullCell,
-      packCapacity = batteryProfileCapacity(bc, session.batteryProfile),
-      voltageFallPerSecond = session.smartfuelVoltageFallPerSecond,
-      chargeDropPerSecond = session.smartfuelChargeDropPerSecond,
-      warningPercent = bc.consumptionWarningPercentage,
-      isArmed = session.isArmed,
-    })
+    local inputs = fuelInputs
+    inputs.voltage = telemetrySensors.getValue(protocol, "voltage")
+    inputs.consumption = telemetrySensors.getValue(protocol, "consumption")
+    inputs.cellCount = bc.cellCount
+    inputs.minV = bc.vbatMinCell
+    inputs.fullV = bc.vbatFullCell
+    inputs.packCapacity = batteryProfileCapacity(bc, session.batteryProfile)
+    inputs.voltageFallPerSecond = session.smartfuelVoltageFallPerSecond
+    inputs.chargeDropPerSecond = session.smartfuelChargeDropPerSecond
+    inputs.warningPercent = bc.consumptionWarningPercentage
+    inputs.isArmed = session.isArmed
+    percent, settling = ensureLocalSmartFuel():update(inputs)
   end
 
   -- A nil while the estimator re-settles (after disarm the pack voltage rises as the

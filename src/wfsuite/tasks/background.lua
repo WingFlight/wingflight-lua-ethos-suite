@@ -152,14 +152,17 @@ local function onMspRequestReceived(message)
   end
 end
 
+-- The heartbeat, every 0.5 s: one table, refreshed in place. Its subscribers
+-- copy its fields or read updatedAt, and a stopped task stops refreshing it.
+-- An unload publishes a table of its own, so this one only ever says running.
+local taskStatus = {running = true, protocol = nil, updatedAt = 0, revivals = 0}
+
 local function publishTaskStatus(now)
   lastTaskStatusAt = now or os.clock()
-  bus.publish("task.status", {
-    running = true,
-    protocol = protocol,
-    updatedAt = lastTaskStatusAt,
-    revivals = watchdog.revivals,
-  })
+  taskStatus.protocol = protocol
+  taskStatus.updatedAt = lastTaskStatusAt
+  taskStatus.revivals = watchdog.revivals
+  bus.publish("task.status", taskStatus)
 end
 
 local function logMemoryUsage(now)
@@ -237,37 +240,33 @@ end
 
 -- The one registration path, shared by runDeferredInit() and by the revival
 -- below.
+-- The subtasks' callbacks, made once: registerSubtasks() runs again on every
+-- model switch and watchdog revival. Each reads the module as it is then.
+local function runSession() session.wakeup(mspQueue, protocol, transport, simSensors) end
+local function runLogging() logging.wakeup(protocol) end
+local function runTuneHistory() tuneHistory.wakeup() end
+local function runAudioEvents() audioEvents.wakeup() end
+local function runAudioSwitches() audioSwitches.wakeup(protocol) end
+local function runStatusToasts() statusToasts.wakeup() end
+local function runSimSensors() simSensors.wakeup() end
+
 local function registerSubtasks()
   scheduler:clear()
   scheduler:add("transport_recheck", TRANSPORT_RECHECK_INTERVAL, checkTransportChange)
-  scheduler:add("session", 0.05, function()
-    session.wakeup(mspQueue, protocol, transport, simSensors)
-  end)
-  scheduler:add("logging", 0.25, function()
-    logging.wakeup(protocol)
-  end)
+  scheduler:add("session", 0.05, runSession)
+  scheduler:add("logging", 0.25, runLogging)
   -- Its waits are timed: "session.update" alone may not come again in time
-  scheduler:add("tune_history", 0.5, function()
-    tuneHistory.wakeup()
-  end)
-  scheduler:add("audio_events", 0.25, function()
-    audioEvents.wakeup()
-  end)
-  scheduler:add("audio_switches", 0.25, function()
-    audioSwitches.wakeup(protocol)
-  end)
+  scheduler:add("tune_history", 0.5, runTuneHistory)
+  scheduler:add("audio_events", 0.25, runAudioEvents)
+  scheduler:add("audio_switches", 0.25, runAudioSwitches)
   -- FC alerts as system toasts (Ethos 26.2+); does nothing without system.toast
-  scheduler:add("status_toasts", 0.25, function()
-    statusToasts.wakeup()
-  end)
+  scheduler:add("status_toasts", 0.25, runStatusToasts)
 
   -- Only ever loadfile'd/scheduled here, behind this one check -- see
   -- tasks/sim_sensors.lua's own header for why it costs nothing otherwise.
   if system.getVersion().simulation == true then
     simSensors = simSensors or requireModule("tasks/sim_sensors.lua")
-    scheduler:add("sim_sensors", simSensors.interval, function()
-      simSensors.wakeup()
-    end)
+    scheduler:add("sim_sensors", simSensors.interval, runSimSensors)
   end
 end
 
