@@ -347,8 +347,34 @@ local function shouldRunScheduled(key, interval, now)
   return true
 end
 
+-- The copies flush() publishes are kept and handed out again while their
+-- source still holds the same values: a flush runs a few times a second, and
+-- these change only at connect, on a save or on a profile switch. Subscribers
+-- read them and keep none for writing, so sharing one between publishes is
+-- safe; a changed source gets a new copy, never an edited one.
+local BATTERY_FIELDS = {
+  "batteryCapacity", "cellCount", "vbatMinCell", "vbatMaxCell", "vbatFullCell",
+  "vbatWarningCell", "consumptionWarningPercentage",
+}
+local lastBatteryCopy = nil
+
+local function sameBatteryConfig(copy, config)
+  for i = 1, #BATTERY_FIELDS do
+    local key = BATTERY_FIELDS[i]
+    if copy[key] ~= config[key] then return false end
+  end
+  local profiles, copied = config.profiles, copy.profiles
+  if type(profiles) ~= "table" then return copied == nil end
+  if copied == nil then return false end
+  for i = 0, 5 do
+    if copied[i] ~= profiles[i] then return false end
+  end
+  return true
+end
+
 local function copyBatteryConfig(config)
   if type(config) ~= "table" then return nil end
+  if lastBatteryCopy and sameBatteryConfig(lastBatteryCopy, config) then return lastBatteryCopy end
   local profiles = nil
   if type(config.profiles) == "table" then
     profiles = {}
@@ -356,7 +382,7 @@ local function copyBatteryConfig(config)
       profiles[i] = config.profiles[i]
     end
   end
-  return {
+  lastBatteryCopy = {
     batteryCapacity = config.batteryCapacity,
     cellCount = config.cellCount,
     vbatMinCell = config.vbatMinCell,
@@ -366,6 +392,7 @@ local function copyBatteryConfig(config)
     consumptionWarningPercentage = config.consumptionWarningPercentage,
     profiles = profiles,
   }
+  return lastBatteryCopy
 end
 
 local function batteryProfileCapacity(config, profile)
@@ -413,13 +440,22 @@ local function applyActiveProfileCells(config, profile)
   return true
 end
 
+local lastStatsCopy = nil
+
 local function copyStats(stats)
   if type(stats) ~= "table" then return nil end
-  return {
+  local copy = lastStatsCopy
+  if copy and copy.flightcount == stats.flightcount
+      and copy.lastflighttime == stats.lastflighttime
+      and copy.totalflighttime == stats.totalflighttime then
+    return copy
+  end
+  lastStatsCopy = {
     flightcount = stats.flightcount,
     lastflighttime = stats.lastflighttime,
     totalflighttime = stats.totalflighttime,
   }
+  return lastStatsCopy
 end
 
 local function newHandshakeState()
@@ -435,9 +471,45 @@ local function newHandshakeState()
   }
 end
 
+local HANDSHAKE_FIELDS = {
+  "apiVersion", "fcVariant", "mcuId", "craftName", "clockSynced",
+  "batteryConfig", "smartfuelConfig", "rxMap",
+}
+local lastHandshakeCopy = nil
+
+-- systemStatus and systemConfig are replaced on every decode, never edited, so
+-- the copy of the same decoded table is the same copy.
+local lastStatusSource, lastStatusCopy = nil, nil
+local lastConfigSource, lastConfigCopy = nil, nil
+
+local function copyStatus(decoded)
+  if decoded ~= lastStatusSource then
+    lastStatusSource = decoded
+    lastStatusCopy = systemStatusCodec.copy(decoded)
+  end
+  return lastStatusCopy
+end
+
+local function copyConfig(decoded)
+  if decoded ~= lastConfigSource then
+    lastConfigSource = decoded
+    lastConfigCopy = systemStatusCodec.copy(decoded)
+  end
+  return lastConfigCopy
+end
+
 local function copyHandshake(h)
   if type(h) ~= "table" then return nil end
-  return {
+  local copy = lastHandshakeCopy
+  if copy then
+    local same = true
+    for i = 1, #HANDSHAKE_FIELDS do
+      local key = HANDSHAKE_FIELDS[i]
+      if copy[key] ~= (h[key] == true) then same = false; break end
+    end
+    if same then return copy end
+  end
+  lastHandshakeCopy = {
     apiVersion = h.apiVersion == true,
     fcVariant = h.fcVariant == true,
     mcuId = h.mcuId == true,
@@ -447,6 +519,7 @@ local function copyHandshake(h)
     smartfuelConfig = h.smartfuelConfig == true,
     rxMap = h.rxMap == true,
   }
+  return lastHandshakeCopy
 end
 
 local handshakeInFlight = newHandshakeState()
@@ -511,8 +584,8 @@ local function flush()
     governorMode = session.governorMode,
     governorState = session.governorState,
     flightModeFlags = session.flightModeFlags,
-    systemStatus = systemStatusCodec.copy(session.systemStatus),
-    systemConfig = systemStatusCodec.copy(session.systemConfig),
+    systemStatus = copyStatus(session.systemStatus),
+    systemConfig = copyConfig(session.systemConfig),
     gpsFixType = session.gpsFixType,
     navBlocked = session.navBlocked,
     gpsSats = session.gpsSats,
