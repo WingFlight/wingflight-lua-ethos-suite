@@ -226,7 +226,7 @@ check("Throws page and menu row are gone", throwsRow == nil
   and readFile(SUITE .. "/app/pages/throws.lua") == nil)
 for label, row in pairs({rates = ratesRow, base_mode = baseRow}) do
   if row then
-    local icon = row:match('lcd%.loadMask%("([^"]+)"%)')
+    local icon = row:match('icon%s*=%s*"([^"]+)"')
     check(label .. " menu icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
   end
 end
