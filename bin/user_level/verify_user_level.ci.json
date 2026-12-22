@@ -1,0 +1,7 @@
+{
+  "id": "user-level",
+  "name": "User levels decide how much of the menu shows",
+  "step": "Check the user levels, the Info page and the menu",
+  "script": "bin/user_level/verify_user_level.lua",
+  "rationale": "Ported from rotorflight-lua-ethos-suite#2898: a user level, Beginner, Intermediate or Advanced, decides how much of the menu shows (minLevel in app/menu_data.lua). A new install and a settings file from before the levels start on Beginner; a file that is there but cannot be read, or a save cut off before its rename, shows every entry for the moment, so a busy card cannot write Beginner over a stored level.\n\nThe harness drives the real settings store on a temporary file, the real menu tree (every minLevel is 2 or 3, no level opens an empty submenu, pinned pages), the real menu_container and header on a small menu (the tiles per level, the info button on a menu screen and on a page, the Info page stopping the menu's handlers, Back after a lowered level skipping the screen it hides), and Save of the level on the Info page and in Settings > General. With --self-test it plants a menu_container that ignores minLevel and requires the level checks to go red."
+}

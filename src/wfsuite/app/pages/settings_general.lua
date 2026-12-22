@@ -10,6 +10,14 @@ local leaveConfirm = requireModule("app/leave_confirm.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.settings.name)@ / @i18n(app.modules.settings.txt_general)@"
 
+-- Values are indexes into settingsStore.USER_LEVELS; app/pages/info.lua offers
+-- the same list.
+local USER_LEVEL_CHOICES = {
+  {"@i18n(app.modules.settings.user_level_beginner)@", 1},
+  {"@i18n(app.modules.settings.user_level_intermediate)@", 2},
+  {"@i18n(app.modules.settings.user_level_advanced)@", 3},
+}
+
 local TXBATT_CHOICES = {
   {"@i18n(app.modules.settings.tx_battery_default)@", 0},
   {"@i18n(app.modules.settings.tx_battery_text)@", 1},
@@ -108,6 +116,21 @@ local function open(opts)
   })
 
   settings.general = settings.general or {}
+
+  -- How much of the menu shows (app/menu_data.lua's minLevel). Saved with the
+  -- page, like every other field; the menu follows on settings.update.
+  form.addChoiceField(form.addLine("@i18n(app.modules.settings.user_level)@"), nil, USER_LEVEL_CHOICES,
+    function()
+      return settingsStore.userLevelRank(settings)
+    end,
+    function(value)
+      value = tonumber(value)
+      local name = value and settingsStore.USER_LEVELS[value]
+      if not settings or not name then return end
+      settings.general = settings.general or {}
+      settings.general.user_level = name
+      updateSaveEnabled()
+    end)
 
   local displayPanel = form.addExpansionPanel("@i18n(app.modules.settings.dashboard_display_panel)@")
   displayPanel:open(true)

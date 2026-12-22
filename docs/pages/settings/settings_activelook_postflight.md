@@ -17,7 +17,7 @@ TODO: Explain what this page controls and when a pilot would use it.
 
 *System* → *Settings* → *ActiveLook* → *Postflight*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

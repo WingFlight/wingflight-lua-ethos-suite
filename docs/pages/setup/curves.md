@@ -14,7 +14,7 @@ Choose Mixer, Gain or Servo, select a slot, then edit its points. The graph prev
 
 *Configuration* → *Setup* → *Curves*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

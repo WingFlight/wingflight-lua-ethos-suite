@@ -14,7 +14,7 @@ Callouts for the flight controller link going away and coming back.
 
 *System* → *Settings* → *Audio* → *Events* → *Link*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

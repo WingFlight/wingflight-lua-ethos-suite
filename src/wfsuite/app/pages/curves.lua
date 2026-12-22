@@ -322,6 +322,8 @@ local function openEditor(opts, category, listState, index)
   runtime = pageRuntime.new({
     pageTitle = PAGE_TITLE .. " / " .. category.title .. " / " .. category.slotTitle(index + 1),
     logTag = "curves_editor",
+    -- Back returns to the list, inside the page (app/header.lua's info button).
+    info = false,
     mspModule = flatSlotModule(category, index),
     initialData = flatten(listState.pool[index + 1], pointCount),
     opts = {
@@ -457,7 +459,7 @@ openSlotList = function(opts, category, listState)
   end
 
   form.clear()
-  local headerHandle = header.build(PAGE_TITLE .. " / " .. category.title, {onBack = backToCategoryMenu})
+  local headerHandle = header.build(PAGE_TITLE .. " / " .. category.title, {onBack = backToCategoryMenu, info = false})
 
   if opts.setEventHandler then
     opts.setEventHandler(function(evtCategory, value)
@@ -535,7 +537,9 @@ local function openCategory(opts, category)
   end
 
   form.clear()
-  header.build(PAGE_TITLE .. " / " .. category.title, {onBack = goBack})
+  -- Back from a category returns to the category menu, inside the page
+  -- (app/header.lua's info button).
+  header.build(PAGE_TITLE .. " / " .. category.title, {onBack = goBack, info = false})
   form.addLine(MSG_LOADING_TITLE)
   dialog = progressDialog.open({
     title = MSG_LOADING_TITLE,
@@ -564,7 +568,7 @@ local function openCategory(opts, category)
         pendingError = nil
         closeDialog()
         form.clear()
-        header.build(PAGE_TITLE .. " / " .. category.title, {onBack = goBack})
+        header.build(PAGE_TITLE .. " / " .. category.title, {onBack = goBack, info = false})
         form.addLine(MSG_LOAD_ERROR .. " " .. category.title)
         return
       end

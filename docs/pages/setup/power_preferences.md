@@ -14,7 +14,7 @@ Setup -> Power -> Preferences page.
 
 *Configuration* → *Setup* → *Power* → *Preferences*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Intermediate* user level.
 
 ## Settings
 
