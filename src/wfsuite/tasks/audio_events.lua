@@ -155,7 +155,8 @@ local FLIGHT_MODE_PRIORITY = {
 -- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
 --   asks for a capture, it is not a mode the model flies in. The result is
 --   called out from the FC's capture state instead ("Trim captured", "Trim
---   cancelled" or "Trim capture unavailable", announceTrimCapture()).
+--   saved" for a capture made disarmed and saved, "Trim cancelled" or "Trim
+--   capture unavailable", announceTrimCapture()).
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -758,7 +759,9 @@ local function announceTrimCapture()
 
   local TRIM_CAPTURE = systemStatusCodec.TRIM_CAPTURE
   if value == TRIM_CAPTURE.CAPTURED and last ~= TRIM_CAPTURE.CAPTURED then
-    playAlert("trimcaptured.wav")
+    -- Bit 29 marks a ground save (disarmed, written to EEPROM); firmware
+    -- without it never sets the bit and gets "Trim captured".
+    playAlert(status.trimSaved and "trimsaved.wav" or "trimcaptured.wav")
   elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
     playAlert("trimcancelled.wav")
   elseif value == TRIM_CAPTURE.REFUSED then

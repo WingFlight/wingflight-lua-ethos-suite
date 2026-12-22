@@ -4,8 +4,9 @@
 -- Trim Capture callouts from the FC's capture state (System Status bits
 -- 22-23): "Trim captured" on CAPTURED, "Trim cancelled" when a capture in
 -- progress ends without one, "Trim capture unavailable" when the FC refuses a
--- switch request (REFUSED, e.g. in RATE or on the ground), each once per
--- change, and nothing when the setting is off.
+-- switch request (REFUSED, e.g. in RATE or armed on the ground), "Trim saved"
+-- for a ground save (CAPTURED with bit 29), each once per change, and nothing
+-- when the setting is off.
 
 local ROOT = "src/wfsuite/"
 
@@ -40,6 +41,7 @@ system = {
 local codec = package.loaded["wfsuite.lib.require"]("lib/system_status.lua")
 local IDLE, CAPTURING = codec.TRIM_CAPTURE.IDLE, codec.TRIM_CAPTURE.CAPTURING
 local CAPTURED, REFUSED = codec.TRIM_CAPTURE.CAPTURED, codec.TRIM_CAPTURE.REFUSED
+local SAVED = CAPTURED + 2 ^ 7 -- CAPTURED with bit 29 (fed as state * 2^22)
 
 -- Feeds one trim capture state per tick; the first tick is the baseline and
 -- announces nothing. Returns the callouts played.
@@ -75,6 +77,12 @@ check("a refused request says Trim capture unavailable once", said == "trimunava
 
 said = run({IDLE, CAPTURED, REFUSED})
 check("a refused request right after a capture is still announced", said == "trimcaptured,trimunavailable", said)
+
+said = run({IDLE, CAPTURING, SAVED, SAVED, IDLE})
+check("a ground save says Trim saved once", said == "trimsaved", said)
+
+said = run({IDLE, SAVED, IDLE, CAPTURING, CAPTURED})
+check("a flight capture after a ground save says Trim captured", said == "trimsaved,trimcaptured", said)
 
 said = run({REFUSED, REFUSED, IDLE})
 check("a refusal already shown at the first update is not announced", said == "", said)

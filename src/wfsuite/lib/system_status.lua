@@ -103,6 +103,7 @@ function systemStatus.decodeStatus(raw)
     overrideActive = flag(value, 20),
     assistHolding = flag(value, 21),
     trimCapture = field(value, 22, 0x3),
+    trimSaved = flag(value, 29), -- with CAPTURED: a ground save, written to EEPROM
     blackboxLogging = flag(value, 24),
     logic = logic, -- logic conditions 1-4
   }
