@@ -1,10 +1,10 @@
 -- Settings -> Audio -> Events -> State callouts.
 --
 -- Everything the suite announces when a state changes rather than when a
--- value crosses a threshold: arming flags, governor state, flight mode, GPS fix,
+-- value crosses a threshold: arming flags, flight mode, GPS fix,
 -- the four profile switches (PID, rate, thrust vectoring, battery), the two
 -- adjustment callouts, and the Tune Advisor flight being saved after a disarm.
--- Eleven independent booleans with no dependent fields,
+-- Ten independent booleans with no dependent fields,
 -- which is why this page needs no enable rules at all.
 --
 -- The adjustment callouts were their own expansion panel ("Adjustment
@@ -24,7 +24,6 @@ local function open(opts)
     local fields = ctx.fields
 
     fields.armflags = ctx.addBool("@i18n(app.modules.settings.arming_flags)@", "armflags")
-    fields.governor = ctx.addBool("@i18n(app.modules.settings.governor_state)@", "governor")
     fields.flightMode = ctx.addBool("@i18n(app.modules.settings.flight_mode_state)@", "flight_mode")
     fields.gpsFix = ctx.addBool("@i18n(app.modules.settings.gps_fix_state)@", "gps_fix")
     fields.pidProfile = ctx.addBool("@i18n(app.modules.settings.pid_profile)@", "pid_profile")

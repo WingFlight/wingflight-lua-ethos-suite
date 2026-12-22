@@ -53,6 +53,7 @@ local function run(states, enabled)
   local events = {status_trim_capture = enabled ~= false}
   local settingsStore = {
     load = function() return {} end,
+    read = function(getter) return getter({}) end,
     audioEvents = function() return events end,
     audioTimer = function() return {} end,
   }

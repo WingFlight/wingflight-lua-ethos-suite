@@ -8786,13 +8786,6 @@
           "reverse_text": false,
           "translation": "低于0%时重复"
         },
-        "governor_state": {
-          "english": "Governor state",
-          "max_length": 14,
-          "needs_translation": false,
-          "reverse_text": false,
-          "translation": "调速器状态"
-        },
         "gps_fix_state": {
           "english": "GPS fix state",
           "max_length": 13,

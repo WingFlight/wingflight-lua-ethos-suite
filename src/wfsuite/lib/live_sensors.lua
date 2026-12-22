@@ -12,7 +12,6 @@ local live_sensors = {}
 local liveSourceCache = {}
 local liveMissRetryAt = {}
 local liveMissCount = {}
-local liveRevalidateAt = {}
 
 -- Same fix as lib/telemetry_sensors.lua's own MISS_RETRY_INITIAL/_MAX: a flat
 -- 5s lockout from the first miss meant a box whose sensor simply hadn't
@@ -24,147 +23,13 @@ local liveRevalidateAt = {}
 local LIVE_MISS_RETRY_INITIAL = 0.5
 local LIVE_MISS_RETRY_MAX = 5.0
 local LIVE_MISS_RETRY_MULTIPLIER = 2
--- Same fix as lib/telemetry_sensors.lua's own REVALIDATE_INTERVAL, ported
--- here after noticing this cache never got it: liveSensorSource() picks the
--- *first* candidate that resolves and, unlike the miss path above, kept it
--- forever with no way back through the candidate list. If that first hit is
--- a stale/unwired duplicate sensor slot -- or one Ethos discovered before it
--- ever carried a real reading -- the box using it (e.g. the header's rssi
--- step-gauge) gets stuck showing that slot's value (often 0/nil) for the
--- rest of the session, exactly the "populates once, then stops updating"
--- symptom lib/telemetry_sensors.lua's own comment describes. Re-running the
--- scan every LIVE_REVALIDATE_INTERVAL seconds gives a better candidate that
--- shows up later a chance to take over, without rescanning every wakeup.
-local LIVE_REVALIDATE_INTERVAL = 8.0
 
-local LIVE_SENSOR_CANDIDATES = {
-  sport = {
-    rssi = {
-      {appId = 0xF010, subId = 0},
-    },
-    voltage = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0210},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0211},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0218},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x021A},
-    },
-    consumption = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x5250},
-    },
-    current = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0200},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0208},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0201},
-    },
-    throttle_percent = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x5440},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x51A4},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x5269},
-    },
-    rpm = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0500},
-    },
-    motor2speed = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0501},
-    },
-    link = {
-      {appId = 0xF101, subId = 0},
-      "RSSI",
-    },
-    vfr = {
-      {appId = 0xF010, subId = 0},
-    },
-    smartfuel = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0600},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x5FE1},
-    },
-    temp_esc = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0401},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0418},
-    },
-    temp_mcu = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0400},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0401},
-    },
-    bec_voltage = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0901},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0219},
-    },
-    altitude = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x0100},
-    },
-  },
-  crsf = {
-    -- subId=2 is the dedicated Link Quality field on firmware that broadcasts
-    -- Rotorflight's newer CRSF telemetry frame (probed pre-rewrite via a
-    -- 0xEE01 marker sensor -- see tasks/scheduler/telemetry/telemetry.lua's
-    -- detectSourceMode() in rotorflight-lua-ethos-suite's pre-rewrite tree).
-    -- Older firmware without that marker never exposed subId=2 at all and
-    -- instead used this subIdStart/subIdEnd range (see that same tree's
-    -- sources/crsf_legacy.lua), which is what "link" below also uses as its
-    -- structured candidate. Kept as a plain fallback here rather than fully
-    -- reviving the old two-table firmware-format split: it stops rssi being
-    -- permanently stuck on nil for old-firmware users, though the range's
-    -- value is raw antenna RSSI rather than a true 0-100 LQ%, so it may not
-    -- land on this box's step gauge as cleanly as subId=2 does.
-    rssi = {
-      {crsfId = 0x14, subId = 2},
-      {crsfId = 0x14, subIdStart = 0, subIdEnd = 1},
-    },
-    voltage = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1011},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1041},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1051},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1080},
-    },
-    consumption = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1013},
-    },
-    current = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1012},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1042},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x104A},
-    },
-    throttle_percent = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1035},
-    },
-    rpm = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x10C0},
-    },
-    motor2speed = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x10C1},
-    },
-    link = {
-      {crsfId = 0x14, subIdStart = 0, subIdEnd = 1},
-      "Rx RSSI1",
-    },
-    -- Same rssi/subId=2 fallback reasoning as above -- vfr mirrors rssi
-    -- one-for-one in this table (see sensorValue()'s `name == "rssi" or
-    -- name == "vfr"` branch, which already treats them identically).
-    vfr = {
-      {crsfId = 0x14, subId = 2},
-      {crsfId = 0x14, subIdStart = 0, subIdEnd = 1},
-    },
-    smartfuel = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1014},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x5FE1},
-    },
-    temp_esc = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x10A0},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1047},
-    },
-    temp_mcu = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x10A3},
-    },
-    bec_voltage = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1081},
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x1049},
-    },
-    altitude = {
-      {category = CATEGORY_TELEMETRY_SENSOR, appId = 0x10B2},
-    },
-  },
-}
+-- Each protocol's candidates, in the order they are tried, live in their own
+-- file and are loaded on the first lookup on that protocol: a model uses one
+-- protocol, and the other's list would only sit in the heap. false marks a
+-- protocol with no list.
+local CANDIDATE_DIR = "lib/live_sensor_candidates/"
+local LIVE_SENSOR_CANDIDATES = {}
 
 local function liveProtocol(state)
   local protocol = state and state.mspTransport
@@ -188,7 +53,13 @@ local function liveSensorSource(protocol, name)
   local now = os.clock()
   if misses and misses[name] and now < misses[name] then return nil end
 
-  local candidates = LIVE_SENSOR_CANDIDATES[protocol] and LIVE_SENSOR_CANDIDATES[protocol][name]
+  local byName = LIVE_SENSOR_CANDIDATES[protocol]
+  if byName == nil then
+    local chunk = (protocol == "sport" or protocol == "crsf") and loadfile(CANDIDATE_DIR .. protocol .. ".lua")
+    byName = chunk and chunk() or false
+    LIVE_SENSOR_CANDIDATES[protocol] = byName
+  end
+  local candidates = byName and byName[name]
   if not candidates then return nil end
   for i = 1, #candidates do
     source = system.getSource(candidates[i])

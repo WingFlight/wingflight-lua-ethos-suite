@@ -8786,13 +8786,6 @@
           "reverse_text": false,
           "translation": "Repite debajo de 0%"
         },
-        "governor_state": {
-          "english": "Governor state",
-          "max_length": 14,
-          "needs_translation": false,
-          "reverse_text": false,
-          "translation": "Estado del Governor"
-        },
         "gps_fix_state": {
           "english": "GPS fix state",
           "max_length": 13,

@@ -2294,12 +2294,6 @@
           "needs_translation": false,
           "max_length": 17
         },
-        "governor_state": {
-          "english": "Governor state",
-          "translation": "Governor state",
-          "needs_translation": false,
-          "max_length": 14
-        },
         "gps_fix_state": {
           "english": "GPS fix state",
           "translation": "GPS fix state",

@@ -61,7 +61,6 @@ local DEFAULTS = {
   },
   events = {
     armflags = true,
-    governor = true,
     flight_mode = true,
     voltage = true,
     voltage_repeat_interval = 10,
@@ -214,7 +213,6 @@ local function normalizeEvents(values)
   values = type(values) == "table" and values or {}
   for key, value in pairs(values) do events[key] = value end
   events.armflags = coerceBool(events.armflags, DEFAULTS.events.armflags)
-  events.governor = coerceBool(events.governor, DEFAULTS.events.governor)
   events.flight_mode = coerceBool(events.flight_mode, DEFAULTS.events.flight_mode)
   events.voltage = coerceBool(events.voltage, DEFAULTS.events.voltage)
   events.voltage_repeat_interval = clampNumber(events.voltage_repeat_interval, DEFAULTS.events.voltage_repeat_interval, 5, 120)
@@ -444,6 +442,15 @@ function settings_store.load()
     cached = settings
   end
   return tableClone.nested(cached)
+end
+
+-- One value of the settings, read without a copy: `getter` is one of the
+-- accessors below (syncNameEnabled, audioEvents, ...), which return a value or
+-- a table of their own, so the shared table never leaves this module. load()
+-- copies every section to answer one question.
+function settings_store.read(getter)
+  if cached then return getter(cached) end
+  return getter(settings_store.load())
 end
 
 -- One slice of the file read that load() would otherwise do in one go. Returns

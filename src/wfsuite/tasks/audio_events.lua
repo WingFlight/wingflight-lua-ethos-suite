@@ -14,7 +14,6 @@ local bus, settingsStore = ...
 
 local audio_events = {}
 
-local settings = nil
 local events = nil
 local timer = nil
 local session = {}
@@ -115,20 +114,6 @@ local MAIN_POWER_OK_SOUNDS = {
 }
 local SPEAK_NUM_SECONDS = 0.6
 
-local GOVERNOR_FILES = {
-  [0] = "off.wav",
-  [1] = "idle.wav",
-  [2] = "spoolup.wav",
-  [3] = "recovery.wav",
-  [4] = "active.wav",
-  [5] = "thr-off.wav",
-  [6] = "lost-hs.wav",
-  [7] = "autorot.wav",
-  [8] = "bailout.wav",
-  [100] = "disabled.wav",
-  [101] = "disarmed.wav",
-}
-
 -- Bit -> announcement file, checked top to bottom (first match wins) --
 -- same decreasing-importance order wingflight-firmware uses for its own
 -- CRSF flight-mode text sensor, so the spoken callout always matches
@@ -210,8 +195,6 @@ local AUDIO_SESSION_KEYS = {
   "rateProfile",
   "tvProfile",
   "batteryProfile",
-  "governorMode",
-  "governorState",
   "flightModeFlags",
   "navBlocked",
   "gpsFixType",
@@ -273,39 +256,12 @@ local function playStatus(file)
   playFile("status", "alerts/" .. file)
 end
 
-local function playGovernor(file)
-  playFile("events", "gov/" .. file)
-end
-
 local function playFlightMode(file)
   playFile("events", "mode/" .. file)
 end
 
 local function playAdjFunctionToken(file)
   playFile("adjfunctions", file)
-end
-
--- The path a packaged sound would play from, in the same user -> locale ->
--- en/default order playFile() uses, but returning nil when none of them is
--- there. playFile() itself is left alone: it plays the en/default path for
--- any built-in file, and every one of those ships. This is only for the
--- telemetry sounds, which a pack may not carry yet.
-local function resolveSound(pkg, file)
-  local user = "SCRIPTS:/wfsuite.user/audio/user/" .. pkg .. "/" .. file
-  if fileExists(user) then return user end
-  local locale = "SCRIPTS:/wfsuite/audio/" .. audioVoice() .. "/" .. pkg .. "/" .. file
-  if fileExists(locale) then return locale end
-  local fallback = "SCRIPTS:/wfsuite/audio/en/default/" .. pkg .. "/" .. file
-  if fileExists(fallback) then return fallback end
-  return nil
-end
-
-local function firstResolvedSound(candidates)
-  for i = 1, #candidates do
-    local path = resolveSound(candidates[i][1], candidates[i][2])
-    if path then return path end
-  end
-  return nil
 end
 
 -- How long a telemetry loss stays eligible for a recovery announcement. Past
@@ -349,7 +305,8 @@ end
 -- en/default order playFile() uses, but returning nil when none of them is
 -- there. playFile() itself is left alone: it plays the en/default path for
 -- any built-in file, and every one of those ships. This is only for the
--- main-power sounds above, which a pack may not carry yet.
+-- main-power, telemetry and tune-saved sounds above, which a pack may not
+-- carry yet.
 local function resolveSound(pkg, file)
   local user = "SCRIPTS:/wfsuite.user/audio/user/" .. pkg .. "/" .. file
   if fileExists(user) then return user end
@@ -443,10 +400,11 @@ local function playLowCallout()
   end
 end
 
+-- Only what the two accessors make of the settings is kept, not the settings.
 local function onSettingsUpdate(snapshot)
-  settings = snapshot or {}
-  events = settingsStore.audioEvents(settings)
-  timer = settingsStore.audioTimer(settings)
+  snapshot = snapshot or {}
+  events = settingsStore.audioEvents(snapshot)
+  timer = settingsStore.audioTimer(snapshot)
   if events.adj_f ~= true then adjWavs = nil end
 end
 
@@ -459,14 +417,11 @@ bus.subscribe("settings.update", onSettingsUpdate)
 bus.subscribe("tune_history.saved", onTuneSaved)
 
 local function ensureSettings()
-  if not settings then
-    settings = settingsStore.load()
-  end
   if not events then
-    events = settingsStore.audioEvents(settings)
+    events = settingsStore.read(settingsStore.audioEvents)
   end
   if not timer then
-    timer = settingsStore.audioTimer(settings)
+    timer = settingsStore.read(settingsStore.audioTimer)
   end
 end
 
@@ -585,23 +540,7 @@ local function announceBatteryProfile(now)
   end
 end
 
-local function announceGovernor(now)
-  if not events.governor then return end
-  if session.connected ~= true or session.isArmed ~= true then return end
-  local mode = tonumber(session.governorMode)
-  if mode == nil or mode == 0 then return end
-
-  local value = tonumber(session.governorState)
-  local last = tonumber(previous.governorState)
-  if value == nil or last == nil or value == last then return end
-  local file = GOVERNOR_FILES[math.floor(value)]
-  if not file then return end
-  if not canSpeak(now) then holdPrevious.governorState = true; return end
-  markSpoken(now, SPEAK_WAV_SECONDS)
-  playGovernor(file)
-end
-
--- Unlike announceGovernor(), not armed-gated: mode selection (Angle,
+-- The flight mode callout is not armed-gated: mode selection (Angle,
 -- Trainer, etc.) is useful information before arming too, matching this
 -- project's own last-known-good telemetry.lua, which never checked
 -- isArmed for this announcement either.
@@ -1358,7 +1297,6 @@ local function rememberCurrent()
   if not holdPrevious.rateProfile then previous.rateProfile = session.rateProfile end
   if not holdPrevious.tvProfile then previous.tvProfile = session.tvProfile end
   if not holdPrevious.batteryProfile then previous.batteryProfile = session.batteryProfile end
-  if not holdPrevious.governorState then previous.governorState = session.governorState end
   if not flightModeHeld then
     previous.flightModeFlags = session.flightModeFlags
     previous.navBlocked = session.navBlocked
@@ -1452,7 +1390,6 @@ function audio_events.wakeup()
   announceProfile(now, "rateProfile", events.rate_profile, "rates.wav")
   announceProfile(now, "tvProfile", events.tv_profile, "tv.wav")
   announceBatteryProfile(now)
-  announceGovernor(now)
   announceFlightMode()
   announceGpsFix()
   announceSystemAlerts(now)
