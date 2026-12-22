@@ -29,7 +29,7 @@
 -- per-page callback closures, and retaining the last one would keep a closed
 -- page alive after navigation.
 
-local BUS_VERSION = 4
+local BUS_VERSION = 5
 
 local cached = package.loaded["wfsuite.bus"]
 if cached and cached._version == BUS_VERSION then
@@ -86,6 +86,18 @@ local maxPublishDepth = 0
 -- actually runs at it.
 local snapshots = {}
 
+-- The background task's subscriptions, so that it can let go of them again
+-- (tasks/background.lua's unloadTask): topic, handler, owner, ... where owner
+-- is the module whose body made it (lib/require.lua says which), or false for
+-- one the task made itself. Recorded only for the coroutine that turned the
+-- capture on, as in lib/require.lua.
+local captureList, captureOwner
+local running = coroutine and coroutine.running
+local function capture(list)
+  captureList = list
+  captureOwner = list and running and running() or nil
+end
+
 local function subscribe(topic, handler)
   local list = subscribers[topic]
   if not list then
@@ -93,6 +105,13 @@ local function subscribe(topic, handler)
     subscribers[topic] = list
   end
   list[#list + 1] = handler
+  if captureList and (not running or running() == captureOwner) then
+    local requireCapture = package.loaded["wfsuite.lib.require_capture"]
+    local n = #captureList
+    captureList[n + 1] = topic
+    captureList[n + 2] = handler
+    captureList[n + 3] = requireCapture and requireCapture.loading() or false
+  end
 
   local last = retainedTopics[topic] and lastPublished[topic] or nil
   if last ~= nil then
@@ -223,6 +242,7 @@ local bus = {
   unsubscribe = unsubscribe,
   publish = publish,
   maxPublishDepth = observedMaxPublishDepth,
+  capture = capture,
 }
 
 package.loaded["wfsuite.bus"] = bus

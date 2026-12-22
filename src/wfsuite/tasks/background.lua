@@ -349,7 +349,7 @@ local loadSteps = {
     settingsStore = requireModule("lib/settings_store.lua")
   end,
   function()
-    debugLog = assert(loadfile("lib/debug_log.lua"))(bus, settingsStore)
+    debugLog = requireModule("lib/debug_log.lua")
   end,
   function()
     mspCommon = requireModule("tasks/msp/common.lua")
@@ -442,17 +442,65 @@ end
 
 local started = false -- the one-time part of taskInit() has run
 
-local function taskInit()
-  if started then
-    -- Not complete: the first load is still under way and simply carries on.
-    if loadComplete then resumeAfterModelSwitch() end
-    return
-  end
-  started = true
+-- Every suite's background task on the radio (Rotorflight, Wingflight,
+-- Gripora...) has an entry in this one table, under its own name, and none of
+-- them needs to know which others are installed. All Lua scripts share one
+-- heap, and Ethos stops calling a task when the pilot switches to a model that
+-- has it turned off, but what the task loaded stays: one switch between a
+-- Rotorflight and a Wingflight model held both suites' tasks, about 330 KB
+-- (X20RS simulator, Ethos 26.2.1). So each task stamps `tick` on every wakeup,
+-- and a running task calls `unload` on any other whose tick has gone stale.
+-- The entry's fields are the contract between suites: keep them as they are.
+local SUITE_TASKS_KEY = "ethos.suite.tasks"
+local SUITE_NAME = "wfsuite"
+-- Well past any gap between two wakeups of a running task (the tool already
+-- reports the task missing after 3 s): unloading a task that is still running
+-- would only make it load again.
+local STALE_SECONDS = 10
+local SWEEP_INTERVAL = 2
 
-  -- Deliberately kept to trivial, near-instant work -- see the header
-  -- comment on why: everything else real happens in taskWakeup(), the one
-  -- callback here unambiguously driven per-tick by Ethos.
+local suiteTasks = package.loaded[SUITE_TASKS_KEY]
+if type(suiteTasks) ~= "table" then
+  suiteTasks = {}
+  package.loaded[SUITE_TASKS_KEY] = suiteTasks
+end
+local suiteEntry = {tick = nil, loaded = false, unload = nil}
+suiteTasks[SUITE_NAME] = suiteEntry
+local lastSweepAt = nil
+
+-- The modules (package.loaded keys) the task's callbacks loaded, and the
+-- subscriptions made there (topic, handler, owning module), recorded by
+-- lib/require.lua and lib/bus.lua while the task runs. A module another
+-- subsystem loaded first is not in them.
+local requireCapture = package.loaded["wfsuite.lib.require_capture"]
+local capturedKeys = {}
+local capturedSubscriptions = {}
+
+-- bus is loaded before the capture starts (taskInit, taskWakeup), so that
+-- what startTask() loads has its subscriptions recorded too.
+local function captureOn()
+  if requireCapture then requireCapture.set(capturedKeys) end
+  if bus and bus.capture then bus.capture(capturedSubscriptions) end
+end
+
+local function captureOff()
+  if requireCapture then requireCapture.set(nil) end
+  if bus and bus.capture then bus.capture(nil) end
+end
+
+-- The tool's "app.state": while it is open its pages may be using modules
+-- the task loaded, so the task is not unloaded then.
+local appOpen = false
+local function onAppState(state)
+  appOpen = state ~= nil and state.running == true
+end
+
+-- Deliberately kept to trivial, near-instant work -- see the header comment
+-- on why: everything else real happens in taskWakeup(), the one callback here
+-- unambiguously driven per-tick by Ethos.
+local function startTask()
+  started = true
+  suiteEntry.loaded = true
   loadStepIndex = 1
   loadComplete = false
   bootDeferUntil = os.clock() + BOOT_DEFER_S
@@ -464,17 +512,99 @@ local function taskInit()
   -- this file's loadfile() chain, so doing it here doesn't reintroduce the
   -- blocking BOOT_DEFER_S is otherwise there to avoid.
   mspRequestsReady = false
-  pendingMspRequests = {}
+  for i = #pendingMspRequests, 1, -1 do pendingMspRequests[i] = nil end
   bus = requireModule("lib/bus.lua")
   bus.subscribe("msp.request", onMspRequestReceived)
+  bus.subscribe("app.state", onAppState)
   -- Re-sends timed bench overrides (servo/mode) so they lapse on the FC if
   -- the radio goes away. Idle (one next() check) when nothing is held.
   overrideKeepalive = requireModule("lib/override_keepalive.lua")
 end
 
-local function taskWakeup()
+-- Called by another suite's task once this one's tick is stale. Lets go of
+-- everything the task loaded, and the next wakeup, if one comes, starts it
+-- again from nothing. Returns false, and changes nothing, while the tool is
+-- open (or without lib/require.lua's capture, which says what to let go of).
+local function unloadTask()
+  if appOpen or not requireCapture then return false end
+  if mspQueue then pcall(mspQueue.clear, mspQueue) end
+  if bus then
+    bus.unsubscribe("settings.update", onSettingsUpdate)
+    bus.unsubscribe("msp.request", onMspRequestReceived)
+    bus.unsubscribe("app.state", onAppState)
+    -- A module the tool or the dashboard asked for too stays, with its
+    -- subscriptions; it is not loaded again, so nothing is added twice.
+    for i = 1, #capturedSubscriptions, 3 do
+      local owner = capturedSubscriptions[i + 2]
+      if owner == false or not requireCapture.isShared(owner) then
+        bus.unsubscribe(capturedSubscriptions[i], capturedSubscriptions[i + 1])
+      end
+    end
+  end
+  for i = #capturedSubscriptions, 1, -1 do capturedSubscriptions[i] = nil end
+  for i = 1, #capturedKeys do
+    local key = capturedKeys[i]
+    if not requireCapture.isShared(key) then
+      package.loaded[key] = nil
+      requireCapture.forget(key)
+    end
+  end
+  for i = #capturedKeys, 1, -1 do capturedKeys[i] = nil end
+  for i = #pendingMspRequests, 1, -1 do pendingMspRequests[i] = nil end
+  debugLog, mspCommon, mspTransportSelect, Scheduler, telemetrySensors, mspQueue = nil, nil, nil, nil, nil, nil
+  session, logging, tuneHistory, audioEvents, audioSwitches, statusToasts = nil, nil, nil, nil, nil, nil
+  scheduler, overrideKeepalive, taskWatchdog, watchdog, simSensors, stackProbe = nil, nil, nil, nil, nil, nil
+  transport, protocol, moduleNumber = nil, nil, nil
+  lastTaskStatusAt, lastMemoryLogAt = nil, nil
+  started, loadComplete, mspRequestsReady, appOpen = false, false, false, false
+  loadStepIndex = 1
+  suiteEntry.loaded = false
+  -- Retained: what the tool and the dashboard see next must not say running.
+  if bus then bus.publish("task.status", {running = false, updatedAt = os.clock()}) end
+  print("[bgtask] unloaded: not called for " .. STALE_SECONDS .. " s, another suite's task is running")
+  return true
+end
+suiteEntry.unload = unloadTask
+
+-- Unloads the other suites' tasks that have stopped being called. No table is
+-- built: pairs() over a handful of entries, every SWEEP_INTERVAL.
+local function unloadStaleSuiteTasks(now)
+  if lastSweepAt and (now - lastSweepAt) < SWEEP_INTERVAL then return end
+  lastSweepAt = now
+  for name, other in pairs(suiteTasks) do
+    if other ~= suiteEntry and type(other) == "table" and other.loaded == true
+        and type(other.tick) == "number" and (now - other.tick) > STALE_SECONDS
+        and type(other.unload) == "function" then
+      local ok, err = pcall(other.unload)
+      if not ok then
+        print("[bgtask] unloading " .. tostring(name) .. "'s task failed: " .. errorText(err))
+      end
+    end
+  end
+end
+
+local function runInit()
+  if started then
+    -- Not complete: the first load is still under way and simply carries on.
+    if loadComplete then resumeAfterModelSwitch() end
+  else
+    startTask()
+  end
+end
+
+local function taskInit()
+  bus = bus or requireModule("lib/bus.lua")
+  captureOn()
+  local ok, err = pcall(runInit)
+  captureOff()
+  if not ok then error(err, 0) end
+end
+
+local function runWakeup(now)
+  -- Unloaded while Ethos still calls it: start again as after boot.
+  if not started then startTask() end
   if not loadComplete then
-    if os.clock() < bootDeferUntil then
+    if now < bootDeferUntil then
       -- Still inside the boot-storm defer window -- do nothing at all,
       -- not even a step, until it passes.
       return
@@ -492,7 +622,6 @@ local function taskWakeup()
     return
   end
 
-  local now = os.clock()
   if watchdog:due(now) then revivePipeline(now) end
   watchdog:start(now)
   -- Queue:wakeup() is processQueue() under pcall: an error from a page's reply
@@ -511,6 +640,19 @@ local function taskWakeup()
   end
   -- Reads settings.ini again after a page saved it; nothing to do otherwise.
   settingsStore.loadStep()
+end
+
+local function taskWakeup()
+  local now = os.clock()
+  suiteEntry.tick = now
+  unloadStaleSuiteTasks(now)
+  bus = bus or requireModule("lib/bus.lua")
+  -- The capture must end with the call, also when it raises: left on, it would
+  -- record what the tool and the dashboard load next as the task's.
+  captureOn()
+  local ok, err = pcall(runWakeup, now)
+  captureOff()
+  if not ok then error(err, 0) end
 end
 
 local function taskEvent()
