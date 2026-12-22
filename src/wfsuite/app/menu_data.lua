@@ -287,6 +287,9 @@ local MENUS = {
       {title = "@i18n(app.modules.master_gains.name)@", icon = "app/gfx/master_gains.png", script = "app/pages/master_gains.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Base mode, plus the per PID profile axis damping.
       {title = "@i18n(app.modules.base_mode.name)@", icon = "app/gfx/pid_controller.png", script = "app/pages/base_mode.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
+      -- Saved Trim Capture trim; its Tool button saves the trim on the ground
+      -- without the TRIM CAPTURE switch, or clears it.
+      {title = "@i18n(app.modules.trim_capture.name)@", icon = "app/gfx/autolevel.png", script = "app/pages/trim_capture.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Reads what the FC measured in flight and suggests changes to the pages above.
       {title = "@i18n(app.modules.tune_advisor.name)@", icon = "app/gfx/tune_advisor.png", script = "app/pages/tune_advisor.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Advanced used to be a submenu of its own; it is now a group on this
