@@ -22,7 +22,7 @@ Available without a flight controller connection; the background task must be ru
 | --- | --- |
 | *Arming flags* | Calls out reasons why the model cannot arm when arming is attempted. |
 | *Governor state* | Calls out governor status transitions. |
-| *Flight mode* | Calls out flight mode switches (Failsafe, Passthrough, Manual, Att Hold, Trim capture, Angle, Trainer, Rate, Damped, etc.). |
+| *Flight mode* | Calls out flight mode switches (Failsafe, Passthrough, Manual, Att Hold, Angle, Trainer, Rate, Damped, etc.). |
 | *GPS fix* | Calls out when GPS lock is acquired or lost. |
 | *PID profile* | Calls out changes to the active PID profile index. |
 | *Rate profile* | Calls out changes to the active Rate profile index. |

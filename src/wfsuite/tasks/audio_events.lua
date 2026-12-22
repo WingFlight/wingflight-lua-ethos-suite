@@ -143,7 +143,6 @@ local FLIGHT_MODE_PRIORITY = {
   {bit = 7, file = "passthrough.wav"},  -- PASSTHROUGH_MODE_BIT
   {bit = 10, file = "manual.wav"},      -- MANUAL_MODE_BIT
   {bit = 5, file = "atthold.wav"},      -- ATTHOLD_MODE_BIT
-  {bit = 11, file = "autotrim.wav"},    -- TRIM_CAPTURE_MODE_BIT (legacy audio file name)
   {bit = 1, file = "angle.wav"},        -- ANGLE_MODE_BIT
   {bit = 3, file = "trainer.wav"},      -- TRAINER_MODE_BIT
   {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT
@@ -153,6 +152,10 @@ local FLIGHT_MODE_PRIORITY = {
 -- * INFLIGHT (8) is the firmware's "are we flying" latch, not a pilot mode;
 --   it never appears in the table, so it can't change the spoken mode (it
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
+-- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
+--   asks for a capture, it is not a mode the model flies in. The result is
+--   called out from the FC's capture state instead ("Trim captured" or
+--   "Trim cancelled", announceTrimCapture()).
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -646,7 +649,8 @@ local function announceFlightMode()
   last = effectiveFlightMode(last, lastBlocked)
 
   -- Only speak when what would be said actually changes, not on every flag
-  -- change (e.g. Trim Capture toggled underneath a higher-priority mode).
+  -- change (e.g. Angle toggled underneath Manual, or the Trim Capture switch,
+  -- which is not in FLIGHT_MODE_PRIORITY).
   local file = flightModeFile(value)
   local unavailable = blocked ~= 0
   local spoken = file ~= flightModeFile(last) or unavailable ~= (lastBlocked ~= 0)
