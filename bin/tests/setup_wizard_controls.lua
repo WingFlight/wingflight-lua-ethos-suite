@@ -69,8 +69,8 @@ check("988-2012 endpoints reach the end stops", range(C.rangeForSwitch(988, 2012
 local function off() return {adjFunction = 0, adjChannel = 0, adjRange1 = {start = 1500, ["end"] = 1500}} end
 do
   local g = C.gainRange("pitch", 2)
-  check("gain knob: 0-150%, 75% centred", g.adjFunction == 84 and C.mappedValue(g, 1500) == 75
-    and C.mappedValue(g, 975) == 0 and C.mappedValue(g, 2025) == 150 and C.mappedValue(g, 2100) == 150)
+  check("gain knob: 0-180%, 90% centred", g.adjFunction == 84 and C.mappedValue(g, 1500) == 90
+    and C.mappedValue(g, 975) == 0 and C.mappedValue(g, 2025) == 180 and C.mappedValue(g, 2100) == 180)
 end
 do
   local ranges = {C.gainRange("roll", 1), off(), C.gainRange("yaw", 3), off()}
