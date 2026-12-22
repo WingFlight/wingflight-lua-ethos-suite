@@ -540,12 +540,6 @@
     "needs_translation": false
   },
   {
-    "file": "events/mode/autotrim.wav",
-    "english": "Auto Trim",
-    "translation": "Auto Trim",
-    "needs_translation": false
-  },
-  {
     "file": "events/mode/trainer.wav",
     "english": "Trainer",
     "translation": "Trainer",
@@ -723,6 +717,12 @@
     "file": "events/alerts/trimcancelled.wav",
     "english": "Trim cancelled",
     "translation": "Trim cancelled",
+    "needs_translation": false
+  },
+  {
+    "file": "events/alerts/trimunavailable.wav",
+    "english": "Trim capture unavailable",
+    "translation": "Trim capture unavailable",
     "needs_translation": false
   },
   {

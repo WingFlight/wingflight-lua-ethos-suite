@@ -52,6 +52,7 @@ systemStatus.TRIM_CAPTURE = { -- trimCaptureState_e
   IDLE = 0,
   CAPTURING = 1,
   CAPTURED = 2,
+  REFUSED = 3,  -- the switch asked while a capture was not allowed (shown for 3 s)
 }
 
 local LOGIC_CONDITION_COUNT = 4
@@ -102,6 +103,7 @@ function systemStatus.decodeStatus(raw)
     overrideActive = flag(value, 20),
     assistHolding = flag(value, 21),
     trimCapture = field(value, 22, 0x3),
+    trimSaved = flag(value, 29), -- with CAPTURED: a ground save, written to EEPROM
     blackboxLogging = flag(value, 24),
     logic = logic, -- logic conditions 1-4
   }

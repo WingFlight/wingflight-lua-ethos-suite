@@ -117,6 +117,16 @@ do
 end
 
 do
+  -- The TRIM CAPTURE switch (flight mode bit 11) asks the FC for a trim
+  -- capture; it is not a mode. "Trim captured" comes from the capture state.
+  local TRIM_CAPTURE = 2 ^ 11
+  local said = run(concat({{0, false, true}}, {{TRIM_CAPTURE, false, true}}, {{0, false, true}}))
+  check("armed, the Trim Capture switch says nothing", said == "", said)
+  said = run(concat({{ANGLE, false, true}}, {{ANGLE + TRIM_CAPTURE, false, true}}, {{ANGLE, false, true}}))
+  check("the Trim Capture switch under ANGLE says nothing", said == "", said)
+end
+
+do
   -- Pilot switches to ANGLE while the wizard holds the model in setup.
   local said = run(concat({{0}}, hold({PASSTHROUGH, true}, 8), hold({ANGLE, false}, 8)))
   check("leaving setup into a different mode announces it", said == "setup,angle", said)

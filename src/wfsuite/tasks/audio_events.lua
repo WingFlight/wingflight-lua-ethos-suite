@@ -143,7 +143,6 @@ local FLIGHT_MODE_PRIORITY = {
   {bit = 7, file = "passthrough.wav"},  -- PASSTHROUGH_MODE_BIT
   {bit = 10, file = "manual.wav"},      -- MANUAL_MODE_BIT
   {bit = 5, file = "atthold.wav"},      -- ATTHOLD_MODE_BIT
-  {bit = 11, file = "autotrim.wav"},    -- TRIM_CAPTURE_MODE_BIT (legacy audio file name)
   {bit = 1, file = "angle.wav"},        -- ANGLE_MODE_BIT
   {bit = 3, file = "trainer.wav"},      -- TRAINER_MODE_BIT
   {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT
@@ -153,6 +152,11 @@ local FLIGHT_MODE_PRIORITY = {
 -- * INFLIGHT (8) is the firmware's "are we flying" latch, not a pilot mode;
 --   it never appears in the table, so it can't change the spoken mode (it
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
+-- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
+--   asks for a capture, it is not a mode the model flies in. The result is
+--   called out from the FC's capture state instead ("Trim captured", "Trim
+--   saved" for a capture made disarmed and saved, "Trim cancelled" or "Trim
+--   capture unavailable", announceTrimCapture()).
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -646,7 +650,8 @@ local function announceFlightMode()
   last = effectiveFlightMode(last, lastBlocked)
 
   -- Only speak when what would be said actually changes, not on every flag
-  -- change (e.g. Trim Capture toggled underneath a higher-priority mode).
+  -- change (e.g. Angle toggled underneath Manual, or the Trim Capture switch,
+  -- which is not in FLIGHT_MODE_PRIORITY).
   local file = flightModeFile(value)
   local unavailable = blocked ~= 0
   local spoken = file ~= flightModeFile(last) or unavailable ~= (lastBlocked ~= 0)
@@ -739,9 +744,12 @@ local function announceSystemAlerts(now)
 end
 
 -- Trim Capture: a successful in-flight radio trim capture (CAPTURING or IDLE ->
--- CAPTURED), or a capture abandoned because the switch, mode or link no longer
--- allowed it (CAPTURING -> IDLE). The trim stays in the flight controller's RAM
--- until a restart. See wingflight-firmware's flight/trim_capture.c.
+-- CAPTURED), a capture abandoned because the switch, mode or link no longer
+-- allowed it (CAPTURING -> IDLE), or a switch request the FC dropped because a
+-- capture was not allowed at all, e.g. in RATE or on the ground (-> REFUSED;
+-- older firmware drops it without reporting, and nothing is said). The trim
+-- stays in the flight controller's RAM until a restart. See
+-- wingflight-firmware's flight/trim_capture.c.
 local function announceTrimCapture()
   if not events.status_trim_capture then return end
   local status = session.systemStatus
@@ -751,9 +759,13 @@ local function announceTrimCapture()
 
   local TRIM_CAPTURE = systemStatusCodec.TRIM_CAPTURE
   if value == TRIM_CAPTURE.CAPTURED and last ~= TRIM_CAPTURE.CAPTURED then
-    playAlert("trimcaptured.wav")
+    -- Bit 29 marks a ground save (disarmed, written to EEPROM); firmware
+    -- without it never sets the bit and gets "Trim captured".
+    playAlert(status.trimSaved and "trimsaved.wav" or "trimcaptured.wav")
   elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
     playAlert("trimcancelled.wav")
+  elseif value == TRIM_CAPTURE.REFUSED then
+    playAlert("trimunavailable.wav")
   end
 end
 
