@@ -17,7 +17,7 @@ TODO: Explain what this page controls and when a pilot would use it.
 
 *System* → *Settings* → *Developer*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Advanced* user level.
 
 ## Settings
 

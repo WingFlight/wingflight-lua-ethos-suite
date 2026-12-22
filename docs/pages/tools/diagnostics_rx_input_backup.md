@@ -24,7 +24,7 @@ order when the primary receiver's signal is lost (PR #277).
 
 Requires a running background task and a flight controller connection. The page
 is read-only and refreshes about three times a second; the header's reload
-button forces a read.
+button forces a read. Hidden below the *Intermediate* user level.
 
 ## Settings
 

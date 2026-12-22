@@ -14,7 +14,7 @@ Alert and threshold for speed-controller over-temperature telemetry callouts.
 
 *System* → *Settings* → *Audio* → *Events* → *ESC temp*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

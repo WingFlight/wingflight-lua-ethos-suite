@@ -14,7 +14,7 @@ Callouts for the three supply rails the suite watches: the flight pack, the BEC 
 
 *System* → *Settings* → *Audio* → *Events* → *Voltage*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

@@ -15,7 +15,7 @@ BEC, governor, start-up, brake and motor settings.
 
 *Configuration* → *Setup* → *ESC & Motors* → *ESC Prog.* → *Hobbywing V5*
 
-Requires a running background task and a flight controller connection. Lit only while the flight controller reports this ESC telemetry protocol (Protocol ID: 3). If that read fails, it is retried every 5 seconds.
+Requires a running background task and a flight controller connection. Lit only while the flight controller reports this ESC telemetry protocol (Protocol ID: 3). If that read fails, it is retried every 5 seconds. Hidden below the *Advanced* user level.
 
 ## Settings
 

@@ -17,7 +17,7 @@ TODO: Explain what this page controls and when a pilot would use it.
 
 *Configuration* → *Setup* → *ESC & Motors* → *Throttle*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Intermediate* user level.
 
 ![Ethos simulator Throttle page showing the 50 Hz default](../../images/esc-motors-throttle.png)
 

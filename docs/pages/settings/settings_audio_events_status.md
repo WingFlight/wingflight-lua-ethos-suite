@@ -14,7 +14,7 @@ Callouts for flight controller health flags decoded from System Status and Syste
 
 *System* → *Settings* → *Audio* → *Events* → *Status alerts*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

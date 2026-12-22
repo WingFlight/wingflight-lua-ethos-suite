@@ -363,6 +363,8 @@ local function openEditor(opts, listState, index)
   runtime = pageRuntime.new({
     pageTitle = PAGE_TITLE .. " / " .. ruleTitle(index + 1),
     logTag = "mixer_rules_editor",
+    -- Back returns to the list, inside the page (app/header.lua's info button).
+    info = false,
     mspModule = mixerRules.forSlot(index),
     initialData = cloneRule(listState.pool[index + 1]),
     opts = {

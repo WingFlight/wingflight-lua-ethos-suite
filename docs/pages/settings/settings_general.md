@@ -23,6 +23,7 @@ Available without a flight controller connection; the background task must be ru
 
 | Setting | What it does |
 | --- | --- |
+| *User level* | How much of the menu shows: *Beginner*, *Intermediate* or *Advanced*. Takes effect with *Save*, together with the other changes on this page. The same choice is on the [Info page](../info.md). |
 | *Display* → *Tx Battery Options* | How the dashboard shows the radio's own battery. |
 | *Display* → *Temperature Unit* | Celsius or Fahrenheit for temperatures on the dashboard. |
 | *Display* → *Dashboard armed warning* | While the model is armed, the dashboard shows a red bar across the top with an "Armed" label. On by default. |
@@ -33,6 +34,11 @@ Available without a flight controller connection; the background task must be ru
 
 ## Notes
 
+- The suite starts on *Beginner* until a level is saved: on a new install, and after an update
+  from a version without user levels too. A pilot who wants every page back chooses *Advanced*
+  and saves (ported from rotorflight-lua-ethos-suite#2898).
+- The user level only hides menu tiles. The dashboard toolbar's shortcuts still open their page
+  at every level.
 - If the settings file cannot be written, a *Save failed* dialog is shown and the page
   stays unsaved, so *Save* remains available for a second attempt (rotorflight-lua-ethos-suite
   Issue #2500).

@@ -14,7 +14,7 @@ Edit how inputs contribute to outputs. Select a rule from the list to change its
 
 *Configuration* → *Setup* → *Mixer Rules*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

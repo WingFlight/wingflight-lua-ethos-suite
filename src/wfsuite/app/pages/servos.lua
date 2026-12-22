@@ -138,6 +138,8 @@ local function openEditor(opts, listState, row)
     liveWrite = false,
     pageTitle = PAGE_TITLE .. " / " .. tileTitle(row, listState.names),
     logTag = "servos_editor",
+    -- Back returns to the list, inside the page (app/header.lua's info button).
+    info = false,
     mspModule = servoConfig.forIndex(index),
     opts = {
       onBack = function()

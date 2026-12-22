@@ -10,6 +10,14 @@ local leaveConfirm = requireModule("app/leave_confirm.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.settings.name)@ / @i18n(app.modules.settings.txt_general)@"
 
+-- Values are indexes into settingsStore.USER_LEVELS; app/pages/info.lua offers
+-- the same list.
+local USER_LEVEL_CHOICES = {
+  {"@i18n(app.modules.settings.user_level_beginner)@", 1},
+  {"@i18n(app.modules.settings.user_level_intermediate)@", 2},
+  {"@i18n(app.modules.settings.user_level_advanced)@", 3},
+}
+
 local TXBATT_CHOICES = {
   {"@i18n(app.modules.settings.tx_battery_default)@", 0},
   {"@i18n(app.modules.settings.tx_battery_text)@", 1},
@@ -41,8 +49,19 @@ local function open(opts)
     if headerHandle then headerHandle.setSaveEnabled(isDirty()) end
   end
 
+  -- Settings saved but not yet published (see save()).
+  local publishPending = false
+
+  local function publishSaved()
+    if not publishPending then return end
+    publishPending = false
+    if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
+    bus.publish("settings.update", settingsStore.clone(original))
+  end
+
   local function leave()
     if disposed then return end
+    publishSaved()
     disposed = true
     if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
     if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
@@ -58,8 +77,17 @@ local function open(opts)
       return
     end
     original = settingsStore.clone(settings)
-    bus.publish("settings.update", settingsStore.clone(settings))
-    updateSaveEnabled()
+    -- The rest waits for the next wakeup: on a radio with no settings file yet,
+    -- the first save, its clone and every settings.update subscriber in one
+    -- button callback ran past Ethos's instruction limit in the simulator. A page
+    -- just saved is not dirty, so Save goes dark without comparing again.
+    publishPending = true
+    if opts.setWakeupHandler then
+      opts.setWakeupHandler(publishSaved)
+    else
+      publishSaved()
+    end
+    if headerHandle then headerHandle.setSaveEnabled(false) end
     if focusFn then focusFn() end
   end
 
@@ -108,6 +136,21 @@ local function open(opts)
   })
 
   settings.general = settings.general or {}
+
+  -- How much of the menu shows (app/menu_data.lua's minLevel). Saved with the
+  -- page, like every other field; the menu follows on settings.update.
+  form.addChoiceField(form.addLine("@i18n(app.modules.settings.user_level)@"), nil, USER_LEVEL_CHOICES,
+    function()
+      return settingsStore.userLevelRank(settings)
+    end,
+    function(value)
+      value = tonumber(value)
+      local name = value and settingsStore.USER_LEVELS[value]
+      if not settings or not name then return end
+      settings.general = settings.general or {}
+      settings.general.user_level = name
+      updateSaveEnabled()
+    end)
 
   local displayPanel = form.addExpansionPanel("@i18n(app.modules.settings.dashboard_display_panel)@")
   displayPanel:open(true)
@@ -226,6 +269,7 @@ local function open(opts)
   if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
   if opts.setCleanupHandler then
     opts.setCleanupHandler(function()
+      if not disposed then publishSaved() end
       disposed = true
       settings = nil
       original = nil

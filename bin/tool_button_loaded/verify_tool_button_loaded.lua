@@ -299,7 +299,6 @@ out("part 2: the real header sets the Tool button's enable state")
 package.loaded["wfsuite.app.header"] = nil
 package.loaded["wfsuite.lib.require"] = function(path)
   if path == "app/tile_grid.lua" then return {} end
-  if path == "app/connection_details.lua" then return dofile(SUITE .. "/app/connection_details.lua") end
   if path == "lib/bus.lua" then return package.loaded["wfsuite.lib.bus"] end
   error("unexpected require in header harness: " .. tostring(path))
 end
