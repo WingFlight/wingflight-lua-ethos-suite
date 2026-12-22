@@ -17,7 +17,7 @@ TODO: Explain what this page controls and when a pilot would use it.
 
 *Configuration* → *Flight Tuning* → *Thrust Vector* → *PID Bandwidth*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

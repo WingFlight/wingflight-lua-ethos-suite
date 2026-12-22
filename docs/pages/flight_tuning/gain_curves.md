@@ -17,7 +17,7 @@ Assigns a gain curve to each axis's Flight Feel Gain, to Throttle and to Speed. 
 
 *Configuration* → *Flight Tuning* → *Gain Curves*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

@@ -204,6 +204,8 @@ end
 --   onTool,                     -- optional; enables the header Tool button and runs page-specific
 --                               -- actions from the app tool's own callback context.
 --   toolIcon,                   -- optional mask path for the Tool button (default app/gfx/nav/tool.png).
+--   info,                       -- optional; false disables the header's info button, for an
+--                               -- editor whose Back stays inside its page (app/header.lua).
 --   onWakeup,                   -- optional; called from the page_runtime wakeup handler after its own
 --                               -- deferred dialog/reload work.
 --   onPaint,                    -- optional; called from app/tool.lua's paint callback while page is open.
@@ -273,6 +275,9 @@ function PageRuntime.new(config)
   self.eepromWrite = config.eepromWrite ~= false
   self.onTool = config.onTool
   self.toolIcon = config.toolIcon
+  -- false for an editor whose Back returns to a list inside its page
+  -- (app/header.lua's info button).
+  self.info = config.info
   self.onWakeup = config.onWakeup
   self.onPaint = config.onPaint
   self.onDispose = config.onDispose
@@ -1576,6 +1581,7 @@ function PageRuntime:buildChrome()
       end
     end or nil,
     toolIcon = self.toolIcon,
+    info = self.info,
   })
   self:setBusy(true)
 

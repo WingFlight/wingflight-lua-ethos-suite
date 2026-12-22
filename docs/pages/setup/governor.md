@@ -14,7 +14,7 @@ Configure Wingflight’s Throttle Range Governor. Mode controls which RPM, respo
 
 *Configuration* → *Setup* → *Governor*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Intermediate* user level.
 
 ## Settings
 

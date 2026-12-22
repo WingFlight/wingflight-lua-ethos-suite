@@ -66,6 +66,22 @@ local tileGrid = requireModule("app/tile_grid.lua")
 
 local menu_container = {}
 
+-- The pilot's user level (rotorflight-lua-ethos-suite#2898), 1 Beginner to 3
+-- Advanced, set by app/tool.lua from the settings. An entry whose minLevel
+-- (app/menu_data.lua) is above it is not shown. It stays Advanced until set, so
+-- a caller that never sets a level -- the harnesses that drive this file on its
+-- own -- sees every entry. A level only hides tiles: a toolbar shortcut
+-- (openRoot's target) still opens its page, because the pilot chose it.
+local userLevel = 3
+
+function menu_container.setUserLevel(rank)
+  userLevel = tonumber(rank) or 3
+end
+
+-- The Info page: the user level and the flight-controller link. The header's
+-- info button opens it on every screen, see openScreen().
+local INFO_PAGE = "app/pages/info.lua"
+
 -- Which tile index was last pressed on a given screen -- mirrors the
 -- original's own `prefs.menulastselected[moduleKey]` convention (see
 -- rotorflight-lua-ethos-suite's app/lib/menu_container.lua), trimmed to
@@ -105,11 +121,33 @@ local function entryGuardAllows(entry, menuGuard)
   return true
 end
 
+local function levelAllows(entry)
+  return not (entry and entry.minLevel and entry.minLevel > userLevel)
+end
+
 local function isEntryVisible(entry)
+  if not levelAllows(entry) then return false end
   if entry and entry.visibleWhen then
     return entry.visibleWhen() == true
   end
   return true
+end
+
+-- Whether the level shows a path of submenu tiles from the root to this screen
+-- (nil, the root, always). Tells Back from the Info page where to land once the
+-- level has been lowered there.
+local function screenShownAtLevel(menus, rootEntries, screen)
+  if screen == nil then return true end
+  local function scan(entries, depth)
+    if depth > 8 then return false end
+    for _, e in ipairs(entries or {}) do
+      if e.menuId and menus[e.menuId] and levelAllows(e) then
+        if e.menuId == screen or scan(menus[e.menuId].entries, depth + 1) then return true end
+      end
+    end
+    return false
+  end
+  return scan(rootEntries, 0)
 end
 
 local function isEntryEnabled(entry, taskGuard, menuGuard)
@@ -169,6 +207,56 @@ local function openScreen(nav, menus, rootEntries, screen, setEventHandler, setW
       return
     end
     openScreen(nav, menus, rootEntries, parentScreen, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, taskGuard)
+  end
+
+  -- The Info page over this screen; its Back returns here, as from any leaf page.
+  --
+  -- This screen's own handlers stop first. The Info page installs no wakeup of
+  -- its own, so the menu's updateMenuState would keep running under it and
+  -- re-enable tiles over the page on the next connect. Opened through a page's
+  -- info request, the handlers are still the page's, because this function
+  -- returns before the reset further down.
+  --
+  -- A level lowered on the Info page can hide the screen it was opened from.
+  -- Back then lands on the nearest screen up the stack that the new level still
+  -- shows, the root at the latest, instead of a screen no tile leads to.
+  local function openInfo()
+    if menuGuard and menuGuard.close then menuGuard.close() end
+    setWakeupHandler(nil)
+    if setPaintHandler then setPaintHandler(nil) end
+    if setCleanupHandler then setCleanupHandler(nil) end
+    nav.push(screen)
+    local levelAtOpen = userLevel
+    local function backFromInfo()
+      if userLevel >= levelAtOpen then
+        goBack()
+        return
+      end
+      -- An emptied stack pops (false, nil): the root, which every level shows.
+      local hadFrame, target = nav.pop()
+      while hadFrame and not screenShownAtLevel(menus, rootEntries, target) do
+        hadFrame, target = nav.pop()
+      end
+      openScreen(nav, menus, rootEntries, target, setEventHandler, setWakeupHandler, setPaintHandler, setCleanupHandler, taskGuard)
+    end
+    loadPage(INFO_PAGE).open({
+      onBack = backFromInfo,
+      setEventHandler = setEventHandler,
+      setWakeupHandler = setWakeupHandler,
+      setPaintHandler = setPaintHandler,
+      setCleanupHandler = setCleanupHandler,
+    })
+  end
+
+  -- The info button on a page leaves the page the way the page's own Back does,
+  -- and asks for the Info page on the way (app/header.lua). This is the screen
+  -- the page returns to, so it opens Info on top of itself instead of building
+  -- its tiles, and Back from Info lands here. A page that does not leave -- it
+  -- has unsaved changes and asks first -- never reaches this point, and the
+  -- request is gone by then.
+  if header.takeInfoRequest() then
+    openInfo()
+    return
   end
 
   -- Every screen installs the same handler, the root menu included.
@@ -249,7 +337,7 @@ local function openScreen(nav, menus, rootEntries, screen, setEventHandler, setW
     end
     return mask or nil
   end
-  local headerHandle = header.build(firstGroup or title, {onBack = goBack})
+  local headerHandle = header.build(firstGroup or title, {onBack = goBack, onInfo = openInfo})
 
   -- At least 1 even on an implausibly narrow screen -- a numPerRow of 0
   -- would divide-by-zero-equivalent (infinite tiles on one "row") below.
@@ -405,10 +493,12 @@ end
 --   app/tool.lua calls if Ethos closes the whole tool while a page is open.
 -- menus: optional {menuId -> {title=, entries={...}}} for `menuId` entries.
 -- Follow the visible menu tree so shortcuts respect the same gates as taps.
+-- The user level is not a gate here: a shortcut is the pilot's own choice.
 local function findShortcut(entries, menus, script, taskGuard, guard)
   for _, entry in ipairs(entries) do
     local sub = entry.menuId and menus[entry.menuId]
-    if (sub or entry.script == script) and isEntryVisible(entry) and isEntryEnabled(entry, taskGuard, guard) then
+    local shown = not entry.visibleWhen or entry.visibleWhen() == true
+    if (sub or entry.script == script) and shown and isEntryEnabled(entry, taskGuard, guard) then
       if entry.script == script then return entry end
       local found = findShortcut(sub.entries, menus, script, taskGuard, sub.guard)
       if found then return found end

@@ -20,7 +20,7 @@ swap can be done from the radio instead of on a bench with the Configurator.
 
 *Configuration* → *Setup* → *ESC & Motors* → *Motor Override*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

@@ -193,6 +193,31 @@ local function traceSince(from)
   return table.concat(parts, ",")
 end
 
+-- The radio's settings file at the Advanced user level, so every tile the
+-- harness walks shows (ported from rotorflight-lua-ethos-suite#2898). Without a
+-- level, or without a file, the store reads Beginner, whose menu hides some.
+local SETTINGS_FILE = "SCRIPTS:/wfsuite.user/settings.ini"
+local settingsCopy = os.tmpname()
+do
+  local file = assert(io.open(settingsCopy, "wb"))
+  file:write("[general]\nuser_level=advanced\n")
+  file:close()
+end
+local realOpen, realExit = io.open, os.exit
+io.open = function(path, ...)
+  return realOpen(path == SETTINGS_FILE and settingsCopy or path, ...)
+end
+-- Ethos reads a file with io.read(file, format) (lib/ini.lua); desktop Lua's io.read reads stdin.
+local realRead = io.read
+io.read = function(file, ...)
+  if io.type(file) == "file" then return file:read(...) end
+  return realRead(file, ...)
+end
+os.exit = function(...)
+  os.remove(settingsCopy)
+  return realExit(...)
+end
+
 out("loading app/tool.lua ...")
 local tool = dofile(SUITE_PREFIX .. "app/tool.lua")
 local handle = tool.init()
@@ -276,4 +301,5 @@ if failures > 0 then
   out("FAILED")
   os.exit(1)
 end
+os.remove(settingsCopy)
 out("ALL CHECKS PASSED")

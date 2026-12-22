@@ -14,7 +14,7 @@ Callouts triggered when a discrete state or mode changes on the model or transmi
 
 *System* → *Settings* → *Audio* → *Events* → *State callouts*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

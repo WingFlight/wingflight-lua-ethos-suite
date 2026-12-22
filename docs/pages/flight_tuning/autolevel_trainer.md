@@ -17,7 +17,7 @@ TODO: Explain what this page controls and when a pilot would use it.
 
 *Configuration* → *Flight Tuning* → *Flight Modes* → *Acro Trainer*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 

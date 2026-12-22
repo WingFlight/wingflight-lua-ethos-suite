@@ -14,7 +14,7 @@ Set the navigation parameters used by fixed-wing RTH, Loiter and the failsafe GP
 
 *Configuration* → *Setup* → *GPS Navigation*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Intermediate* user level.
 
 ## Settings
 

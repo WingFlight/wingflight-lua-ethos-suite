@@ -2929,6 +2929,30 @@
           "translation": "Control limit",
           "needs_translation": false,
           "max_length": 13
+        },
+        "user_level": {
+          "english": "User level",
+          "translation": "User level",
+          "needs_translation": false,
+          "max_length": 10
+        },
+        "user_level_advanced": {
+          "english": "Advanced",
+          "translation": "Advanced",
+          "needs_translation": false,
+          "max_length": 8
+        },
+        "user_level_beginner": {
+          "english": "Beginner",
+          "translation": "Beginner",
+          "needs_translation": false,
+          "max_length": 8
+        },
+        "user_level_intermediate": {
+          "english": "Intermediate",
+          "translation": "Intermediate",
+          "needs_translation": false,
+          "max_length": 12
         }
       },
       "telemetry": {
@@ -11184,17 +11208,23 @@
       "needs_translation": false,
       "max_length": 8
     },
+    "connection_firmware": {
+      "english": "Firmware",
+      "translation": "Firmware",
+      "needs_translation": false,
+      "max_length": 8
+    },
+    "connection_handshake": {
+      "english": "Handshake",
+      "translation": "Handshake",
+      "needs_translation": false,
+      "max_length": 9
+    },
     "connection_title": {
       "english": "Connection",
       "translation": "Connection",
       "needs_translation": false,
       "max_length": 10
-    },
-    "connection_body_fmt": {
-      "english": "Link: %s\nHandshake: %s\nCraft: %s\nFirmware: %s\nAPI: %s",
-      "translation": "Link: %s\nHandshake: %s\nCraft: %s\nFirmware: %s\nAPI: %s",
-      "needs_translation": false,
-      "max_length": 53
     },
     "connection_link_up": {
       "english": "connected",
@@ -11213,6 +11243,12 @@
       "translation": "%d of %d steps",
       "needs_translation": false,
       "max_length": 14
+    },
+    "connection_link": {
+      "english": "Link",
+      "translation": "Link",
+      "needs_translation": false,
+      "max_length": 4
     }
   },
   "telemetry": {

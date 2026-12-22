@@ -18,7 +18,7 @@ settings.
 *Configuration* → *Flight Tuning* → *Flight Modes* → *Angle Mode*
 
 Requires a running background task and a flight controller connection. The
-values belong to the current PID profile.
+values belong to the current PID profile. Hidden below the *Advanced* user level.
 
 ## Settings
 

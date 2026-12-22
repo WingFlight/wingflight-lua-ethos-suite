@@ -3411,6 +3411,34 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 13
+        },
+        "user_level": {
+          "english": "User level",
+          "translation": "Benutzerstufe",
+          "needs_translation": false,
+          "max_length": 10,
+          "reverse_text": false
+        },
+        "user_level_advanced": {
+          "english": "Advanced",
+          "translation": "Experte",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "user_level_beginner": {
+          "english": "Beginner",
+          "translation": "Einsteiger",
+          "needs_translation": false,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "user_level_intermediate": {
+          "english": "Intermediate",
+          "translation": "Fortgeschritten",
+          "needs_translation": false,
+          "max_length": 12,
+          "reverse_text": false
         }
       },
       "telemetry": {
@@ -13026,18 +13054,25 @@
       "max_length": 8,
       "reverse_text": false
     },
+    "connection_firmware": {
+      "english": "Firmware",
+      "translation": "Firmware",
+      "needs_translation": false,
+      "max_length": 8,
+      "reverse_text": false
+    },
+    "connection_handshake": {
+      "english": "Handshake",
+      "translation": "Handshake",
+      "needs_translation": false,
+      "max_length": 9,
+      "reverse_text": false
+    },
     "connection_title": {
       "english": "Connection",
       "translation": "Verbindung",
       "needs_translation": false,
       "max_length": 10,
-      "reverse_text": false
-    },
-    "connection_body_fmt": {
-      "english": "Link: %s\nHandshake: %s\nCraft: %s\nFirmware: %s\nAPI: %s",
-      "translation": "Verbindung: %s\nHandshake: %s\nModell: %s\nFirmware: %s\nAPI: %s",
-      "needs_translation": false,
-      "max_length": 53,
       "reverse_text": false
     },
     "connection_link_up": {
@@ -13059,6 +13094,13 @@
       "translation": "%d von %d Schritten",
       "needs_translation": false,
       "max_length": 14,
+      "reverse_text": false
+    },
+    "connection_link": {
+      "english": "Link",
+      "translation": "Verbindung",
+      "needs_translation": false,
+      "max_length": 4,
       "reverse_text": false
     }
   },

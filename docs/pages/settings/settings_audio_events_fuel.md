@@ -14,7 +14,7 @@ SmartFuel callouts and low-fuel repeat cadences based on battery telemetry.
 
 *System* → *Settings* → *Audio* → *Events* → *Fuel*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

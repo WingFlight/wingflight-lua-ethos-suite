@@ -14,7 +14,7 @@ Plays a custom model greeting WAV file on connection.
 
 *System* → *Settings* → *Audio* → *Events* → *Model callout*
 
-Available without a flight controller connection; the background task must be running.
+Available without a flight controller connection; the background task must be running. Hidden below the *Intermediate* user level.
 
 ## Settings
 

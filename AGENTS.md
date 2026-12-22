@@ -98,6 +98,11 @@ Rules:
 - To sort a crowded screen, give its entries a `group` label rather than
   adding submenus (see `setup_menu` and `flight_tuning_menu`). The first
   group's label becomes the screen header.
+- Give a new entry a `minLevel` (2 Intermediate, 3 Advanced) unless a
+  Beginner needs it; a submenu whose entries all need a level carries it
+  too, so no level opens an empty screen (`bin/user_level` checks both).
+  A screen whose Back stays inside its page passes `info = false` to
+  `header.build` (or PageRuntime), or the info button would act as Back.
 - `docs/menu-structure.md` describes the current static menu;
   `docs/pages/README.md` is the generated page documentation index.
 

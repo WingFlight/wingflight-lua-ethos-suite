@@ -17,7 +17,7 @@ Assigns a gain curve to each axis's thrust-vector Flight Feel Gain, from the sam
 
 *Configuration* → *Flight Tuning* → *Thrust Vector* → *Gain Curves*
 
-Requires a running background task and a flight controller connection.
+Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level.
 
 ## Settings
 
