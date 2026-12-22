@@ -462,6 +462,27 @@ model switch or a boot ended in `Max instructions count reached`. Therefore
 task reads it in slices with `settings_store.loadStep()`, at boot and after a save.
 `bin/model_switch/verify_model_switch.lua` checks both.
 
+### 10.2 Tile icons and page-owned codecs are released with their screen
+
+`app/menu_data.lua` stores each tile's icon as a path, not an
+`lcd.loadMask()` handle. `app/menu_container.lua` loads the masks for the
+screen it is building (sharing one mask between entries that name the same
+file) and lets them go with the next screen's `form.clear()`, so the previous
+screen's bitmaps are collectable. Measured on the X20PRO simulator with memory
+logs: returning from Flight Tuning used to leave its 12 icon bitmaps (58.8 kB
+of bitmap arena) loaded for the rest of the tool session; now the arena
+returns to the root screen's baseline. Across every menu the old shape
+retained roughly 430 kB of tile bitmaps once all submenus had been visited.
+
+The older hand-built pages (those not using `app/page_runtime.lua`'s
+`unloadPackageKeys`) release their page-exclusive codecs from
+`package.loaded` in `goBack()`/the cleanup handler the same way. A module
+another subsystem already owns is left alone, matching
+`app/setup_wizard_ui.lua`'s `notLoaded()` pattern. On the X20PRO simulator,
+closing Tune Advisor reduced its post-close retained Lua heap from about
+82 kB to 26 kB once its codecs (including the ones the background task loads
+lazily) were unloaded.
+
 ## 11. The C stack is a second budget, and it has exactly one unbounded term
 
 Ported from rotorflight/rotorflight-lua-ethos-suite#2426.

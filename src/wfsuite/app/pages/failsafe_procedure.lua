@@ -16,6 +16,14 @@ local eeprom = requireModule("lib/msp_eeprom.lua")
 local failsafeConfig = requireModule("lib/msp_failsafe_config.lua")
 local leaveConfirm = requireModule("app/leave_confirm.lua")
 
+-- Codec only this page uses; freed when the page closes.
+local UNLOAD_PACKAGE_KEYS = {"wfsuite.lib.msp_failsafe_config"}
+local function unloadPageModules()
+  for i = 1, #UNLOAD_PACKAGE_KEYS do
+    package.loaded[UNLOAD_PACKAGE_KEYS[i]] = nil
+  end
+end
+
 local PAGE_TITLE = "@i18n(app.modules.failsafe.name)@ / @i18n(app.modules.failsafe_procedure.name)@"
 local MSG_LOADING_TITLE = "@i18n(app.msg_loading)@"
 local MSG_LOADING_BODY = "@i18n(app.msg_loading_from_fbl)@"
@@ -118,6 +126,7 @@ local function open(opts)
     if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
     if sessionHandler then bus.unsubscribe("session.update", sessionHandler) end
     closeDialog()
+    unloadPageModules()
     if opts.onBack then opts.onBack() end
   end
 
@@ -252,6 +261,7 @@ local function open(opts)
       disposed = true
       if sessionHandler then bus.unsubscribe("session.update", sessionHandler) end
       closeDialog()
+      unloadPageModules()
     end)
   end
 

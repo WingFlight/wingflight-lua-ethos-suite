@@ -179,7 +179,7 @@ local menuData = readFile(SUITE .. "/app/menu_data.lua")
 local row = menuData and menuData:match("[^\n]*app/pages/esc_motors_srxl2%.lua[^\n]*")
 check("menu row present in app/menu_data.lua", row ~= nil)
 if row then
-  local icon = row:match('lcd%.loadMask%("([^"]+)"%)')
+  local icon = row:match('icon%s*=%s*"([^"]+)"')
   check("menu row icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
   check("menu row lit only on SRXL2 ESC telemetry (escProtocolId = 14)",
     row:find("escProtocolId%s*=%s*14") ~= nil)

@@ -7,6 +7,17 @@ local header = requireModule("app/header.lua")
 local batteryConfig = requireModule("lib/msp_battery_config.lua")
 local rcConfig = requireModule("lib/msp_rc_config.lua")
 
+-- Codecs only this page uses; freed when the page closes.
+local UNLOAD_PACKAGE_KEYS = {
+  "wfsuite.lib.msp_battery_config",
+  "wfsuite.lib.msp_rc_config",
+}
+local function unloadPageModules()
+  for i = 1, #UNLOAD_PACKAGE_KEYS do
+    package.loaded[UNLOAD_PACKAGE_KEYS[i]] = nil
+  end
+end
+
 local PAGE_TITLE = "@i18n(app.modules.settings.txt_developer)@ / @i18n(app.modules.msp_speed.name)@"
 local TESTING_TITLE = "@i18n(app.modules.msp_speed.testing)@"
 local TESTING_BODY = "@i18n(app.modules.msp_speed.testing_performance)@"
@@ -180,6 +191,7 @@ local function open(opts)
     if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
     if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
     fields = nil
+    unloadPageModules()
     if opts.onBack then opts.onBack() end
   end
 

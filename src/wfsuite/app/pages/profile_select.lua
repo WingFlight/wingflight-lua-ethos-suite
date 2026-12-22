@@ -11,6 +11,18 @@ local tvPidMsp = requireModule("lib/msp_tv_pid.lua")
 local selectTvProfile = requireModule("lib/msp_select_tv_profile.lua")
 local leaveConfirm = requireModule("app/leave_confirm.lua")
 
+-- Codecs only this page uses; freed when the page closes.
+local UNLOAD_PACKAGE_KEYS = {
+  "wfsuite.lib.msp_select_profile",
+  "wfsuite.lib.msp_select_tv_profile",
+  "wfsuite.lib.msp_tv_pid",
+}
+local function unloadPageModules()
+  for i = 1, #UNLOAD_PACKAGE_KEYS do
+    package.loaded[UNLOAD_PACKAGE_KEYS[i]] = nil
+  end
+end
+
 local PAGE_TITLE = "@i18n(app.modules.profile_select.name)@"
 local BTN_OK = "@i18n(app.btn_ok_long)@"
 local BTN_CANCEL = "@i18n(app.btn_cancel)@"
@@ -110,6 +122,7 @@ local function open(opts)
     if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
     if sessionHandler then bus.unsubscribe("session.update", sessionHandler) end
     closeDialog()
+    unloadPageModules()
     if opts.onBack then opts.onBack() end
   end
 
@@ -345,6 +358,7 @@ local function open(opts)
       disposed = true
       if sessionHandler then bus.unsubscribe("session.update", sessionHandler) end
       closeDialog()
+      unloadPageModules()
     end)
   end
 
