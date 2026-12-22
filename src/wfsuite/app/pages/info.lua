@@ -88,9 +88,20 @@ function info.open(opts)
     if headerHandle then headerHandle.setSaveEnabled(isDirty()) end
   end
 
+  -- A saved level not yet published (see save()).
+  local publishPending = false
+
+  local function publishSaved()
+    if not publishPending then return end
+    publishPending = false
+    if opts.setWakeupHandler then opts.setWakeupHandler(nil) end
+    bus.publish("settings.update", settingsStore.clone(original))
+  end
+
   -- Runs once on every way out of the page.
   local function dispose()
     if disposed then return false end
+    publishSaved()
     disposed = true
     if sessionHandler then
       bus.unsubscribe("session.update", sessionHandler)
@@ -115,8 +126,18 @@ function info.open(opts)
       return
     end
     original = settingsStore.clone(settings)
-    bus.publish("settings.update", settingsStore.clone(settings))
-    updateSaveEnabled()
+    -- The rest waits for the next wakeup. On a radio with no settings file yet --
+    -- every radio updated to the user levels -- the first save, its clone and
+    -- every settings.update subscriber in one button callback ran past Ethos's
+    -- instruction limit in the simulator. A page just saved is not dirty, so
+    -- Save goes dark without comparing the two copies again.
+    publishPending = true
+    if opts.setWakeupHandler then
+      opts.setWakeupHandler(publishSaved)
+    else
+      publishSaved()
+    end
+    if headerHandle then headerHandle.setSaveEnabled(false) end
     if focusFn then focusFn() end
   end
 

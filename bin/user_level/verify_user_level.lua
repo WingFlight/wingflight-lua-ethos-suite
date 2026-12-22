@@ -652,8 +652,10 @@ do
   dialogs = {}
   local backs = 0
   local info = assert(realLoadfile(SUITE .. "/app/pages/info.lua"))()
-  info.open({onBack = function() backs = backs + 1 end, setEventHandler = noop, setWakeupHandler = noop,
-    setCleanupHandler = noop})
+  local pageWakeup = nil
+  local function runWakeup() if pageWakeup then pageWakeup() end end
+  info.open({onBack = function() backs = backs + 1 end, setEventHandler = noop,
+    setWakeupHandler = function(fn) pageWakeup = fn end, setCleanupHandler = noop})
   local level = choices[1]
   check("the choice shows the stored level (Advanced)", level.get() == 3)
   check("Save is dark while nothing is changed", headerButton(SAVE).enabled == false)
@@ -674,8 +676,14 @@ do
   text = readSettings()
   check("Save writes Intermediate", iniValue(text, "user_level") == "intermediate", text)
   check("the rest of the file stays as it was", iniValue(text, "txbatt_type") == "2", text)
-  check("settings.update carries the new level",
+  -- Publishing waits for the next wakeup: in one button callback the first save on a radio
+  -- without a settings file ran past Ethos's instruction limit (simulator, X20).
+  check("Save publishes nothing inside its own callback", #published == 0, "published=" .. #published)
+  runWakeup()
+  check("the next wakeup publishes settings.update with the new level",
     #published == 1 and published[1].general.user_level == "intermediate")
+  runWakeup()
+  check("and publishes it once", #published == 1 and pageWakeup == nil)
   check("after Save the choice shows Intermediate and Save is dark",
     level.get() == 2 and headerButton(SAVE).enabled == false)
 
@@ -691,12 +699,17 @@ do
     "reports=" .. failureReports .. " published=" .. #published)
 
   pressSave()
+  runWakeup()
   check("the next Save writes the level",
     iniValue(readSettings(), "user_level") == "beginner" and #published == 1)
 
   published = {}
+  level.set(2)
+  pressSave()
   headerButton(1).opts.press()
-  check("Back with nothing unsaved leaves at once", backs == 1)
+  check("Back before the next wakeup still publishes the saved level, once, then leaves",
+    backs == 1 and #published == 1 and published[1].general.user_level == "intermediate",
+    "backs=" .. backs .. " published=" .. #published)
   bus.publish("session.update", {connected = true, handshake = {}})
   check("and the page no longer listens to session.update", backs == 1)
 end
@@ -713,7 +726,9 @@ do
   resetForm()
   dialogs = {}
   local page = assert(realLoadfile(SUITE .. "/app/pages/settings_general.lua"))()
-  page.open({onBack = noop, setEventHandler = noop, setWakeupHandler = noop, setCleanupHandler = noop})
+  local pageWakeup = nil
+  page.open({onBack = noop, setEventHandler = noop, setWakeupHandler = function(fn) pageWakeup = fn end,
+    setCleanupHandler = noop})
   local level, txbatt = choices[1], choices[2]
   check("the user level is the page's first field and shows the stored level",
     level.line.label:find("user_level", 1, true) ~= nil and level.get() == 3)
@@ -732,7 +747,10 @@ do
   text = readSettings()
   check("Save writes the level and the other edit together",
     iniValue(text, "txbatt_type") == "2" and iniValue(text, "user_level") == "beginner", text)
-  check("settings.update carries the new level", #published == 1 and published[1].general.user_level == "beginner")
+  check("Save publishes nothing inside its own callback", #published == 0, "published=" .. #published)
+  if pageWakeup then pageWakeup() end
+  check("the next wakeup publishes settings.update with the new level",
+    #published == 1 and published[1].general.user_level == "beginner")
   check("after Save nothing is left unsaved", headerButton(SAVE).enabled == false)
 end
 
