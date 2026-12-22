@@ -14,7 +14,6 @@ local bus, settingsStore = ...
 
 local audio_events = {}
 
-local settings = nil
 local events = nil
 local timer = nil
 local session = {}
@@ -443,10 +442,11 @@ local function playLowCallout()
   end
 end
 
+-- Only what the two accessors make of the settings is kept, not the settings.
 local function onSettingsUpdate(snapshot)
-  settings = snapshot or {}
-  events = settingsStore.audioEvents(settings)
-  timer = settingsStore.audioTimer(settings)
+  snapshot = snapshot or {}
+  events = settingsStore.audioEvents(snapshot)
+  timer = settingsStore.audioTimer(snapshot)
   if events.adj_f ~= true then adjWavs = nil end
 end
 
@@ -459,14 +459,11 @@ bus.subscribe("settings.update", onSettingsUpdate)
 bus.subscribe("tune_history.saved", onTuneSaved)
 
 local function ensureSettings()
-  if not settings then
-    settings = settingsStore.load()
-  end
   if not events then
-    events = settingsStore.audioEvents(settings)
+    events = settingsStore.read(settingsStore.audioEvents)
   end
   if not timer then
-    timer = settingsStore.audioTimer(settings)
+    timer = settingsStore.read(settingsStore.audioTimer)
   end
 end
 

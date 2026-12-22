@@ -66,7 +66,7 @@ local function fixture(armed)
     elseif topic=='msp.request' then queue:add(value) end
   end}
   local task=assert(loadfile('src/wfsuite/tasks/session.lua'))(bus,
-    {load=function() return {} end,syncNameEnabled=function() return false end},{print=noop})
+    {load=function() return {} end,read=function(g) return g({}) end,syncNameEnabled=function() return false end},{print=noop})
   task.setTelemetrySensors({getValue=function(_,key) if key=='system_status' then return raw end end,reset=noop})
   return {
     wake=function(dt) now=now+(dt or 0.05); task.wakeup(queue,'crsf') end,

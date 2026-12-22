@@ -839,8 +839,7 @@ local function runHandshake(mspQueue, protocol)
   if not session.handshake.apiVersion and not handshakeInFlight.apiVersion then
     local simResponse = nil
     if isSim then
-      local devSettings = settingsStore.load()
-      local mode = settingsStore.simulatedApiVersionMode(devSettings)
+      local mode = settingsStore.read(settingsStore.simulatedApiVersionMode)
       simResponse = mspApiVersion.simResponseForVersion(mode)
     end
     handshakeInFlight.apiVersion = true
@@ -939,7 +938,7 @@ local function runHandshake(mspQueue, protocol)
       session.handshake.craftName = true
       session.craftName = name
       recordCraftName()
-      if settingsStore.syncNameEnabled(settingsStore.load()) and model and model.name
+      if settingsStore.read(settingsStore.syncNameEnabled) and model and model.name
         and session.craftName and session.craftName ~= "" then
         if not originalModelName then
           local ok, current = pcall(model.name)
@@ -1594,7 +1593,7 @@ local function onCraftNameSaved(name)
   if type(name) ~= "string" or name == "" then return end
   session.craftName = name
   recordCraftName()
-  if settingsStore.syncNameEnabled(settingsStore.load()) and model and model.name
+  if settingsStore.read(settingsStore.syncNameEnabled) and model and model.name
     and session.craftName and session.craftName ~= "" then
     if not originalModelName then
       local ok, current = pcall(model.name)

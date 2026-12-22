@@ -472,7 +472,7 @@ local function newRig(sessionSource)
       return { print = function() end, msp = function() end, format = function() end,
         mspEnabled = function() return false end }
     elseif name == "lib/settings_store.lua" then
-      return { load = function() return {} end, simulatedApiVersionMode = function() return false end,
+      return { load = function() return {} end, read = function(getter) return getter({}) end, simulatedApiVersionMode = function() return false end,
         syncNameEnabled = function() return false end }
     elseif name == "lib/battery_profile_index.lua" then
       return { fromTelemetrySensor = function() return nil end, index0 = function() return nil end }
@@ -499,6 +499,7 @@ local function newRig(sessionSource)
   }
   local settingsStoreStub = {
     load = function() return {} end,
+    read = function(getter) return getter({}) end,
     simulatedApiVersionMode = function() return false end,
     syncNameEnabled = function() return false end,
   }
