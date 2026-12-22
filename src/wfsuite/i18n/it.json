@@ -12510,6 +12510,83 @@
           "reverse_text": false,
           "translation": "Needs newer firmware"
         },
+        "reason_armed": {
+          "english": "Armed. Disarm first.",
+          "max_length": 20,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Armed. Disarm first."
+        },
+        "reason_cli": {
+          "english": "CLI open. Close it first.",
+          "max_length": 25,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "CLI open. Close it first."
+        },
+        "reason_configurator": {
+          "english": "Configurator connected.",
+          "max_length": 23,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Configurator connected."
+        },
+        "reason_disarmed": {
+          "english": "Disarmed.",
+          "max_length": 9,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Disarmed."
+        },
+        "reason_failsafe": {
+          "english": "Failsafe active.",
+          "max_length": 16,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Failsafe active."
+        },
+        "reason_mode": {
+          "english": "Not in MANUAL or DAMPED.",
+          "max_length": 24,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Not in MANUAL or DAMPED."
+        },
+        "reason_no_link": {
+          "english": "No receiver link.",
+          "max_length": 17,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "No receiver link."
+        },
+        "reason_not_airborne": {
+          "english": "Not flying yet.",
+          "max_length": 15,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Not flying yet."
+        },
+        "reason_not_still": {
+          "english": "Sticks did not stay still.",
+          "max_length": 26,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Sticks did not stay still."
+        },
+        "reason_switch_released": {
+          "english": "Switch released too early.",
+          "max_length": 26,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Switch released too early."
+        },
+        "reason_too_far": {
+          "english": "Sticks too far from centre. Check the trims.",
+          "max_length": 44,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Sticks too far from centre. Check the trims."
+        },
         "saved_pitch": {
           "english": "Saved pitch",
           "max_length": 11,
@@ -12551,6 +12628,20 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Saved trim"
+        },
+        "title_not_saved": {
+          "english": "Trim not saved",
+          "max_length": 14,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Trim not saved"
+        },
+        "title_unavailable": {
+          "english": "Trim capture unavailable",
+          "max_length": 24,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Trim capture unavailable"
         }
       },
       "tune_advisor": {

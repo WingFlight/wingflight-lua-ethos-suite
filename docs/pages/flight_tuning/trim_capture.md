@@ -43,10 +43,12 @@ The Tool button offers *Save* and *Clear*. Both need the model disarmed.
 - **Save** does the ground save, as the TRIM CAPTURE switch does when disarmed. Leave the radio trims
   where they are, let go of the sticks and press *Save*: "Saving trim. Keep the sticks still." shows while
   the flight controller measures the sticks for one second. The page then says "Trim saved" and shows the
-  new values, and the radio says "Trim saved" if the *Trim capture* callout is on. If a stick moved or was
-  more than 30 % of its travel from centre, it says "Trim not saved" and nothing changes. Armed, without
-  a receiver link, in failsafe or with the CLI open, it says "Not available" and the radio says "Trim
-  capture unavailable". Unlike the switch, the save works with the Configurator connected.
+  new values, and the radio says "Trim saved" if the *Trim capture* callout is on. If the save fails it
+  says "Trim not saved", and nothing changes; armed, without a receiver link, in failsafe or with the CLI
+  open it says "Trim capture unavailable". Either way the flight controller's reason follows on a second
+  line, for example "Sticks did not stay still." or "Sticks too far from centre. Check the trims." (more
+  than 30 % of the stick travel), as in AegisV2. Firmware from before the reason shows one longer message
+  instead. Unlike the switch, the save works with the Configurator connected.
 - **Clear** asks first, then removes the saved trim and any in-flight capture. RATE then reads any radio
   trim as a turn command again, until you capture or save again.
 

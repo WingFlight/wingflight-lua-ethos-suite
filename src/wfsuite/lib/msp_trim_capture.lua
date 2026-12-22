@@ -7,7 +7,9 @@
 -- (trimCaptureState_e: 0 idle, 1 capturing, 2 captured, 3 refused), U8 flags
 -- (bit 0 the CAPTURED shown is a ground save, bit 1 an in-flight capture is in
 -- use instead of the saved trim), S16 x3 saved trim, S16 x3 trim in use now
--- (us from rc_center, roll/pitch/yaw). Set: U8 action, 1 starts a ground save
+-- (us from rc_center, roll/pitch/yaw), then from payload version 2 U8 reason
+-- the last request was refused or ended without a trim (trimCaptureReason_e,
+-- REASON below; nil from version 1 firmware). Set: U8 action, 1 starts a ground save
 -- (sticks still for 1 s, result in the read above), 2 clears the saved trim.
 -- Both reply with an MSP error while armed; a save also without receiver
 -- signal, in failsafe, with the CLI open or while a capture runs.
@@ -31,11 +33,28 @@ local STATE = {
   REFUSED = 3,
 }
 
+-- wingflight-firmware flight/trim_capture.h trimCaptureReason_e.
+local REASON = {
+  NONE = 0,
+  NOT_STILL = 1,
+  TOO_FAR = 2,
+  SWITCH_RELEASED = 3,
+  ARMED = 4,
+  DISARMED = 5,
+  NOT_AIRBORNE = 6,
+  NO_LINK = 7,
+  FAILSAFE = 8,
+  MODE = 9,
+  CLI = 10,
+  CONFIGURATOR = 11,
+}
+
 -- Saved trim -12/+8/0 us, in use, nothing being reported.
 local SIMULATOR_RESPONSE_READ = {
-  1, STATE.IDLE, 0,
+  2, STATE.IDLE, 0,
   0xF4, 0xFF, 0x08, 0x00, 0x00, 0x00,
   0xF4, 0xFF, 0x08, 0x00, 0x00, 0x00,
+  REASON.NONE,
 }
 
 local msp_trim_capture = {
@@ -44,6 +63,7 @@ local msp_trim_capture = {
   ACTION_SAVE = ACTION_SAVE,
   ACTION_CLEAR = ACTION_CLEAR,
   STATE = STATE,
+  REASON = REASON,
 }
 
 function msp_trim_capture.decode(buf)
@@ -61,6 +81,9 @@ function msp_trim_capture.decode(buf)
   data.inUseRoll = mspcodec.readS16(buf)
   data.inUsePitch = mspcodec.readS16(buf)
   data.inUseYaw = mspcodec.readS16(buf)
+  if data.version >= 2 and #buf >= 16 then
+    data.reason = mspcodec.readU8(buf)
+  end
   return data
 end
 
