@@ -127,7 +127,7 @@ local function functionBody(source, header)
 end
 
 do
-  local wakeupBody = functionBody(background, "local function taskWakeup()")
+  local wakeupBody = functionBody(background, "local function runWakeup(now)")
   -- Markers carry the line's own indentation: a bare "scheduler:wakeup()"
   -- also appears in the comment above it, and a pin that matches the comment
   -- passes for the wrong reason.
