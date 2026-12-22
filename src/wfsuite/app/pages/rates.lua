@@ -23,7 +23,7 @@
 -- because the firmware refuses its write while armed; Save checks that
 -- before writing rcTuning too (isMspPage = true gates the whole save while
 -- armed). The base-mode write carries gyro authority and I-term stick limit
--- unchanged, the same round-trip the Base Mode page does. profileField =
+-- unchanged, the same round-trip the Axis Feel page does. profileField =
 -- "rateProfile": both settings sets belong to the active rate profile, so
 -- the title carries the rate profile suffix and a rate-profile switch
 -- reloads the page.
@@ -74,7 +74,7 @@ local function open(opts)
     -- "pidProfile" -- this page's data is scoped by *rate* profile instead.
     profileField = "rateProfile",
     -- The base-mode write is refused while armed, so gate the whole page
-    -- save the same way Base Mode does.
+    -- save the same way Axis Feel does.
     isMspPage = true,
     unloadPackageKeys = {
       "wfsuite.lib.msp_rc_tuning",

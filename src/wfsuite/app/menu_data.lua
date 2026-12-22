@@ -281,12 +281,11 @@ local MENUS = {
       -- Per rate profile throw, rate and shared expo from MSP_RC_TUNING and
       -- MSP2_WING_BASE_MODE_CONFIG.
       {title = "@i18n(app.modules.rates.name)@", icon = "app/gfx/rates.png", script = "app/pages/rates.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Flight Feel (Master Gain, I-term Decay, I-term Relax) is where pilots start
-      -- tuning, so it sits beside PIDs and Rates rather than under Advanced
-      -- (see app/pages/master_gains.lua's own header).
-      {title = "@i18n(app.modules.master_gains.name)@", icon = "app/gfx/master_gains.png", script = "app/pages/master_gains.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Base mode, plus the per PID profile axis damping.
-      {title = "@i18n(app.modules.base_mode.name)@", icon = "app/gfx/pid_controller.png", script = "app/pages/base_mode.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
+      -- Flight Feel is where pilots start tuning, so it sits beside PIDs and
+      -- Rates rather than under Advanced: Gains (Master Gain, I-term Decay,
+      -- I-term Relax) and Axis Feel (gyro authority, I-term stick limit), the
+      -- Configurator's Flight Feel and Axis feel sections of its Profiles tab.
+      {title = "@i18n(app.modules.master_gains.name)@", icon = "app/gfx/master_gains.png", menuId = "flight_feel_menu", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Saved Trim Capture trim; its Tool button saves the trim on the ground
       -- without the TRIM CAPTURE switch, or clears it.
       {title = "@i18n(app.modules.trim_capture.name)@", icon = "app/gfx/autolevel.png", script = "app/pages/trim_capture.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
@@ -305,6 +304,13 @@ local MENUS = {
       -- Thrust Vector is always available in the firmware; its output is
       -- switched on in flight by the THRUST VECTOR mode.
       {title = "@i18n(app.modules.thrust_vector.name)@", icon = "app/gfx/thrust_vector.png", menuId = "thrust_vector_menu", group = "@i18n(app.menu_section_advanced)@"},
+    },
+  },
+  flight_feel_menu = {
+    title = "@i18n(app.modules.master_gains.name)@",
+    entries = {
+      {title = "@i18n(app.modules.master_gains.gains)@", icon = "app/gfx/master_gains.png", script = "app/pages/master_gains.lua"},
+      {title = "@i18n(app.modules.axis_feel.name)@", icon = "app/gfx/pid_controller.png", script = "app/pages/axis_feel.lua"},
     },
   },
   thrust_vector_menu = {

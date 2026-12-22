@@ -51,7 +51,7 @@ local SIMULATOR_RESPONSE = {
 }
 
 -- Per-field {min, max, default, suffix}, used by field_layout for the
--- numeric fields on the Rates and Base Mode pages.
+-- numeric fields on the Rates and Axis Feel pages.
 local FIELD_META = {
   roll_throw = {min = 10, max = 100, default = 41, suffix = "%"},
   pitch_throw = {min = 10, max = 100, default = 33, suffix = "%"},

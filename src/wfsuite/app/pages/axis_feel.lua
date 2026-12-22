@@ -1,4 +1,8 @@
--- Base Mode page. Loaded on demand from Flight Tuning -> Base Mode.
+-- Axis Feel page. Loaded on demand from Flight Tuning -> Flight Feel ->
+-- Axis Feel (the Configurator's "Axis feel" section of its Profiles tab).
+-- It used to be the Base Mode page, when it also chose DAMPED or RATE as
+-- the base mode (rate_default, since removed from the firmware); the
+-- codec and the MSP command keep the base-mode name.
 --
 -- Edits the current PID profile's gyro_authority and iterm_stick_limit from
 -- MSP2_WING_BASE_MODE_CONFIG / MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E /
@@ -16,7 +20,7 @@ local pageRuntime = requireModule("app/page_runtime.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
 
-local PAGE_TITLE = "@i18n(app.modules.base_mode.name)@"
+local PAGE_TITLE = "@i18n(app.modules.master_gains.name)@ / @i18n(app.modules.axis_feel.name)@"
 
 local AXIS_COLUMNS = {
   {title = "@i18n(app.modules.rates.roll)@", axis = "roll"},
@@ -27,7 +31,7 @@ local AXIS_COLUMNS = {
 local function open(opts)
   local runtime = pageRuntime.new({
     pageTitle = PAGE_TITLE,
-    logTag = "basemode",
+    logTag = "axisfeel",
     mspModule = baseModeConfig,
     isMspPage = true,
     opts = opts,

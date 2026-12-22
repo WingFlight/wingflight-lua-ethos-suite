@@ -173,7 +173,7 @@ check("validReply refuses an 11-byte legacy reply", codec.validReply(shortLegacy
 print("case 4: pages, menu rows and field ranges")
 
 local ratesPage = readFile(SUITE .. "/app/pages/rates.lua")
-local baseModePage = readFile(SUITE .. "/app/pages/base_mode.lua")
+local baseModePage = readFile(SUITE .. "/app/pages/axis_feel.lua")
 local menuData = readFile(SUITE .. "/app/menu_data.lua")
 
 check("Rates page uses the base-mode, rc-tuning and mode-range codecs",
@@ -185,12 +185,12 @@ check("Rates page is rate-profile scoped",
 check("Rates page validates the base-mode reply",
   contains(ratesPage, "validate = baseModeConfig.validReply"))
 check("Rates page is armed-gated", contains(ratesPage, "isMspPage = true"))
-check("Base Mode page uses the base-mode codec",
+check("Axis Feel page uses the base-mode codec",
   contains(baseModePage, "lib/msp_base_mode_config.lua"))
-check("Base Mode page is PID-profile scoped",
+check("Axis Feel page is PID-profile scoped",
   contains(baseModePage, 'profileField = "pidProfile"'))
-check("Base Mode page validates the reply", contains(baseModePage, "validateRead = baseModeConfig.validReply"))
-check("Base Mode page is armed-gated", contains(baseModePage, "isMspPage = true"))
+check("Axis Feel page validates the reply", contains(baseModePage, "validateRead = baseModeConfig.validReply"))
+check("Axis Feel page is armed-gated", contains(baseModePage, "isMspPage = true"))
 
 for _, key in ipairs({
   "roll_throw", "pitch_throw", "yaw_throw",
@@ -206,25 +206,25 @@ check("Rates page has no separate read-only full-stick row",
   not contains(ratesPage, "full_stick_fmt"))
 check("Rates page hides the Rate row when RATE is not in use",
   contains(ratesPage, "rateInUse") and contains(ratesPage, "modeRanges.rateInUse"))
-check("Base Mode page has no rate_default row",
+check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
-check("Base Mode page exposes gyro_authority per axis",
+check("Axis Feel page exposes gyro_authority per axis",
   contains(baseModePage, '"_gyro_authority"') and contains(baseModePage, "gyroColumns"))
-check("Base Mode page exposes iterm_stick_limit per axis",
+check("Axis Feel page exposes iterm_stick_limit per axis",
   contains(baseModePage, '"_iterm_stick_limit"') and contains(baseModePage, "itermColumns"))
 for _, axis in ipairs({"roll", "pitch", "yaw"}) do
-  check("Base Mode page has an " .. axis .. " column",
+  check("Axis Feel page has an " .. axis .. " column",
     contains(baseModePage, 'axis = "' .. axis .. '"'))
 end
 
 local ratesRow = menuData and menuData:match("[^\n]*app/pages/rates%.lua[^\n]*")
-local baseRow = menuData and menuData:match("[^\n]*app/pages/base_mode%.lua[^\n]*")
+local baseRow = menuData and menuData:match("[^\n]*app/pages/axis_feel%.lua[^\n]*")
 local throwsRow = menuData and menuData:match("[^\n]*app/pages/throws%.lua[^\n]*")
 check("Rates menu row present", ratesRow ~= nil)
-check("Base Mode menu row present", baseRow ~= nil)
+check("Axis Feel menu row present", baseRow ~= nil)
 check("Throws page and menu row are gone", throwsRow == nil
   and readFile(SUITE .. "/app/pages/throws.lua") == nil)
-for label, row in pairs({rates = ratesRow, base_mode = baseRow}) do
+for label, row in pairs({rates = ratesRow, axis_feel = baseRow}) do
   if row then
     local icon = row:match('icon%s*=%s*"([^"]+)"')
     check(label .. " menu icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
