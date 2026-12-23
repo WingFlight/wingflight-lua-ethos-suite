@@ -550,6 +550,9 @@ local function unloadTask()
     end
   end
   for i = #capturedKeys, 1, -1 do capturedKeys[i] = nil end
+  -- A shared handler kept below must not keep pointing at these lists: the
+  -- next start fills the same tables again.
+  if bus and bus.detachCapture then bus.detachCapture(capturedSubscriptions, capturedKeys) end
   for i = #pendingMspRequests, 1, -1 do pendingMspRequests[i] = nil end
   debugLog, mspCommon, mspTransportSelect, Scheduler, telemetrySensors, mspQueue = nil, nil, nil, nil, nil, nil
   session, logging, tuneHistory, audioEvents, audioSwitches, statusToasts = nil, nil, nil, nil, nil, nil

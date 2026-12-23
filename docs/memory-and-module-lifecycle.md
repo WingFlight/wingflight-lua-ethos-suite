@@ -795,13 +795,18 @@ it resumes. On `close()` the tool:
   as the teardown error instead of skipping the release below) and unsubscribes
   the subscriptions made during the session, except a shared module's own
   subscription (the same
-  `isShared()` rule as §10.3) and a kept module's subscription;
+  `isShared()` rule as §10.3) and a kept module's subscription; a handler whose
+  subscription is kept has its require/bus capture context detached
+  (`bus.detachCapture`), because the session's lists are reused in place by the
+  next open (`unloadTask()` does the same at the end of its unload);
 - clears its local references (`nav`, `menuContainer`, the guards, `memstats`,
   the menu tables) before collecting;
 - removes every `wfsuite.app.*` module except `wfsuite.app.tool`,
   `wfsuite.app.field_layout` and `wfsuite.lib.esc_current_limit`, and every
   captured `lib.*` module the task or dashboard did not ask for
-  (`lib/require.lua` marks those shared); `esc_current_limit` is kept because
+  (`lib/require.lua` marks those shared); a shared key keeps its bookkeeping
+  (`shared`, `loadedOwner`, `loadedBy`) so a later task unload cannot drop it;
+  `esc_current_limit` is kept because
   `pendingLimit` waits for the session's next `session.update` to carry the MCU
   ID, and unloading it with its subscription would lose that figure (#2355);
 - collects, and leaves `field_layout`'s pool in place.
@@ -841,7 +846,8 @@ copies of a stateful module, which `lib/require.lua` explains must never happen:
   every capture, so `close()` neither records nor unsubscribes them, and their
   loads are not attributed to the open tool. Creating the ActiveLook widget and
   the dashboard's wakeup priming run under `requireCapture.withoutCapture()` for
-  the same reason. A widget's
+  the same reason; it suspends both the require and the bus capture context. A
+  widget's
   `settings.update` handler still only records state and reloads from its next
   `wakeup()`.
 
