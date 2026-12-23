@@ -54,6 +54,7 @@ local REASON_TEXT = {
   [9] = "@i18n(app.modules.trim_capture.reason_mode)@",
   [10] = "@i18n(app.modules.trim_capture.reason_cli)@",
   [11] = "@i18n(app.modules.trim_capture.reason_configurator)@",
+  [12] = "@i18n(app.modules.trim_capture.reason_reverse)@",
 }
 
 local function resultMessage(result, reason)

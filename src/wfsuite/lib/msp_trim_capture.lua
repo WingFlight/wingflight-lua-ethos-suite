@@ -47,6 +47,7 @@ local REASON = {
   MODE = 9,
   CLI = 10,
   CONFIGURATOR = 11,
+  REVERSE = 12,
 }
 
 -- Saved trim -12/+8/0 us, in use, nothing being reported.

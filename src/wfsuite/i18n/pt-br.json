@@ -4552,11 +4552,11 @@
           "translation": "CLI"
         },
         "arming_disable_flag_14": {
-          "english": "CMS Menu",
-          "max_length": 8,
-          "needs_translation": false,
+          "english": "No Arm Switch",
+          "max_length": 13,
+          "needs_translation": true,
           "reverse_text": false,
-          "translation": "Menu CMS"
+          "translation": "No Arm Switch"
         },
         "arming_disable_flag_15": {
           "english": "BST",
@@ -12628,6 +12628,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Sticks did not stay still."
+        },
+        "reason_reverse": {
+          "english": "Not flying forward.",
+          "max_length": 19,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Not flying forward."
         },
         "reason_switch_released": {
           "english": "Switch released too early.",

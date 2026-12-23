@@ -57,7 +57,7 @@ check("a short version 2 reply has no reason", d.reason == nil)
 check("reason values match trimCaptureReason_e",
   codec.REASON.NONE == 0 and codec.REASON.NOT_STILL == 1 and codec.REASON.SWITCH_RELEASED == 3
   and codec.REASON.ARMED == 4 and codec.REASON.NO_LINK == 7 and codec.REASON.CLI == 10
-  and codec.REASON.CONFIGURATOR == 11)
+  and codec.REASON.CONFIGURATOR == 11 and codec.REASON.REVERSE == 12)
 
 local got
 codec.buildReadMessage(function(v) got = v end).processReply(nil, reply)

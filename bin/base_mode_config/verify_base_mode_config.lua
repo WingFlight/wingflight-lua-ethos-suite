@@ -144,6 +144,13 @@ for i = 1, 9 do v5Same = v5Same and v5Payload[i] == REPLY[i + 1] end
 for i = 10, 13 do v5Same = v5Same and v5Payload[i] == V5_REPLY[i + 2] end
 check("version 5 encode gives the 9 settings then the 4 lock bytes (13)", v5Same,
   table.concat(v5Payload, ","))
+-- Newer firmware adds the per-axis rate mode as a 16th byte, still version 5.
+local RATE_MODE_REPLY = copy(V5_REPLY)
+RATE_MODE_REPLY[16] = 5
+local rateModeData = codec.decode(copy(RATE_MODE_REPLY))
+check("a version 5 reply with more bytes is accepted", codec.validReply(rateModeData) == true
+  and rateModeData.damped_lock_relax_time == 20)
+check("its write stays 13 bytes, which keeps the rate mode", #codec.encode(rateModeData) == 13)
 check("version 4 reply has no DAMPED lock", data.has_lock == false)
 local shortV5 = {}
 for i = 1, 14 do shortV5[i] = V5_REPLY[i] end
