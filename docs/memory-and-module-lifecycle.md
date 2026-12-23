@@ -783,12 +783,14 @@ the current coroutine takes priority over any all-coroutines entry, so a task
 callback that Ethos paused while the tool opened keeps its own ownership when
 it resumes. On `close()` the tool:
 
-- turns the all-coroutines capture off first, before publishing
+- runs the page cleanup handler first, while the capture is still on, so
+  modules its cleanup loads stay eligible for release; it is called under
+  `pcall`, and any error is re-raised only after the rest of teardown;
+- clears navigation and the event/wakeup/paint handlers;
+- turns the all-coroutines capture off before publishing
   `app.state {running=false}` or unsubscribing anything, so handlers reacting
   to the close cannot enter the closing capture and `unsubscribe()` cannot edit
   the capture list while it is being released;
-- runs the page cleanup handler, clears navigation and the event/wakeup/paint
-  handlers;
 - publishes `app.state {running=false}` and unsubscribes the subscriptions made
   during the session, except a shared module's own subscription (the same
   `isShared()` rule as §10.3) and a kept module's subscription;
@@ -824,14 +826,18 @@ copies of a stateful module, which `lib/require.lua` explains must never happen:
 - **A handler's work belongs to the subsystem that registered it.** A bus
   handler runs inside whichever callback published, but `lib/bus.lua` records
   the require and bus capture lists active when the handler subscribed and
-  re-enters them while it runs. A task handler invoked by a tool page's publish
+  re-enters them while it runs. Those handler contexts are keyed by the running
+  coroutine and protected around setup/handler/restore, so an Ethos pause inside
+  a handler cannot hand that owner to another callback and an error cannot leave
+  it stuck. A task handler invoked by a tool page's publish
   therefore loads into the task's captured list, marks a tool-loaded module
   shared instead of letting `close()` take it away, and registers its own
   subscriptions with the task. Widget handlers (dashboard and ActiveLook)
   subscribe with the explicit `uncaptured = true` argument: they are outside
   every capture, so `close()` neither records nor unsubscribes them, and their
-  loads are not attributed to the open tool. Creating the ActiveLook widget
-  runs under `requireCapture.withoutCapture()` for the same reason. A widget's
+  loads are not attributed to the open tool. Creating the ActiveLook widget and
+  the dashboard's wakeup priming run under `requireCapture.withoutCapture()` for
+  the same reason. A widget's
   `settings.update` handler still only records state and reloads from its next
   `wakeup()`.
 

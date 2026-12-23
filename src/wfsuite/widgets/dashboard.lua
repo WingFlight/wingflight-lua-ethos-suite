@@ -4,6 +4,7 @@
 -- while loading only the selected theme and current state page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local requireCapture = package.loaded["wfsuite.lib.require_capture"]
 local bus = requireModule("lib/bus.lua")
 local settingsStore = requireModule("lib/settings_store.lua")
 local batteryProfileIndex = requireModule("lib/battery_profile_index.lua")
@@ -2311,7 +2312,12 @@ local function wakeup(widget)
       nextPrimeAt = now + PRIME_INTERVAL
     elseif now >= nextPrimeAt then
       nextPrimeAt = now + PRIME_INTERVAL
-      primeSteps[primeStepIndex]()
+      local step = primeSteps[primeStepIndex]
+      if requireCapture and requireCapture.withoutCapture then
+        requireCapture.withoutCapture(step)
+      else
+        step()
+      end
       primeStepIndex = primeStepIndex + 1
     end
   end
