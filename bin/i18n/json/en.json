@@ -7696,6 +7696,24 @@
         }
       },
       "base_mode": {
+        "damped_lock": {
+          "english": "DAMPED lock",
+          "max_length": 11,
+          "needs_translation": false,
+          "translation": "DAMPED lock"
+        },
+        "leak": {
+          "english": "Leak",
+          "max_length": 4,
+          "needs_translation": false,
+          "translation": "Leak"
+        },
+        "relax": {
+          "english": "Relax",
+          "max_length": 5,
+          "needs_translation": false,
+          "translation": "Relax"
+        },
         "name": {
           "english": "Base Mode",
           "translation": "Base Mode",

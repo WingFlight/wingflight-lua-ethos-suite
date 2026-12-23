@@ -1,11 +1,15 @@
 -- Schema + message-builders for MSP2_WING_BASE_MODE_CONFIG /
 -- MSP2_WING_SET_BASE_MODE_CONFIG (cmd 0x5F3E read / 0x5F3F write).
 --
--- The read reply is payload version 4 followed by the base-mode settings:
+-- The read reply is payload version 5 followed by the base-mode settings:
 -- the current rate profile's stick_throw for roll/pitch/yaw, the current PID
--- profile's gyro_authority and iterm_stick_limit for roll/pitch/yaw, then
--- read-only status flags -- 11 bytes in all. The throws share the axis expo
--- from MSP_RC_TUNING.
+-- profile's gyro_authority and iterm_stick_limit for roll/pitch/yaw, the
+-- read-only status flags, then the current PID profile's DAMPED lock
+-- (LOCK_FIELDS: strength %, 0 = off; leak_time 0.1 s; deadband %;
+-- relax_time 10 ms) -- 15 bytes in all. The throws share the axis expo from
+-- MSP_RC_TUNING.
+--
+-- Version 4 firmware has no DAMPED lock: 11 bytes, `has_lock` false.
 --
 -- Firmware built before payload version 4 replies version 3, which still
 -- carries the removed rate_default byte after the version -- 12 bytes in
@@ -13,8 +17,9 @@
 -- saving a legacy board migrates it to DAMPED.
 --
 -- The write is the same settings without the version byte or status in the
--- same order: exactly 9 bytes, or 10 with the legacy rate_default byte for
--- version 3 firmware. The firmware clamps values and applies them
+-- same order: exactly 13 bytes for version 5 firmware, 9 for version 4
+-- (no DAMPED lock), or 10 with the legacy rate_default byte for version 3
+-- firmware. The lock bytes are only sent when the reply was version 5. The firmware clamps values and applies them
 -- immediately. While armed the firmware refuses the write (MSP error).
 --
 -- Field order verified against wingflight-firmware's src/main/msp/msp.c
@@ -29,9 +34,11 @@ local mspcodec = requireModule("lib/mspcodec.lua")
 
 local READ_COMMAND = 0x5F3E
 local WRITE_COMMAND = 0x5F3F
-local PAYLOAD_VERSION = 4
+local PAYLOAD_VERSION = 5
+local V4_PAYLOAD_VERSION = 4
 local LEGACY_PAYLOAD_VERSION = 3
-local VALID_REPLY_BYTES = 11
+local VALID_REPLY_BYTES = 15
+local V4_VALID_REPLY_BYTES = 11
 local LEGACY_VALID_REPLY_BYTES = 12
 
 -- {name, wireType}, in exact wire order for the 9-byte write.
@@ -41,13 +48,23 @@ local FIELDS = {
   {"roll_iterm_stick_limit", "U8"}, {"pitch_iterm_stick_limit", "U8"}, {"yaw_iterm_stick_limit", "U8"},
 }
 
+-- DAMPED lock (version 5), after the status byte on the read and after the
+-- 9 FIELDS on the write.
+local LOCK_FIELDS = {
+  "damped_lock_strength", "damped_lock_leak_time", "damped_lock_deadband", "damped_lock_relax_time",
+}
+
 -- Firmware reset defaults (pg/pid.c, pg/rates.c).
 local SIMULATOR_RESPONSE = {
-  4,      -- payload version
+  5,      -- payload version
   41, 33, 30,     -- roll/pitch/yaw throw
   40, 40, 40,     -- roll/pitch/yaw gyro_authority
   0, 0, 0,        -- roll/pitch/yaw iterm_stick_limit
   0,      -- status flags
+  0,      -- damped_lock_strength (off)
+  30,     -- damped_lock_leak_time (3.0 s)
+  5,      -- damped_lock_deadband
+  20,     -- damped_lock_relax_time (0.20 s)
 }
 
 -- Per-field {min, max, default, suffix}, used by field_layout for the
@@ -63,22 +80,31 @@ local FIELD_META = {
   roll_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
   pitch_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
   yaw_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
+
+  damped_lock_strength = {min = 0, max = 100, default = 0, suffix = "%"},
+  damped_lock_leak_time = {min = 5, max = 250, default = 30, decimals = 1, suffix = "s"},
+  damped_lock_deadband = {min = 0, max = 100, default = 5, suffix = "%"},
+  damped_lock_relax_time = {min = 1, max = 250, default = 20, decimals = 2, suffix = "s"},
 }
 
 local msp_base_mode_config = {
   READ_COMMAND = READ_COMMAND,
   WRITE_COMMAND = WRITE_COMMAND,
   PAYLOAD_VERSION = PAYLOAD_VERSION,
+  V4_PAYLOAD_VERSION = V4_PAYLOAD_VERSION,
   LEGACY_PAYLOAD_VERSION = LEGACY_PAYLOAD_VERSION,
   VALID_REPLY_BYTES = VALID_REPLY_BYTES,
+  V4_VALID_REPLY_BYTES = V4_VALID_REPLY_BYTES,
   LEGACY_VALID_REPLY_BYTES = LEGACY_VALID_REPLY_BYTES,
   FIELDS = FIELDS,
+  LOCK_FIELDS = LOCK_FIELDS,
   FIELD_META = FIELD_META,
 }
 
 function msp_base_mode_config.validReply(data)
   return data ~= nil and data.complete == true and
-    (data.version == PAYLOAD_VERSION or data.version == LEGACY_PAYLOAD_VERSION)
+    (data.version == PAYLOAD_VERSION or data.version == V4_PAYLOAD_VERSION
+      or data.version == LEGACY_PAYLOAD_VERSION)
 end
 
 function msp_base_mode_config.decode(buf)
@@ -88,6 +114,8 @@ function msp_base_mode_config.decode(buf)
   if version == LEGACY_PAYLOAD_VERSION then
     data.rate_default = mspcodec.readU8(buf)
     data.complete = #buf >= LEGACY_VALID_REPLY_BYTES
+  elseif version == V4_PAYLOAD_VERSION then
+    data.complete = #buf >= V4_VALID_REPLY_BYTES
   else
     data.complete = #buf >= VALID_REPLY_BYTES
   end
@@ -100,13 +128,20 @@ function msp_base_mode_config.decode(buf)
     end
   end
   data.status = mspcodec.readU8(buf)
+  data.has_lock = version == PAYLOAD_VERSION
+  if data.has_lock then
+    for i = 1, #LOCK_FIELDS do
+      data[LOCK_FIELDS[i]] = mspcodec.readU8(buf)
+    end
+  end
   return data
 end
 
 -- The firmware hashes throwConfig_t and pidAxisConfig_t into its tune identity,
 -- so changing either restarts its statistics. Encode those settings into two
 -- integers (base 101) so the radio can compare saved flights. Returns nil when
--- the reply is not a complete version 3 or 4.
+-- the reply is not a complete version 3, 4 or 5. The DAMPED lock is not part
+-- of the firmware's tune identity, so it is left out.
 function msp_base_mode_config.configKeys(data)
   if not msp_base_mode_config.validReply(data) then return nil, nil end
   local function code(values)
@@ -131,6 +166,11 @@ function msp_base_mode_config.encode(data)
       mspcodec.writeS8(payload, value)
     else
       mspcodec.writeU8(payload, value)
+    end
+  end
+  if data.version == PAYLOAD_VERSION then
+    for i = 1, #LOCK_FIELDS do
+      mspcodec.writeU8(payload, data[LOCK_FIELDS[i]] or 0)
     end
   end
   return payload

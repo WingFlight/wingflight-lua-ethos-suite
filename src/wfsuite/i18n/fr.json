@@ -977,6 +977,13 @@
           "reverse_text": false,
           "translation": "CH %d"
         },
+        "damped_lock": {
+          "english": "DAMPED lock",
+          "max_length": 11,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "DAMPED lock"
+        },
         "gyro_authority": {
           "english": "Gyro authority",
           "max_length": 14,
@@ -990,6 +997,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "I-term stick limit"
+        },
+        "leak": {
+          "english": "Leak",
+          "max_length": 4,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Leak"
         },
         "name": {
           "english": "Base Mode",
@@ -1011,6 +1025,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "On"
+        },
+        "relax": {
+          "english": "Relax",
+          "max_length": 5,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Relax"
         }
       },
       "beepers": {
