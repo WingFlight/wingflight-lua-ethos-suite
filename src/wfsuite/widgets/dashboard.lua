@@ -4,6 +4,7 @@
 -- while loading only the selected theme and current state page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local requireCapture = package.loaded["wfsuite.lib.require_capture"]
 local bus = requireModule("lib/bus.lua")
 local settingsStore = requireModule("lib/settings_store.lua")
 local batteryProfileIndex = requireModule("lib/battery_profile_index.lua")
@@ -158,7 +159,9 @@ end
 -- actually on the display is pure wasted CPU, every tick, for as long as
 -- the tool stays open.
 local appRunning = false
-bus.subscribe("app.state", function(state) appRunning = state and state.running == true end)
+-- Uncaptured: the widget's own lifetime owns these handlers, not an open tool
+-- session's capture (see lib/bus.lua's subscribe() and app/tool.lua's close()).
+bus.subscribe("app.state", function(state) appRunning = state and state.running == true end, true)
 local GESTURE_MIN_DY = 20
 local GESTURE_MAX_DX = 40
 local GESTURE_CONSUME_TIMEOUT = 0.75
@@ -2261,7 +2264,7 @@ local function wakeup(widget)
       update(widget, snapshot)
       requestPaint(widget)
     end
-    bus.subscribe("session.update", widget.handler)
+    bus.subscribe("session.update", widget.handler, true)
   end
 
   if not widget.taskHandler then
@@ -2284,7 +2287,7 @@ local function wakeup(widget)
         requestPaint(widget)
       end
     end
-    bus.subscribe("task.status", widget.taskHandler)
+    bus.subscribe("task.status", widget.taskHandler, true)
   end
 
   if not widget.settingsHandler then
@@ -2296,7 +2299,7 @@ local function wakeup(widget)
       loadModelDashboard(widget)
       requestThemeReload(widget, true)
     end
-    bus.subscribe("settings.update", widget.settingsHandler)
+    bus.subscribe("settings.update", widget.settingsHandler, true)
   end
 
   -- See primeSteps' own comment above -- kept above the visibility guard
@@ -2309,7 +2312,12 @@ local function wakeup(widget)
       nextPrimeAt = now + PRIME_INTERVAL
     elseif now >= nextPrimeAt then
       nextPrimeAt = now + PRIME_INTERVAL
-      primeSteps[primeStepIndex]()
+      local step = primeSteps[primeStepIndex]
+      if requireCapture and requireCapture.withoutCapture then
+        requireCapture.withoutCapture(step)
+      else
+        step()
+      end
       primeStepIndex = primeStepIndex + 1
     end
   end

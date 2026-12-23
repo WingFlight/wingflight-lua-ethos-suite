@@ -768,6 +768,99 @@ it stays within a small tolerance while the object population is held exactly
 constant, because `collectgarbage("count")` is live bytes plus unsettled
 allocator state. Count the objects, not the bytes.
 
+### 13.1 Closing the tool releases what the open session loaded
+
+Ported from `rotorflight-lua-ethos-suite` #2911. Until now `close()` released
+only `app/menu_data.lua` and two ESC page keys; the rest of the app's UI subtree
+(`wfsuite.app.*`) and the libraries the open session loaded stayed in
+`package.loaded` until the script was reloaded.
+
+`app/tool.lua` now runs the capture from `lib/require.lua` and `lib/bus.lua`
+while the tool is open. `lib/require.lua` and `lib/bus.lua` accept more than one
+capture: the background task's stays coroutine-scoped, and the tool adds an
+all-coroutines entry for its whole open session. A coroutine-scoped capture for
+the current coroutine takes priority over any all-coroutines entry, so a task
+callback that Ethos paused while the tool opened keeps its own ownership when
+it resumes. On `close()` the tool:
+
+- runs the page cleanup handler first, while the capture is still on, so
+  modules its cleanup loads stay eligible for release; it is called under
+  `pcall`, and any error is re-raised only after the rest of teardown;
+- clears navigation and the event/wakeup/paint handlers;
+- turns the all-coroutines capture off before publishing
+  `app.state {running=false}` or unsubscribing anything, so handlers reacting
+  to the close cannot enter the closing capture and `unsubscribe()` cannot edit
+  the capture list while it is being released;
+- publishes `app.state {running=false}` under `pcall` (a failed publish is saved
+  as the teardown error instead of skipping the release below) and unsubscribes
+  the subscriptions made during the session, except a shared module's own
+  subscription (the same
+  `isShared()` rule as §10.3) and a kept module's subscription; a handler whose
+  subscription is kept has its require/bus capture context detached
+  (`bus.detachCapture`), because the session's lists are reused in place by the
+  next open (`unloadTask()` does the same at the end of its unload);
+- clears its local references (`nav`, `menuContainer`, the guards, `memstats`,
+  the menu tables) before collecting;
+- removes every `wfsuite.app.*` module except `wfsuite.app.tool`,
+  `wfsuite.app.field_layout` and `wfsuite.lib.esc_current_limit`, and every
+  captured `lib.*` module the task or dashboard did not ask for
+  (`lib/require.lua` marks those shared); a shared key keeps its bookkeeping
+  (`shared`, `loadedOwner`, `loadedBy`) so a later task unload cannot drop it;
+  `esc_current_limit` is kept because
+  `pendingLimit` waits for the session's next `session.update` to carry the MCU
+  ID, and unloading it with its subscription would lose that figure (#2355);
+- collects, and leaves `field_layout`'s pool in place.
+
+`field_layout` is deliberately kept: its accessor pool is bounded by field
+shape, and evicting it per close is exactly the §8a regression (fresh closure
+sets per visit while retained Ethos widgets still hold the old ones). The
+in-`close()` collect cannot free the modules until Ethos releases the form
+callbacks it still holds for the tool being torn down, so the `app.close (end)`
+line can read higher than the true post-close floor; a collect after the tool
+has left the screen shows the released heap. Ethos also calls the tool's
+`close()` on a model switch, so a switch gets the same cleanup.
+
+Two rules follow from the session capture. Breaking either one leaves two live
+copies of a stateful module, which `lib/require.lua` explains must never happen:
+
+- **Clear every lazy local in `close()`.** A module that `app/tool.lua` loads on
+  first use into one of its own locals must be set to `nil` in `close()` with
+  the others. Otherwise `close()` drops it from `package.loaded` while the tool
+  keeps it, and the next session runs on that old copy while every other caller
+  loads a new one. `settingsStore` is one: `ensureSettingsStore()` loads it
+  lazily, so when the suite's task is unloaded (§10.3) and no dashboard widget has
+  loaded it, the open session is the first to load it.
+- **A handler's work belongs to the subsystem that registered it.** A bus
+  handler runs inside whichever callback published, but `lib/bus.lua` records
+  the require and bus capture lists active when the handler subscribed and
+  re-enters them while it runs. Those handler contexts are keyed by the running
+  coroutine and protected around setup/handler/restore, so an Ethos pause inside
+  a handler cannot hand that owner to another callback and an error cannot leave
+  it stuck. Detaching a capture invalidates its context token, so a wrapper that
+  saved an owner before teardown cannot restore the retired list afterwards.
+  `publish()` runs its depth increment, max-depth update and handler
+  loop under one `pcall`, restoring the depth and context afterwards. A task
+  handler invoked by a tool page's publish
+  therefore loads into the task's captured list, marks a tool-loaded module
+  shared instead of letting `close()` take it away, and registers its own
+  subscriptions with the task. Widget handlers (dashboard and ActiveLook)
+  subscribe with the explicit `uncaptured = true` argument: they are outside
+  every capture, so `close()` neither records nor unsubscribes them, and their
+  loads are not attributed to the open tool. Creating the ActiveLook widget and
+  the dashboard's wakeup priming run under `requireCapture.withoutCapture()` for
+  the same reason; it suspends both the require and the bus capture context.
+  A widget's `settings.update` handler does synchronous work before returning
+  rather than only recording state for the next `wakeup()`: the dashboard
+  handler clones the snapshot, clears toolbar rects, calls `loadModelDashboard()`
+  (for a connected widget that loads the model preferences file and may save
+  defaults or migrations) and requests a theme reload; the ActiveLook handler
+  recomputes its settings and alert limits, reconfigures alerts and resets its
+  runtime/display.
+
+The measurements and the full-page-tour result are in the upstream PR and the
+rotorflight section of this document; this suite carries the same shared
+tool/page machinery under the `wfsuite.` namespace.
+
 ---
 
 ## Quick reference
@@ -786,6 +879,8 @@ allocator state. Count the objects, not the bytes.
 | A cache class grows across the whole session although a `clearCaches`-style option exists for it | The option is gated and no call site ever requests it -- a silent failure by construction | Request the option at the lifecycle call site, and bound the cache if its key space is open-ended (§7) |
 | RAM grows on menu/page rebuild despite everything above being clean | Likely Ethos's own `form` widget retention (§9) | Don't force `collectgarbage()` — it won't help; this needs a different kind of fix (or may be a platform limit) |
 | A tool open/close cycle seems to retain memory, and a forced collect cannot claw it back | Measured: no Lua object is retained; the ~30 kB is Ethos `form` retention, not a Lua reference | `bin/tool_ui/verify_tool_lifecycle_retention.lua` counts reachable objects — flat means it is the platform (§13) |
+| Closing the tool leaves its UI modules, page runtime or codecs in `package.loaded` | The open session loaded them and nothing released them | `app/tool.lua` captures and unloads the session in `close()` (§13.1); `field_layout` stays for its shared pool (§8a) |
+| A widget or task keeps a module that a later tool session loads again (two copies, split state) | The session capture counted it as the tool's: a widget subscription was recorded during the open tool, or a lazy `app/tool.lua` local was not cleared in `close()` | Register widget handlers with `bus.subscribe(..., true)` (uncaptured), and set every lazy tool local to `nil` in `close()` (§13.1) |
 | The heap peaks past Ethos's limit before the collector starts reclaiming | The pause is 200, so a cycle only begins at twice the live heap (§9.1) | `main.lua` sets it to 120 and prints what it applied — judge it by the peak `lua=` (§9.4) |
 | The collector is running flat out on a radio | `collectgarbage("setpause")` was called without a value, which sets the pause to **0** (§9.2) | Print the applied value; never read it back — the setter returns the previous one |
 | Lowering the pause did not reduce memory use | It moves the collector's onset earlier; it does not allocate less (§9.3) | Reduce the churn itself (§12) — the two are complementary, not alternatives |
