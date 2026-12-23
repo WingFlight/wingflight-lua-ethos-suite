@@ -768,6 +768,40 @@ it stays within a small tolerance while the object population is held exactly
 constant, because `collectgarbage("count")` is live bytes plus unsettled
 allocator state. Count the objects, not the bytes.
 
+### 13.1 Closing the tool releases what the open session loaded
+
+Ported from `rotorflight-lua-ethos-suite` #2911. Until now `close()` released
+only `app/menu_data.lua` and two ESC page keys; the rest of the app's UI subtree
+(`wfsuite.app.*`) and the libraries the open session loaded stayed in
+`package.loaded` until the script was reloaded.
+
+`app/tool.lua` now runs the capture from `lib/require.lua` and `lib/bus.lua`
+while the tool is open. `lib/require.lua` and `lib/bus.lua` accept more than one
+capture: the background task's stays coroutine-scoped, and the tool adds an
+all-coroutines entry for its whole open session. On `close()` the tool:
+
+- unsubscribes the subscriptions made during the session, except a shared
+  module's own subscription (the same `isShared()` rule as §10.3);
+- clears its local references (`nav`, `menuContainer`, the guards, `memstats`,
+  the menu tables) before collecting;
+- removes every `wfsuite.app.*` module except `wfsuite.app.tool` and
+  `wfsuite.app.field_layout`, and every captured `lib.*` module the task or
+  dashboard did not ask for (`lib/require.lua` marks those shared);
+- drops the capture, collects, and leaves `field_layout`'s pool in place.
+
+`field_layout` is deliberately kept: its accessor pool is bounded by field
+shape, and evicting it per close is exactly the §8a regression (fresh closure
+sets per visit while retained Ethos widgets still hold the old ones). The
+in-`close()` collect cannot free the modules until Ethos releases the form
+callbacks it still holds for the tool being torn down, so the `app.close (end)`
+line can read higher than the true post-close floor; a collect after the tool
+has left the screen shows the released heap. Ethos also calls the tool's
+`close()` on a model switch, so a switch gets the same cleanup.
+
+The measurements and the full-page-tour result are in the upstream PR and the
+rotorflight section of this document; this suite carries the same shared
+tool/page machinery under the `wfsuite.` namespace.
+
 ---
 
 ## Quick reference
@@ -786,6 +820,7 @@ allocator state. Count the objects, not the bytes.
 | A cache class grows across the whole session although a `clearCaches`-style option exists for it | The option is gated and no call site ever requests it -- a silent failure by construction | Request the option at the lifecycle call site, and bound the cache if its key space is open-ended (§7) |
 | RAM grows on menu/page rebuild despite everything above being clean | Likely Ethos's own `form` widget retention (§9) | Don't force `collectgarbage()` — it won't help; this needs a different kind of fix (or may be a platform limit) |
 | A tool open/close cycle seems to retain memory, and a forced collect cannot claw it back | Measured: no Lua object is retained; the ~30 kB is Ethos `form` retention, not a Lua reference | `bin/tool_ui/verify_tool_lifecycle_retention.lua` counts reachable objects — flat means it is the platform (§13) |
+| Closing the tool leaves its UI modules, page runtime or codecs in `package.loaded` | The open session loaded them and nothing released them | `app/tool.lua` captures and unloads the session in `close()` (§13.1); `field_layout` stays for its shared pool (§8a) |
 | The heap peaks past Ethos's limit before the collector starts reclaiming | The pause is 200, so a cycle only begins at twice the live heap (§9.1) | `main.lua` sets it to 120 and prints what it applied — judge it by the peak `lua=` (§9.4) |
 | The collector is running flat out on a radio | `collectgarbage("setpause")` was called without a value, which sets the pause to **0** (§9.2) | Print the applied value; never read it back — the setter returns the previous one |
 | Lowering the pause did not reduce memory use | It moves the collector's onset earlier; it does not allocate less (§9.3) | Reduce the churn itself (§12) — the two are complementary, not alternatives |

@@ -402,7 +402,6 @@ runChecks()
 -- Exercise the real tool and menu gates. Only the destination page is a stub.
 do
   local bus = package.loaded["wfsuite.lib.bus"]
-  local handoff = package.loaded["wfsuite.lib.tool_target"]
   local load = loadfile
   local target = {script = "app/pages/pids.lua"}
   local opened
@@ -417,6 +416,10 @@ do
     opened = nil
     bus.publish("task.status", {running = true, updatedAt = os.clock() - (running and 0 or 10)})
     bus.publish("session.update", session)
+    -- close() now releases the app-owned lib modules, so fetch the handoff
+    -- module the way the dashboard does: after the close, through requireModule.
+    local handoff = package.loaded["wfsuite.lib.tool_target"]
+      or package.loaded["wfsuite.lib.require"]("lib/tool_target.lua")
     handoff.set(target)
     registeredTool.create()
   end

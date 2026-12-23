@@ -16,15 +16,17 @@
 --   1. After init() (create() has not run) NONE of the tool's UI subtree
 --      modules are in package.loaded.
 --   2. After create() they are ALL there.
---   3. close() loads nothing that was not there before, and still logs
---      app.close (start)/(end).
---   4. A second create() reloads menu_data once and reuses the cached UI modules.
+--   3. close() loads nothing that was not there before, still logs
+--      app.close (start)/(end), and releases the UI subtree again (app/tool.lua's
+--      close unloads the modules the open session loaded).
+--   4. A second create() loads each of them once again (and no more than once).
 --
 -- Plus one case the port adds: close() without any create() -- Ethos owns
 -- that call, and it must not pull the deferred modules in on its own.
 --
 -- Against a tool.lua with the requireModule() calls back at module scope,
--- case 1 goes RED.
+-- case 1 goes RED. Against the pre-unload close() case 3's released checks go
+-- RED, and case 4's reload checks go RED.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -213,7 +215,7 @@ for _, name in ipairs(UNDER_TEST) do
 end
 
 out("")
-out("case 3: close() loads nothing further and logs memstats")
+out("case 3: close() loads nothing further, releases the UI subtree and logs memstats")
 local before = snapshot()
 
 local memstatsPrints = {}
@@ -234,6 +236,7 @@ if memstatsMod then memstatsMod.print = origMemstatsPrint end
 for _, name in ipairs(UNDER_TEST) do
   check(string.format("%-34s unchanged", name), countUnder(name) == before[name],
     string.format("newly loaded: %d", countUnder(name) - before[name]))
+  check(string.format("%-34s released", name), not moduleLoaded(name))
 end
 check("close() released menu_data", not moduleLoaded("app/menu_data.lua"))
 check("close() logged app.close (start)", memstatsPrints[1] == "app.close (start)",
@@ -242,33 +245,29 @@ check("close() logged app.close (end)", memstatsPrints[2] == "app.close (end)",
   string.format("got %s", tostring(memstatsPrints[2])))
 
 out("")
-out("case 4: a second create() reloads menu_data and reuses the cached UI modules")
+out("case 4: a second create() loads the released UI modules once again")
 before = snapshot()
 registeredTool.create()
 check("second open refreshes settings exactly once", settingsLoads == 2)
 for _, name in ipairs(UNDER_TEST) do
-  if name == "app/menu_data.lua" then
-    check(string.format("%-34s reloaded once", name), countUnder(name) == before[name] + 1,
-      string.format("loaded %d times", countUnder(name) - before[name]))
-    check(string.format("%-34s loaded", name), moduleLoaded(name))
-  else
-    check(string.format("%-34s no second load", name), countUnder(name) == before[name],
-      string.format("loaded again: %d", countUnder(name) - before[name]))
-  end
+  check(string.format("%-34s reloaded once", name), countUnder(name) == before[name] + 1,
+    string.format("loaded %d times", countUnder(name) - before[name]))
+  check(string.format("%-34s loaded", name), moduleLoaded(name))
 end
-registeredTool.close()
 
 local diagnosticLines = 0
 _G.print = function() diagnosticLines = diagnosticLines + 1 end
 local bus = package.loaded["wfsuite.lib.bus"]
+local memstatsMod2 = package.loaded["wfsuite.lib.memstats"]
 bus.publish("settings.update", {developer = {memory_logs = true}})
-memstatsMod.print("enabled")
+memstatsMod2.print("enabled")
 check("saved memory logging enable takes effect", diagnosticLines == 1)
 bus.publish("settings.update", {developer = {memory_logs = false}})
-memstatsMod.print("disabled")
+memstatsMod2.print("disabled")
 check("saved memory logging disable takes effect", diagnosticLines == 1)
 check("diagnostic updates need no file read", settingsLoads == 2)
 settingsStore.load = originalLoad
+registeredTool.close()
 
 out("")
 out(string.rep("-", 60))
