@@ -803,6 +803,19 @@ local function open(opts)
     local adjLive = form.addStaticText(adjLine, {x = xLive, y = y, w = wLive, h = h}, "--")
     liveFields.adj = adjLive
 
+    -- Mapped DAMPED lock always uses the full knob span. The firmware
+    -- ignores the normal input and output ranges for this mapping.
+    if typ == 1 and range.adjFunction == 126 then
+      local span = form.addLine("@i18n(app.modules.adjustments.adjust_range)@")
+      y, h = lineMetrics(span)
+      form.addStaticText(span, {x = xChoice, y = y, w = wChoice, h = h}, "988 / 1500 / 2012 us")
+      local values = form.addLine("@i18n(app.modules.adjustments.value_range)@")
+      y, h = lineMetrics(values)
+      form.addStaticText(values, {x = xChoice, y = y, w = wChoice, h = h},
+        "0% / @i18n(app.modules.profile_select.pid_profile)@ / 100%")
+      return
+    end
+
     if typ == 2 then
       local stepLine = form.addLine("@i18n(app.modules.adjustments.step_size)@")
       y, h = lineMetrics(stepLine)
