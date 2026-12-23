@@ -6311,10 +6311,10 @@
           "reverse_text": false
         },
         "arming_disable_flag_14": {
-          "english": "CMS Menu",
-          "translation": "Menu CMSa",
-          "needs_translation": false,
-          "max_length": 8,
+          "english": "No Arm Switch",
+          "translation": "No Arm Switch",
+          "needs_translation": true,
+          "max_length": 13,
           "reverse_text": false
         },
         "arming_disable_flag_15": {
@@ -13007,6 +13007,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 23
+        },
+        "reason_reverse": {
+          "english": "Not flying forward.",
+          "translation": "Not flying forward.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 19
         }
       },
       "axis_feel": {

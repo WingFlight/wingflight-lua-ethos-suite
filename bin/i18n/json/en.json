@@ -5421,10 +5421,10 @@
           "max_length": 3
         },
         "arming_disable_flag_14": {
-          "english": "CMS Menu",
-          "translation": "CMS Menu",
+          "english": "No Arm Switch",
+          "translation": "No Arm Switch",
           "needs_translation": false,
-          "max_length": 8
+          "max_length": 13
         },
         "arming_disable_flag_15": {
           "english": "BST",
@@ -11167,6 +11167,12 @@
           "translation": "Configurator connected.",
           "needs_translation": false,
           "max_length": 23
+        },
+        "reason_reverse": {
+          "english": "Not flying forward.",
+          "translation": "Not flying forward.",
+          "needs_translation": false,
+          "max_length": 19
         }
       },
       "axis_feel": {
