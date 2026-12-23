@@ -14,6 +14,10 @@
 -- the PID profile, so the page reloads when the active PID profile changes.
 -- The rate profile's throws are on the Rates page. RATE itself is selected by
 -- the RATE switch on the Modes page.
+--
+-- DAMPED lock (payload version 5, same PID profile): strength 0 is plain
+-- DAMPED. Firmware that replies version 4 has no lock, so its fields stay
+-- disabled and the codec writes the 9-byte payload.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local pageRuntime = requireModule("app/page_runtime.lua")
@@ -28,8 +32,13 @@ local AXIS_COLUMNS = {
   {title = "@i18n(app.modules.rates.yaw)@", axis = "yaw"},
 }
 
+local LOCK_KEYS = {
+  "damped_lock_strength", "damped_lock_leak_time", "damped_lock_deadband", "damped_lock_relax_time",
+}
+
 local function open(opts)
-  local runtime = pageRuntime.new({
+  local runtime
+  runtime = pageRuntime.new({
     pageTitle = PAGE_TITLE,
     logTag = "axisfeel",
     mspModule = baseModeConfig,
@@ -38,6 +47,13 @@ local function open(opts)
     profileField = "pidProfile",
     unloadPackageKeys = {"wfsuite.lib.msp_base_mode_config"},
     validateRead = baseModeConfig.validReply,
+    onLoaded = function()
+      if runtime.data.has_lock then return end
+      for _, key in ipairs(LOCK_KEYS) do
+        local field = runtime.fields[key]
+        if field then field:enable(false) end
+      end
+    end,
   })
 
   form.clear()
@@ -54,6 +70,15 @@ local function open(opts)
     itermColumns[i] = {title = column.title, spec = {key = column.axis .. "_iterm_stick_limit"}}
   end
   fieldLayout.buildGroup(runtime, "@i18n(app.modules.base_mode.iterm_stick_limit)@", itermColumns)
+
+  fieldLayout.buildGroup(runtime, "@i18n(app.modules.base_mode.damped_lock)@", {
+    {title = "@i18n(app.modules.pid_controller.strength)@", spec = {key = "damped_lock_strength"}},
+    {title = "@i18n(app.modules.autolevel.deadband)@", spec = {key = "damped_lock_deadband"}},
+  })
+  fieldLayout.buildGroup(runtime, "", {
+    {title = "@i18n(app.modules.base_mode.leak)@", spec = {key = "damped_lock_leak_time"}},
+    {title = "@i18n(app.modules.base_mode.relax)@", spec = {key = "damped_lock_relax_time"}},
+  })
 
   runtime:loadInitial()
 end

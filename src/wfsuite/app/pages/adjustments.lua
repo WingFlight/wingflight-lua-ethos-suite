@@ -177,6 +177,8 @@ local ADJUST_FUNCTIONS = {
   {id = 123, name = "TV I-term Relax Roll", min = 1, max = 10},
   {id = 124, name = "TV I-term Relax Pitch", min = 1, max = 10},
   {id = 125, name = "TV I-term Relax Yaw", min = 1, max = 10},
+  -- DAMPED lock strength in percent (0 = off, plain DAMPED), DAMPED_LOCK_MAX.
+  {id = 126, name = "DAMPED Lock", min = 0, max = 100},
 }
 
 local FUNCTION_OPTIONS = {}

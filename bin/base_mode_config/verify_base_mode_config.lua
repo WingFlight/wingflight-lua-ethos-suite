@@ -73,15 +73,18 @@ print("case 1: commands, lengths and payload version match the firmware handler"
 
 check("read is MSP2_WING_BASE_MODE_CONFIG (0x5F3E)", codec.READ_COMMAND == 0x5F3E, codec.READ_COMMAND)
 check("write is MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3F)", codec.WRITE_COMMAND == 0x5F3F, codec.WRITE_COMMAND)
-check("PAYLOAD_VERSION is 4", codec.PAYLOAD_VERSION == 4, codec.PAYLOAD_VERSION)
+check("PAYLOAD_VERSION is 5", codec.PAYLOAD_VERSION == 5, codec.PAYLOAD_VERSION)
+check("V4_PAYLOAD_VERSION is 4", codec.V4_PAYLOAD_VERSION == 4, codec.V4_PAYLOAD_VERSION)
 check("LEGACY_PAYLOAD_VERSION is 3", codec.LEGACY_PAYLOAD_VERSION == 3, codec.LEGACY_PAYLOAD_VERSION)
-check("VALID_REPLY_BYTES is 11", codec.VALID_REPLY_BYTES == 11, codec.VALID_REPLY_BYTES)
+check("VALID_REPLY_BYTES is 15", codec.VALID_REPLY_BYTES == 15, codec.VALID_REPLY_BYTES)
+check("V4_VALID_REPLY_BYTES is 11", codec.V4_VALID_REPLY_BYTES == 11, codec.V4_VALID_REPLY_BYTES)
 check("LEGACY_VALID_REPLY_BYTES is 12", codec.LEGACY_VALID_REPLY_BYTES == 12, codec.LEGACY_VALID_REPLY_BYTES)
 check("9 writable fields", #codec.FIELDS == 9, #codec.FIELDS)
+check("4 DAMPED lock fields", #codec.LOCK_FIELDS == 4, #codec.LOCK_FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 11 bytes", #sim == 11, #sim)
-check("simulatorResponse carries payload version 4", sim[1] == 4, sim[1])
+check("simulatorResponse is 15 bytes", #sim == 15, #sim)
+check("simulatorResponse carries payload version 5", sim[1] == 5, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
 check("simulatorResponse carries the 41/33/30 throw defaults",
@@ -123,6 +126,30 @@ for i = 1, 9 do same = same and payload[i] == REPLY[i + 1] end
 check("encode is the reply without version or status", same,
   table.concat(payload, ","))
 check("empty encode still gives 9 bytes", #codec.encode({}) == 9, #codec.encode({}))
+
+-- Version 5 appends the DAMPED lock (strength, leak, deadband, relax) after
+-- the status, and the write appends the same 4 bytes after the 9 settings.
+local V5_REPLY = copy(REPLY)
+V5_REPLY[1] = 5
+V5_REPLY[12], V5_REPLY[13], V5_REPLY[14], V5_REPLY[15] = 40, 30, 5, 20
+local v5Data = codec.decode(copy(V5_REPLY))
+check("version 5 reply is accepted", codec.validReply(v5Data) == true)
+check("version 5 reply carries the DAMPED lock", v5Data.has_lock == true
+  and v5Data.damped_lock_strength == 40 and v5Data.damped_lock_leak_time == 30
+  and v5Data.damped_lock_deadband == 5 and v5Data.damped_lock_relax_time == 20)
+check("version 5 keeps the status byte before the lock", v5Data.status == 0x03, v5Data.status)
+local v5Payload = codec.encode(v5Data)
+local v5Same = #v5Payload == 13
+for i = 1, 9 do v5Same = v5Same and v5Payload[i] == REPLY[i + 1] end
+for i = 10, 13 do v5Same = v5Same and v5Payload[i] == V5_REPLY[i + 2] end
+check("version 5 encode gives the 9 settings then the 4 lock bytes (13)", v5Same,
+  table.concat(v5Payload, ","))
+check("version 4 reply has no DAMPED lock", data.has_lock == false)
+local shortV5 = {}
+for i = 1, 14 do shortV5[i] = V5_REPLY[i] end
+check("validReply refuses a 14-byte version 5 reply", codec.validReply(codec.decode(shortV5)) == false)
+check("configKeys ignores the DAMPED lock",
+  select(2, codec.configKeys(v5Data)) == select(2, codec.configKeys(data)))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
