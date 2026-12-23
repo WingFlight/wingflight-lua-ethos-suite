@@ -444,6 +444,10 @@ local function close(state)
   menuContainer = nil
   escProtocolGuard = nil
   memstats = nil
+  -- Loaded lazily (ensureSettingsStore()): if this session loaded it first,
+  -- releaseAppModules() drops it, and a kept reference would be a second copy
+  -- with its own stale settings cache.
+  settingsStore = nil
   nav = nil
   ROOT_ENTRIES = nil
   MENUS = nil
