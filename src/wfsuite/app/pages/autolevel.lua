@@ -5,13 +5,17 @@ local pageRuntime = requireModule("app/page_runtime.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local pidProfile = requireModule("lib/msp_pid_profile.lua")
 
-local function open(opts, title, buildFields)
-  local runtime = pageRuntime.new({
+-- onLoaded(runtime) (optional) runs after every successful read, e.g. to
+-- disable fields the firmware did not send.
+local function open(opts, title, buildFields, onLoaded)
+  local runtime
+  runtime = pageRuntime.new({
     pageTitle = title,
     logTag = "autolevel",
     mspModule = pidProfile,
     opts = opts,
     unloadPackageKeys = {"wfsuite.lib.msp_pid_profile"},
+    onLoaded = onLoaded and function() onLoaded(runtime) end,
   })
 
   form.clear()

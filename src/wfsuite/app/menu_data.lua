@@ -344,6 +344,7 @@ local MENUS = {
       {title = "@i18n(app.modules.autolevel.acro_trainer)@", icon = "app/gfx/autolevel_trainer.png", script = "app/pages/autolevel_trainer.lua"},
       {title = "@i18n(app.modules.autolevel.angle_mode)@", icon = "app/gfx/autolevel_angle.png", script = "app/pages/autolevel_angle.lua"},
       {title = "@i18n(app.modules.autolevel.att_hold)@", icon = "app/gfx/autolevel_attitude_hold.png", script = "app/pages/autolevel_attitude_hold.lua"},
+      {title = "@i18n(app.modules.autolevel.aal_tile)@", icon = "app/gfx/autolevel_attitude_hold.png", script = "app/pages/autolevel_aal.lua"},
     },
   },
 }

@@ -8,7 +8,7 @@ sidebar_label: Pages
 Reference documentation for each configuration and settings page reachable
 within the WFSuite Ethos system tool.
 
-**Coverage:** 92 reachable pages in navigation hierarchy. Drafts require review.
+**Coverage:** 93 reachable pages in navigation hierarchy. Drafts require review.
 
 The *Conditions* column names what hides, greys out or locks a page; the sentences
 and structure follow [_template.md](../_template.md).
@@ -36,6 +36,7 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | Acro Trainer | [flight_tuning/autolevel_trainer.md](flight_tuning/autolevel_trainer.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
 | Angle Mode | [flight_tuning/autolevel_angle.md](flight_tuning/autolevel_angle.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | reviewed |
 | Att Hold | [flight_tuning/autolevel_attitude_hold.md](flight_tuning/autolevel_attitude_hold.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
+| Att Lock | [flight_tuning/autolevel_aal.md](flight_tuning/autolevel_aal.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | reviewed |
 | PIDs | [flight_tuning/thrust_vector_pids.md](flight_tuning/thrust_vector_pids.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
 | Flight Feel | [flight_tuning/thrust_vector_master_gains.md](flight_tuning/thrust_vector_master_gains.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
 | Gain Curves | [flight_tuning/thrust_vector_gain_curves.md](flight_tuning/thrust_vector_gain_curves.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |

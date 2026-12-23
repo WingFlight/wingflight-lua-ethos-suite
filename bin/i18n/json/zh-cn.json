@@ -1099,6 +1099,48 @@
         }
       },
       "autolevel": {
+        "aal_tile": {
+          "english": "Att Lock",
+          "translation": "Att Lock",
+          "needs_translation": true,
+          "max_length": 8,
+          "reverse_text": false
+        },
+        "aal": {
+          "english": "Adaptive Att Lock",
+          "translation": "Adaptive Att Lock",
+          "needs_translation": true,
+          "max_length": 17,
+          "reverse_text": false
+        },
+        "aal_authority": {
+          "english": "Min authority",
+          "translation": "Min authority",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 13
+        },
+        "aal_max_error": {
+          "english": "Max error",
+          "translation": "Max error",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 9
+        },
+        "aal_capture": {
+          "english": "Capture",
+          "translation": "Capture",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 7
+        },
+        "aal_relax": {
+          "english": "Relax",
+          "translation": "Relax",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 5
+        },
         "trainer_limits": {
           "english": "Trainer limits",
           "max_length": 14,
@@ -12220,6 +12262,13 @@
           "translation": "Stick commands a turn rate, with damping. Flaps must be retracted. If you fly RATE, also use TRIM CAPTURE so radio trim is not read as a rotation command.",
           "needs_translation": true,
           "max_length": 154,
+          "reverse_text": false
+        },
+        "mod_help_aal": {
+          "english": "Adaptive Attitude Lock. Flies on RATE: the stick moves a held attitude and a bounded spring holds it when centred. ATT HOLD, ANGLE and TRAINER override it.",
+          "translation": "Adaptive Attitude Lock. Flies on RATE: the stick moves a held attitude and a bounded spring holds it when centred. ATT HOLD, ANGLE and TRAINER override it.",
+          "needs_translation": true,
+          "max_length": 155,
           "reverse_text": false
         },
         "mod_help_att_hold": {

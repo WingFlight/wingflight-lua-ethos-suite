@@ -875,6 +875,48 @@
         }
       },
       "autolevel": {
+        "aal": {
+          "english": "Adaptive Att Lock",
+          "max_length": 17,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Adaptive Att Lock"
+        },
+        "aal_authority": {
+          "english": "Min authority",
+          "max_length": 13,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Min authority"
+        },
+        "aal_capture": {
+          "english": "Capture",
+          "max_length": 7,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Capture"
+        },
+        "aal_max_error": {
+          "english": "Max error",
+          "max_length": 9,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Max error"
+        },
+        "aal_relax": {
+          "english": "Relax",
+          "max_length": 5,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Relax"
+        },
+        "aal_tile": {
+          "english": "Att Lock",
+          "max_length": 8,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Att Lock"
+        },
         "acro_trainer": {
           "english": "Acro Trainer",
           "max_length": 12,
@@ -10677,6 +10719,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Flick the switch to the on position now..."
+        },
+        "mod_help_aal": {
+          "english": "Adaptive Attitude Lock. Flies on RATE: the stick moves a held attitude and a bounded spring holds it when centred. ATT HOLD, ANGLE and TRAINER override it.",
+          "max_length": 155,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Adaptive Attitude Lock. Flies on RATE: the stick moves a held attitude and a bounded spring holds it when centred. ATT HOLD, ANGLE and TRAINER override it."
         },
         "mod_help_arm": {
           "english": "Arms the motor. Nothing else works without it.",

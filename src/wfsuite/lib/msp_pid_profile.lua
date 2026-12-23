@@ -87,6 +87,13 @@
 -- angle from vertical in degrees, fade-out in ms. Optional: read only when
 -- the reply carries it (75 bytes), and written back only if it was read, so
 -- firmware without it keeps working. `has_prop_hang` records which.
+--
+-- Adaptive Attitude Lock (AAL_FIELDS) follows prop-hang relax:
+-- 11 bytes, read only when the reply carries them (86 bytes) after the
+-- prop-hang block, and written back only if they were read, so firmware
+-- without AAL keeps working. The firmware's SET handler only takes them when
+-- all 11 are present. aal_gain_0/1/2 are deg/s per degree of error x10,
+-- aal_relax_time is x10 ms. `has_aal` records whether they were read.
 
 -- Self-caches via package.loaded (same mechanism lib/bus.lua uses) --
 -- multiple pages share this codec and each reloads fresh via loadfile() on
@@ -162,6 +169,18 @@ local HANG_FIELDS = {
   {"prop_hang_fade", "U16"},
 }
 
+-- Adaptive Attitude Lock, after prop-hang relax on the wire.
+-- Optional, see above.
+local AAL_FIELDS = {
+  {"aal_gain_0", "U8"}, {"aal_gain_1", "U8"}, {"aal_gain_2", "U8"}, -- roll, pitch, yaw
+  {"aal_deadband", "U8"},
+  {"aal_authority_min", "U8"},
+  {"aal_max_error", "U8"},
+  {"aal_relax_time", "U8"},
+  {"aal_capture_time", "U16"},
+  {"aal_max_rate", "U16"},
+}
+
 -- API 22.4 axis limits: raw zero inherits the corresponding legacy shared limit.
 local AXIS_LIMITS = {
   {"angle_roll_limit", "angle_level_limit", 90},
@@ -214,6 +233,13 @@ local SIMULATOR_RESPONSE = {
   100,  -- prop_hang_strength
   20,   -- prop_hang_angle
   244, 1, -- prop_hang_fade (U16 LE: 500 = 0x01F4 -> 244, 1)
+  40, 40, 40, -- aal_gain_0/1/2 (4.0, decimals=1)
+  5,    -- aal_deadband
+  0,    -- aal_authority_min
+  30,   -- aal_max_error
+  20,   -- aal_relax_time (0.20 s, decimals=2)
+  44, 1, -- aal_capture_time (U16 LE: 300 ms)
+  44, 1, -- aal_max_rate (U16 LE: 300 deg/s)
 }
 
 -- Per-field {min, max, default, decimals, suffix}, sourced from this
@@ -264,6 +290,15 @@ local FIELD_META = {
   prop_hang_strength = {min = 0, max = 100, default = 100, suffix = "%"},
   prop_hang_angle = {min = 5, max = 45, default = 20, suffix = "°"},
   prop_hang_fade = {min = 0, max = 2000, default = 500, suffix = "ms"},
+  aal_gain_0 = {min = 0, max = 250, default = 40, decimals = 1},
+  aal_gain_1 = {min = 0, max = 250, default = 40, decimals = 1},
+  aal_gain_2 = {min = 0, max = 250, default = 40, decimals = 1},
+  aal_deadband = {min = 0, max = 100, default = 5, suffix = "%"},
+  aal_authority_min = {min = 0, max = 100, default = 0, suffix = "%"},
+  aal_max_error = {min = 5, max = 80, default = 30, suffix = "°"},
+  aal_relax_time = {min = 1, max = 250, default = 20, decimals = 2, suffix = "s"},
+  aal_capture_time = {min = 0, max = 2000, default = 300, suffix = "ms"},
+  aal_max_rate = {min = 10, max = 1800, default = 300, suffix = "°/s"},
   trainer_gain = {min = 25, max = 255, default = 75},
   atthold_gain = {min = 0, max = 250, default = 40},
   atthold_deadband = {min = 0, max = 100, default = 5, suffix = "%"},
@@ -349,6 +384,17 @@ function msp_pid_profile.decode(buf)
       end
     end
   end
+  data.has_aal = data.has_prop_hang and #buf - buf.offset + 1 >= 11
+  if data.has_aal then
+    for i = 1, #AAL_FIELDS do
+      local name, wireType = AAL_FIELDS[i][1], AAL_FIELDS[i][2]
+      if wireType == "U16" then
+        data[name] = mspcodec.readU16(buf)
+      else
+        data[name] = mspcodec.readU8(buf)
+      end
+    end
+  end
   return data
 end
 
@@ -389,6 +435,16 @@ function msp_pid_profile.encode(data)
   if data.has_prop_hang then
     for i = 1, #HANG_FIELDS do
       local name, wireType = HANG_FIELDS[i][1], HANG_FIELDS[i][2]
+      if wireType == "U16" then
+        mspcodec.writeU16(payload, data[name] or 0)
+      else
+        mspcodec.writeU8(payload, data[name] or 0)
+      end
+    end
+  end
+  if data.has_prop_hang and data.has_aal then
+    for i = 1, #AAL_FIELDS do
+      local name, wireType = AAL_FIELDS[i][1], AAL_FIELDS[i][2]
       if wireType == "U16" then
         mspcodec.writeU16(payload, data[name] or 0)
       else

@@ -50,6 +50,9 @@ local MODES = {
   {id = 66, names = {"RATE"}, help = "@i18n(app.modules.setup_wizard.mod_help_rate)@"},
   {id = 60, names = {"TRIM CAPTURE", "AUTO TRIM"}, help = "@i18n(app.modules.setup_wizard.mod_help_trim_capture)@"},
   {id = 6, names = {"ATT HOLD"}, help = "@i18n(app.modules.setup_wizard.mod_help_att_hold)@"},
+  -- Adaptive Attitude Lock: optional like every mode but ARM; offered only
+  -- when the FC reports the box (permanent id 67).
+  {id = 67, names = {"ADAPTIVE ATT LOCK"}, help = "@i18n(app.modules.setup_wizard.mod_help_aal)@"},
   {id = 47, names = {"TRAINER"}, help = "@i18n(app.modules.setup_wizard.mod_help_trainer)@"},
   {id = 12, names = {"PASSTHROUGH", "SETUP"}, help = "@i18n(app.modules.setup_wizard.mod_help_passthrough)@"},
 }
