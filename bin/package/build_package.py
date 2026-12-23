@@ -60,7 +60,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--package-key",
-        default="org.rotorflight.ethos-suite",
+        default="org.wingflight.ethos-suite",
         help="Stable package key written into ethos_lua_manifest.json.",
     )
     parser.add_argument(
