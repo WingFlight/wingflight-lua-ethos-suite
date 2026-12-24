@@ -1,10 +1,18 @@
 # 0.0.47
 
-Use with firmware that reports MSP API 22.17 (DAMPED base mode and Rate %/shared expo); older firmware is refused.
-Add a Base Mode page: DAMPED/RATE selection, and gyro authority and I-term stick limit for the active PID profile.
-Change Rates to show Throw, Rate % and one shared Expo together for the active rate profile (the separate Throws page is gone), show the full-stick deg/s beside Rate %, and hide the Rate row when RATE is not assigned on Modes or the default base mode; remove Shape and the separate Throw Expo.
-Change the Modes page, Setup Wizard, dashboard and flight mode callouts to RATE (box 66) and DAMPED, replacing the retired TRADITIONAL and Normal names.
-Change the F gain range to 0-200% and include the throws and PID axis settings in the Tune Advisor flight identity.
+Use with the 0.0.47 firmware (MSP API 22.17); older firmware is refused. Before you update a model, read https://doc.wingflight.org/getting-started/upgrading-to-damped/.
+Add user levels: Beginner, Intermediate and Advanced decide how much of the menu shows. The suite starts on Beginner after this update, so set your level on the new Info page (the header's info button) or in Settings > General if pages seem to be missing.
+Add the DAMPED base mode and the RATE switch, replacing TRADITIONAL, on the Modes page, Setup Wizard, dashboard and flight mode callouts.
+Change Flight Feel to a menu of two pages: Gains, and Axis Feel with gyro authority, I-term stick limit and DAMPED lock strength.
+Change Rates to show Throw, Rate in deg/s and one shared Expo together for the active rate profile, and hide the Rate row when RATE is not assigned on Modes; Shape is removed.
+Replace servo trim and Auto Trim with Trim Capture, with a page that saves or clears the trim from the radio, says why a capture failed, and callouts for a trim captured, saved, not captured, not saved or unavailable.
+Change the F gain range to 0 to 200%, raise the master gain limit to 300%, give new Setup Wizard gain knobs a range of 0 to 180% (90% at center), and include the throws and PID axis settings in the Tune Advisor flight identity.
+Show flight controller alerts as system toasts on any screen on Ethos 26.2 and later; older versions keep the dashboard banner.
+Let the five dashboard toolbar slots be configured.
+Reduce memory use: menus, pages and tile images load only when needed, the background task leaves less garbage, and it unloads when another suite's task runs.
+Skip the loading progress dialog before Ethos 26.2.2, where each one leaked memory.
+Fix the Tune Advisor page failing to draw with no saved flights, and the first save of General settings hitting the Ethos instruction limit.
+Remove the governor state callout, which could never play, and use Wingflight's own package key instead of Rotorflight's.
 
 # 0.0.46
 
