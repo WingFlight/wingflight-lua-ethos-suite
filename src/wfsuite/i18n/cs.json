@@ -10755,6 +10755,13 @@
           "reverse_text": false,
           "translation": "Put modes on switches: press Assign, then flick the switch to the position that turns the mode on. Only ARM is required; you can change modes later on the Modes page."
         },
+        "mod_lock_channel_fmt": {
+          "english": "AUX %d is the lock knob. Use another channel.",
+          "max_length": 45,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "AUX %d is the lock knob. Use another channel."
+        },
         "mod_no_slot": {
           "english": "Every mode slot is in use. Free one on the Modes page.",
           "max_length": 54,
@@ -11848,11 +11855,11 @@
           "translation": "Travel check"
         },
         "step_trimgain": {
-          "english": "Gain",
-          "max_length": 4,
+          "english": "Gain and lock",
+          "max_length": 13,
           "needs_translation": true,
           "reverse_text": false,
-          "translation": "Gain"
+          "translation": "Gain and lock"
         },
         "sty_3d": {
           "english": "3D",
@@ -11995,11 +12002,11 @@
           "translation": "Detect"
         },
         "tg_done_title": {
-          "english": "Gain set",
-          "max_length": 8,
+          "english": "Gain and lock set",
+          "max_length": 17,
           "needs_translation": true,
           "reverse_text": false,
-          "translation": "Gain set"
+          "translation": "Gain and lock set"
         },
         "tg_found_fmt": {
           "english": "Found on AUX %d.",
@@ -12057,6 +12064,48 @@
           "reverse_text": false,
           "translation": "A knob to turn the stabilizer gain up or down is worth having for the first flights."
         },
+        "tg_lock_blocked_fmt": {
+          "english": "AUX %d also has a switch on it. Use another channel.",
+          "max_length": 52,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "AUX %d also has a switch on it. Use another channel."
+        },
+        "tg_lock_fixed_fmt": {
+          "english": "Fixed at %d%%",
+          "max_length": 13,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Fixed at %d%%"
+        },
+        "tg_lock_knob": {
+          "english": "Lock knob",
+          "max_length": 9,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Lock knob"
+        },
+        "tg_lock_none": {
+          "english": "No lock knob",
+          "max_length": 12,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "No lock knob"
+        },
+        "tg_lock_q": {
+          "english": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, center 50%, fully up 100%. Not used in RATE.",
+          "max_length": 121,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, center 50%, fully up 100%. Not used in RATE."
+        },
+        "tg_lock_title": {
+          "english": "DAMPED lock",
+          "max_length": 11,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "DAMPED lock"
+        },
         "tg_row_gain": {
           "english": "Gain",
           "max_length": 4,
@@ -12072,11 +12121,11 @@
           "translation": "Nothing moved. Try again."
         },
         "tg_title": {
-          "english": "Gain",
-          "max_length": 4,
+          "english": "Gain and lock",
+          "max_length": 13,
           "needs_translation": true,
           "reverse_text": false,
-          "translation": "Gain"
+          "translation": "Gain and lock"
         },
         "tg_turn_axis_knob_fmt": {
           "english": "Turn the %s gain knob end to end...",

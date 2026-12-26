@@ -87,6 +87,21 @@ do
     and r.adjChannel == 4)
 end
 
+-- trimGain.js: the DAMPED lock knob
+do
+  local lock = C.lockRange(3)
+  check("lock knob: function 126, mapped", lock.adjFunction == 126 and lock.adjStep == 0 and lock.adjChannel == 3)
+  check("a new lock knob centers on 50%", C.lockCentreFor({off()}, 0) == 50 and C.lockCentreFor({off()}, 30) == 50)
+  check("a moved lock knob keeps its center", C.lockCentreFor({C.lockRange(2)}, 30) == 30
+    and C.lockCentreFor({C.lockRange(2)}, 0) == 50)
+  local arm = {id = 0, auxChannelIndex = 1, range = {start = 1500, ["end"] = 2100}}
+  local empty = {id = 0, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}
+  local ranges = {C.gainRange("roll", 2), {adjFunction = 2, adjChannel = 3}}
+  check("lockBlocker: a mode on the channel", C.lockBlocker(ranges, {arm, empty}, 1) == arm)
+  check("lockBlocker: shared with gain is fine", C.lockBlocker(ranges, {arm, empty}, 2) == nil)
+  check("lockBlocker: a profile switch", C.lockBlocker(ranges, {arm, empty}, 3) == "profile")
+end
+
 -- styles.js, on the wire values (rate deg/s / 5, expo percent)
 do
   local rc, pid = {}, {}

@@ -13,9 +13,10 @@ local bus = requireModule("lib/bus.lua")
 local ui = requireModule("app/setup_wizard_ui.lua")
 local art = requireModule("app/setup_wizard_art.lua")
 -- Freed when the step closes (app/setup_wizard_ui.lua's notLoaded()).
-local OWNED = ui.notLoaded({"wfsuite.lib.setup_wizard_controls", "wfsuite.lib.msp_modes"})
+local OWNED = ui.notLoaded({"wfsuite.lib.setup_wizard_controls", "wfsuite.lib.msp_modes", "wfsuite.lib.msp_adjustments"})
 local controls = requireModule("lib/setup_wizard_controls.lua")
 local modes = requireModule("lib/msp_modes.lua")
+local adjustments = requireModule("lib/msp_adjustments.lua")
 
 local T = {
   title = "@i18n(app.modules.setup_wizard.mod_title)@",
@@ -30,6 +31,7 @@ local T = {
   armOn = "@i18n(app.modules.setup_wizard.mod_arm_on)@",
   flick = "@i18n(app.modules.setup_wizard.mod_flick)@",
   noSlot = "@i18n(app.modules.setup_wizard.mod_no_slot)@",
+  lockChannel = "@i18n(app.modules.setup_wizard.mod_lock_channel_fmt)@",
   timedOut = "@i18n(app.modules.setup_wizard.tg_timed_out)@",
   assign = "@i18n(app.modules.setup_wizard.mod_assign)@",
   change = "@i18n(app.modules.setup_wizard.mod_change)@",
@@ -66,6 +68,9 @@ local function new(wiz)
 
   local offered = nil          -- MODES the FC has, each with .name
   local ranges, extras = nil, nil
+  -- The lock knob's AUX channel: the firmware ignores the knob while a mode is
+  -- on the same channel, so no mode may take it.
+  local lockAux = nil
   local screen = "intro"
   local mi = 1
   local note = nil
@@ -75,6 +80,7 @@ local function new(wiz)
     names = function(ok, err) return modes.buildBoxNamesReadMessage(ok, err) end,
     ranges = function(ok, err) return modes.buildModeRangesReadMessage(ok, err) end,
     extras = function(ok, err) return modes.buildModeRangesExtraReadMessage(ok, err) end,
+    adj = function(ok, err) return adjustments.buildReadMessage(ok, err) end,
   }, function(results)
     local names = results.names or {}
     offered = {}
@@ -88,6 +94,7 @@ local function new(wiz)
     end
     ranges = results.ranges or {}
     extras = results.extras or {}
+    lockAux = results.adj and controls.channelOf(results.adj.ranges, controls.DAMPED_LOCK)
     wiz.rebuild()
   end)
 
@@ -239,7 +246,9 @@ local function new(wiz)
     if now < l.settleAt then return end
     local from, to = l.baseline[l.best + 1], values[l.best + 1]
     listening = nil
-    if from and to and math.abs(to - from) > MOVE_US then
+    if l.best == lockAux then
+      go("mode", string.format(T.lockChannel, l.best + 1))
+    elseif from and to and math.abs(to - from) > MOVE_US then
       go("mode", (not save(offered[mi], l.best, from, to)) and T.noSlot or nil)
     else
       go("mode")

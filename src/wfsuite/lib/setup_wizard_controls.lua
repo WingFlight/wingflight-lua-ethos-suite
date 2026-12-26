@@ -227,6 +227,43 @@ function M.gainRange(axis, aux)
   return M.mappedRange(M.MASTER_GAIN[axis], aux, M.GAIN_MIN, M.GAIN_MAX)
 end
 
+-- DAMPED lock strength (firmware flight/damped_lock.c). The firmware reads a
+-- mapped lock knob over the full receiver span, whatever the range says: fully
+-- down is off, center is the strength saved in the PID profile, fully up 100%.
+M.DAMPED_LOCK = 126
+
+-- The strength the wizard saves for center, so the knob sweeps evenly 0-100%.
+M.LOCK_CENTRE = 50
+
+function M.lockRange(aux)
+  return M.mappedRange(M.DAMPED_LOCK, aux, 0, 100)
+end
+
+-- The strength to save when a lock knob is found. A knob that is only being
+-- moved to another channel keeps the center its pilot tuned.
+function M.lockCentreFor(ranges, strength)
+  local hasKnob = M.channelOf(ranges, M.DAMPED_LOCK) ~= nil
+  return hasKnob and strength > 0 and strength or M.LOCK_CENTRE
+end
+
+-- Adjustments that switch the rate, PID or thrust vector profile.
+local PROFILE_SWITCHES = {[1] = true, [2] = true, [111] = true}
+
+-- What keeps the lock knob off AUX channel `aux`. The firmware ignores a lock
+-- knob on a channel that also switches a mode or a profile
+-- (dampedLockChannelAvailable() in fc/rc_adjustments.c). Returns the mode
+-- range, "profile", or nil when the channel is free for it.
+function M.lockBlocker(ranges, modeRanges, aux)
+  for _, r in ipairs(modeRanges) do
+    if r.auxChannelIndex == aux and r.range.start < r.range["end"] then return r end
+  end
+  for i = 1, #ranges do
+    local r = ranges[i]
+    if r and r.adjChannel == aux and PROFILE_SWITCHES[r.adjFunction] then return "profile" end
+  end
+  return nil
+end
+
 -- Index (1-based) of the slot already holding `adjFunction`, else the first
 -- free one, else -1.
 function M.slotFor(ranges, adjFunction)

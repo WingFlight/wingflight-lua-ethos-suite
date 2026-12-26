@@ -266,6 +266,19 @@ local function button(text)
   end
 end
 
+-- The buttons of the bottom row, left to right.
+local function footer()
+  local bottom, row = -1, {}
+  for _, f in ipairs(fields) do
+    if f.kind == "button" and f.rect then
+      if f.rect.y > bottom then bottom, row = f.rect.y, {f}
+      elseif f.rect.y == bottom then row[#row + 1] = f end
+    end
+  end
+  table.sort(row, function(a, b) return a.rect.x < b.rect.x end)
+  return row
+end
+
 local T = function(key) return "@i18n(app.modules.setup_wizard." .. key .. ")@" end
 
 -- The rotary encoder visits fields in the order they are made: the buttons
@@ -2190,7 +2203,44 @@ do
   for _, m in ipairs(adj) do fns[#fns + 1] = m.payload[2] .. "@" .. m.payload[6] end
   check("gain: gain on AUX2 for roll, pitch and yaw", table.concat(fns, ",") == "85@1,84@1,86@1",
     table.concat(fns, ","))
-  replies[52], replies[105] = nil, nil
+
+  -- The lock knob comes next, on firmware that has the DAMPED lock.
+  tick()
+  check("lock: asked after the gain", shows("tg_lock_q"))
+  check("lock: the encoder goes through the choices, then Back and Next", inScreenOrder())
+  -- The simulator's mode ranges have ARM on AUX1 and RATE on AUX3.
+  press(T("tg_lock_knob"))
+  before = #sent
+  rcValues[5] = 2000
+  settle()
+  check("lock: refused on a mode switch's channel", shows("tg_lock_q") and #writesOf(53, before + 1) == 0
+    and #writesOf(0x5F3F, before + 1) == 0)
+  press(T("tg_lock_knob"))
+  before = #sent
+  rcValues[8] = 2000           -- AUX4
+  settle()
+  local base, lock = writesOf(0x5F3F, before + 1), writesOf(53, before + 1)
+  check("lock: 50% saved for center, the rest of the lock kept",
+    #base == 1 and #base[1].payload == 13 and base[1].payload[10] == 50 and base[1].payload[11] == 30
+    and base[1].payload[12] == 5 and base[1].payload[13] == 20, base[1] and bytes(base[1].payload))
+  check("lock: function 126 on AUX4", #lock == 1 and lock[1].payload[2] == 126 and lock[1].payload[6] == 3)
+  check("lock: then the summary", shows("tg_done_title"))
+  footer()[1].press()
+  tick()
+  before = #sent
+  press(T("tg_lock_none"))
+  base, lock = writesOf(0x5F3F, before + 1), writesOf(53, before + 1)
+  check("lock: None removes the knob and turns the lock off",
+    #base == 1 and base[1].payload[10] == 0 and #lock == 1 and lock[1].payload[2] == 0)
+
+  -- Firmware without the lock (payload version 4) goes straight to the summary.
+  replies[0x5F3E] = {4, 41, 33, 30, 40, 40, 40, 0, 0, 0, 0}
+  openPage(14, "trimgain")
+  settle()
+  press(T("btn_start"))
+  press(T("tg_gain_none"))
+  check("lock: not offered without it", shows("tg_done_title") and not shows("tg_lock_title"))
+  replies[52], replies[105], replies[0x5F3E] = nil, nil, nil
 end
 
 -- Mode switches: ARM from a flicked switch.
@@ -2209,7 +2259,22 @@ do
   local slot = writesOf(35, before + 1)
   check("modes: ARM moves to AUX2, 1500-2100, in its own slot",
     #slot == 1 and bytes(slot[1].payload) == "1,0,1,0,120,0,0", slot[1] and bytes(slot[1].payload))
-  replies[105] = nil
+
+  -- A mode can't take the lock knob's channel (function 126 on AUX3).
+  local pool = {126, 255, 0, 0, 2, 0, 0, 0, 0, 0, 0, 100, 0, 0}
+  for _ = 1, 41 * 14 do pool[#pool + 1] = 0 end
+  replies[52] = pool
+  rcValues[6] = 1000
+  openPage(14, "modes")
+  settle()
+  press(T("btn_start"))
+  press(T("mod_change"))
+  before = #sent
+  rcValues[7] = 2000
+  for _ = 1, 4 do tick(0.3) end
+  tick()
+  check("modes: the lock knob's channel is refused", #writesOf(35, before + 1) == 0 and shows("mod_lock_channel_fmt"))
+  replies[52], replies[105] = nil, nil
 end
 
 -- Flying style and Finish.
@@ -2254,18 +2319,6 @@ check("no form was built from a reply or a bus event", #forbidden == 0, table.co
 -- One row of buttons on every screen, always in the same order: Back on the
 -- left (none on the first step), the screen's own buttons, the way forward on
 -- the right.
-
-local function footer()
-  local bottom, row = -1, {}
-  for _, f in ipairs(fields) do
-    if f.kind == "button" and f.rect then
-      if f.rect.y > bottom then bottom, row = f.rect.y, {f}
-      elseif f.rect.y == bottom then row[#row + 1] = f end
-    end
-  end
-  table.sort(row, function(a, b) return a.rect.x < b.rect.x end)
-  return row
-end
 
 local STEP_KEYS = {"sensors", "receiver", "busoutput", "airframe", "servotype", "motor", "esctelemetry", "centre",
   "direction", "limits", "throws", "travel", "gyro", "trimgain", "modes", "style", "finish"}
