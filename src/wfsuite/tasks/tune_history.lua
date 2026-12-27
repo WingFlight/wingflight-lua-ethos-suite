@@ -43,7 +43,8 @@
 --
 -- Publishes "tune_history.state" (retained, see lib/bus.lua) whenever it
 -- changes, so the Tune Advisor page can hold its advice until the flight is in:
---   "reading"  disarmed with this flight not saved yet, or its clear still to go
+--   "reading"  disarmed with this flight not saved yet, or its clear still to go,
+--              and no other aircraft connected
 --   "failed"   gave up after MAX_FAILURES link errors or MAX_SAVE_FAILURES failed writes
 --   "idle"     anything else
 --
@@ -113,6 +114,13 @@ local function publishState()
     now = "reading"
   else
     now = "idle"
+  end
+  if now == "reading" and link.mcuId then
+    -- The flight, or its clear, waits for the aircraft that was disarmed. The
+    -- page of another one connected meanwhile must not wait with it.
+    local target = clearMcu
+    if pending then target = pendingMcu end
+    if target and target ~= link.mcuId then now = "idle" end
   end
   if now ~= state then
     state = now
