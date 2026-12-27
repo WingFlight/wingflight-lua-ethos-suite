@@ -32,7 +32,7 @@ firmware refuses the write then as well.
 | I-term stick limit (Roll / Pitch / Yaw) | In RATE, the stick deflection beyond which the I-term stops building, 0-100 % (default 0, off). It stops RATE winding up a hold against a large, deliberate stick input. |
 | DAMPED lock: Strength | How strongly DAMPED pulls the model back to its held attitude when the sticks are centred, with a capped surface correction, 0-100 % (default 0, off: plain DAMPED). Higher locks in more. Adjustment function 126 (*DAMPED Lock*) changes it in flight. |
 
-Set leak, relax and deadband in Configurator. Saving here preserves them. In continuous mode adjustment 126 uses the saved strength at centre and spans off to 100% without changing the profile.
+Set leak, relax and deadband in Configurator. Saving here preserves them. In continuous mode adjustment 126 spans from off to the saved strength without changing the profile, so at 0 it does nothing. On firmware 0.0.47 it uses the saved strength at centre and always reaches 100% at the top.
 
 ## Notes
 
