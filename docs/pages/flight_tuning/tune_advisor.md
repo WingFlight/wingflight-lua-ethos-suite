@@ -52,7 +52,10 @@ Requires a running background task. The page works from the flights saved for th
 updates when a flight is saved while it is open, about 15 seconds after you disarm. When the page opens,
 after a flight is saved and after *Save*, it reads the saved flights and the record of applied changes over a
 moment, and shows "Loading..." in place of the advice until it is done. After a disarm it shows "Reading
-the last flight..." in place of the advice, with *Save* and the erase button greyed out. If the radio could not
+the last flight..." in place of the advice, with *Save* and the erase button greyed out. Opening the page or
+pressing *Reload* meanwhile waits for that to finish before the saved flights are read and the firmware is asked
+about. With another model connected before that flight is saved, the page shows the connected model's own flights;
+the waiting flight is saved when its model is connected again. If the radio could not
 read or save the flight, the advice from the saved flights comes back with "Last flight not saved. Retry at the
 next disarm." above it until you arm again. Without a model connected since the page opened it shows "Connect to
 a model first"; once known, the model stays on screen through a link loss. On opening (and on Reload) the page

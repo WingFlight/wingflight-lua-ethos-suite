@@ -523,6 +523,8 @@ local function open(opts)
   local flights = nil             -- the saved flights, nil until loaded
   local changeLog = nil           -- the Apply record by setting (reader.byKey), loaded with flights
   local loader = nil              -- lib/tune_history_reader.lua while it reads them
+  local deferredLoad = false      -- a read asked for, or stopped, while the capture is reading
+  local deferredProbe = false     -- a probe asked for while the capture is reading
   local selected = 1              -- index into AXES
   local section = SECTION_CHANGES -- compact screens only
   local actions, whys = {}, {}
@@ -661,7 +663,10 @@ local function open(opts)
     end
     changeLog = nil
     -- flights is still nil when this replaces a read that had not finished
-    if mcuId then loader = historyReader.new(mcuId, flights == nil, true) end
+    -- render() shows the capture until it ends, so a read started now would only
+    -- hold the parsed files beside it: onCaptureState() starts it afterwards
+    deferredLoad = mcuId ~= nil and capture == "reading"
+    if mcuId and not deferredLoad then loader = historyReader.new(mcuId, flights == nil, true) end
     render()
   end
 
@@ -689,6 +694,10 @@ local function open(opts)
 
   local function probe()
     if disposed or probing or not mcuId then return end
+    -- The capture paces its requests so telemetry keeps flowing, and a reply
+    -- carries only the command number: ask once the capture has ended
+    deferredProbe = capture == "reading"
+    if deferredProbe then return end
     probing = true
     bus.publish("msp.request", tuneAdvisor.buildReadMessage(1, onProbeData, onProbeError))
   end
@@ -723,7 +732,19 @@ local function open(opts)
   local function onCaptureState(nextState)
     if disposed or nextState == capture then return end
     capture = nextState
-    render()
+    if nextState == "reading" then
+      -- Stop a read under way; it starts again when the capture ends
+      if loader then
+        stopLoad()
+        deferredLoad = true
+      end
+      render()
+      return
+    end
+    -- true keeps the flights and the applied marks when only the Apply record
+    -- was wanted; a full load() has already dropped the flights, so they are read too
+    if deferredLoad then load(true) else render() end
+    if deferredProbe then probe() end
   end
 
   local function unsubscribe()
@@ -1088,7 +1109,7 @@ local function open(opts)
     onSave = confirmApply,
     onReload = function()
       unsupported = false         -- ask again, e.g. after a firmware update
-      load()
+      load()                      -- both wait while the capture is reading
       probe()
       if headerHandle then headerHandle.focusReload() end
     end,
@@ -1160,11 +1181,12 @@ local function open(opts)
   end
 
   changed()
+  -- Retained: this delivers the capture's current state now, before the
+  -- session.update below can start a read or a probe during a capture
+  bus.subscribe("tune_history.state", onCaptureState)
   -- session.update is retained: this delivers the current aircraft now
   bus.subscribe("session.update", onSession)
   bus.subscribe("tune_history.saved", onSaved)
-  -- Retained: this delivers the capture's current state now
-  bus.subscribe("tune_history.state", onCaptureState)
   if not mcuId then render() end
 end
 
