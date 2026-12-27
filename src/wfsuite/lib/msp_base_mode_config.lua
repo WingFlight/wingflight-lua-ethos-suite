@@ -9,6 +9,11 @@
 -- relax_time 10 ms) -- 15 bytes in all. The throws share the axis expo from
 -- MSP_RC_TUNING.
 --
+-- Newer firmware, still version 5, adds the per-axis rate mode (U8 bits) and,
+-- newer still, damped_stick_rate for roll/pitch/yaw (U16, deg/s, 0 = off) of
+-- the PID profile: 22 bytes, `has_stick_rate` true. The write then takes 20
+-- bytes, so the rate mode is kept as read and sent back with them.
+--
 -- Version 4 firmware has no DAMPED lock: 11 bytes, `has_lock` false.
 --
 -- Firmware built before payload version 4 replies version 3, which still
@@ -38,6 +43,7 @@ local PAYLOAD_VERSION = 5
 local V4_PAYLOAD_VERSION = 4
 local LEGACY_PAYLOAD_VERSION = 3
 local VALID_REPLY_BYTES = 15
+local STICK_RATE_REPLY_BYTES = 22
 local V4_VALID_REPLY_BYTES = 11
 local LEGACY_VALID_REPLY_BYTES = 12
 
@@ -54,6 +60,8 @@ local LOCK_FIELDS = {
   "damped_lock_strength", "damped_lock_leak_time", "damped_lock_deadband", "damped_lock_relax_time",
 }
 
+local STICK_RATE_FIELDS = {"roll_stick_rate", "pitch_stick_rate", "yaw_stick_rate"}
+
 -- Firmware reset defaults (pg/pid.c, pg/rates.c).
 local SIMULATOR_RESPONSE = {
   5,      -- payload version
@@ -65,6 +73,8 @@ local SIMULATOR_RESPONSE = {
   30,     -- damped_lock_leak_time (3.0 s)
   5,      -- damped_lock_deadband
   20,     -- damped_lock_relax_time (0.20 s)
+  7,      -- rate mode, all axes
+  0, 0, 0, 0, 0, 0, -- roll/pitch/yaw damped_stick_rate (off)
 }
 
 -- Per-field {min, max, default, suffix}, used by field_layout for the
@@ -80,6 +90,10 @@ local FIELD_META = {
   roll_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
   pitch_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
   yaw_iterm_stick_limit = {min = 0, max = 100, default = 0, suffix = "%"},
+
+  roll_stick_rate = {min = 0, max = 2000, default = 0, suffix = "°/s"},
+  pitch_stick_rate = {min = 0, max = 2000, default = 0, suffix = "°/s"},
+  yaw_stick_rate = {min = 0, max = 2000, default = 0, suffix = "°/s"},
 
   damped_lock_strength = {min = 0, max = 100, default = 0, suffix = "%"},
   damped_lock_leak_time = {min = 5, max = 250, default = 30, decimals = 1, suffix = "s"},
@@ -98,6 +112,7 @@ local msp_base_mode_config = {
   LEGACY_VALID_REPLY_BYTES = LEGACY_VALID_REPLY_BYTES,
   FIELDS = FIELDS,
   LOCK_FIELDS = LOCK_FIELDS,
+  STICK_RATE_FIELDS = STICK_RATE_FIELDS,
   FIELD_META = FIELD_META,
 }
 
@@ -132,6 +147,13 @@ function msp_base_mode_config.decode(buf)
   if data.has_lock then
     for i = 1, #LOCK_FIELDS do
       data[LOCK_FIELDS[i]] = mspcodec.readU8(buf)
+    end
+  end
+  data.has_stick_rate = data.has_lock and #buf >= STICK_RATE_REPLY_BYTES
+  if data.has_stick_rate then
+    data.rate_mode = mspcodec.readU8(buf)
+    for i = 1, #STICK_RATE_FIELDS do
+      data[STICK_RATE_FIELDS[i]] = mspcodec.readU16(buf)
     end
   end
   return data
@@ -171,6 +193,12 @@ function msp_base_mode_config.encode(data)
   if data.version == PAYLOAD_VERSION then
     for i = 1, #LOCK_FIELDS do
       mspcodec.writeU8(payload, data[LOCK_FIELDS[i]] or 0)
+    end
+    if data.has_stick_rate then
+      mspcodec.writeU8(payload, data.rate_mode)
+      for i = 1, #STICK_RATE_FIELDS do
+        mspcodec.writeU16(payload, data[STICK_RATE_FIELDS[i]] or 0)
+      end
     end
   end
   return payload

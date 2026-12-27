@@ -7749,6 +7749,12 @@
           "translation": "I-term stick limit",
           "needs_translation": false,
           "max_length": 18
+        },
+        "stick_rate": {
+          "english": "DAMPED stick rate",
+          "translation": "DAMPED stick rate",
+          "needs_translation": false,
+          "max_length": 17
         }
       },
       "gain_curves": {
