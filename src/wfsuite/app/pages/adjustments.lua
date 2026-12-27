@@ -808,11 +808,11 @@ local function open(opts)
     if typ == 1 and range.adjFunction == 126 then
       local span = form.addLine("@i18n(app.modules.adjustments.adjust_range)@")
       y, h = lineMetrics(span)
-      form.addStaticText(span, {x = xChoice, y = y, w = wChoice, h = h}, "988 / 1500 / 2012 us")
+      form.addStaticText(span, {x = xChoice, y = y, w = wChoice, h = h}, "988 / 2012 us")
       local values = form.addLine("@i18n(app.modules.adjustments.value_range)@")
       y, h = lineMetrics(values)
       form.addStaticText(values, {x = xChoice, y = y, w = wChoice, h = h},
-        "0% / @i18n(app.modules.profile_select.pid_profile)@ / 100%")
+        "0% / @i18n(app.modules.profile_select.pid_profile)@")
       return
     end
 
