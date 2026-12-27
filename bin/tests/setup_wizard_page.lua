@@ -2221,7 +2221,7 @@ do
   settle()
   local base, lock = writesOf(0x5F3F, before + 1), writesOf(53, before + 1)
   check("lock: 50% saved for center, the rest of the lock kept",
-    #base == 1 and #base[1].payload == 13 and base[1].payload[10] == 50 and base[1].payload[11] == 30
+    #base == 1 and #base[1].payload == 20 and base[1].payload[14] == 7 and base[1].payload[10] == 50 and base[1].payload[11] == 30
     and base[1].payload[12] == 5 and base[1].payload[13] == 20, base[1] and bytes(base[1].payload))
   check("lock: function 126 on AUX4", #lock == 1 and lock[1].payload[2] == 126 and lock[1].payload[6] == 3)
   check("lock: then the summary", shows("tg_done_title"))

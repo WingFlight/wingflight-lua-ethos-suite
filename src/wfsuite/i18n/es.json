@@ -1032,6 +1032,13 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Relax"
+        },
+        "stick_rate": {
+          "english": "DAMPED stick rate",
+          "max_length": 17,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "DAMPED stick rate"
         }
       },
       "beepers": {

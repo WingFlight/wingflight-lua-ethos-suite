@@ -83,7 +83,7 @@ check("9 writable fields", #codec.FIELDS == 9, #codec.FIELDS)
 check("4 DAMPED lock fields", #codec.LOCK_FIELDS == 4, #codec.LOCK_FIELDS)
 
 local sim = codec.buildReadMessage(function() end, function() end).simulatorResponse
-check("simulatorResponse is 15 bytes", #sim == 15, #sim)
+check("simulatorResponse is 22 bytes", #sim == 22, #sim)
 check("simulatorResponse carries payload version 5", sim[1] == 5, sim[1])
 local simData = codec.decode(copy(sim))
 check("simulatorResponse passes validReply", codec.validReply(simData) == true)
@@ -151,6 +151,19 @@ local rateModeData = codec.decode(copy(RATE_MODE_REPLY))
 check("a version 5 reply with more bytes is accepted", codec.validReply(rateModeData) == true
   and rateModeData.damped_lock_relax_time == 20)
 check("its write stays 13 bytes, which keeps the rate mode", #codec.encode(rateModeData) == 13)
+-- Newer still: damped_stick_rate, U16 x3 after the rate mode.
+local STICK_RATE_REPLY = copy(RATE_MODE_REPLY)
+for _, byte in ipairs({0x20, 0x03, 0x04, 0x01, 0, 0}) do STICK_RATE_REPLY[#STICK_RATE_REPLY + 1] = byte end
+local stickRateData = codec.decode(copy(STICK_RATE_REPLY))
+check("a 22-byte reply carries the stick rates", codec.validReply(stickRateData) == true
+  and stickRateData.has_stick_rate == true and stickRateData.roll_stick_rate == 800
+  and stickRateData.pitch_stick_rate == 260 and stickRateData.yaw_stick_rate == 0)
+local stickRatePayload = codec.encode(stickRateData)
+local stickRateSame = #stickRatePayload == 20
+for i = 1, 20 do stickRateSame = stickRateSame and stickRatePayload[i] == STICK_RATE_REPLY[i <= 9 and i + 1 or i + 2] end
+check("its write is 20 bytes and keeps the rate mode", stickRateSame, table.concat(stickRatePayload, ","))
+check("older replies have no stick rate",
+  not rateModeData.has_stick_rate and not v5Data.has_stick_rate and not data.has_stick_rate)
 check("version 4 reply has no DAMPED lock", data.has_lock == false)
 local shortV5 = {}
 for i = 1, 14 do shortV5[i] = V5_REPLY[i] end
@@ -244,6 +257,8 @@ check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
 check("Axis Feel page exposes gyro_authority per axis",
   contains(baseModePage, '"_gyro_authority"') and contains(baseModePage, "gyroColumns"))
+check("Axis Feel page exposes the stick rate per axis",
+  contains(baseModePage, '"_stick_rate"') and contains(baseModePage, "stickRateColumns"))
 check("Axis Feel page exposes iterm_stick_limit per axis",
   contains(baseModePage, '"_iterm_stick_limit"') and contains(baseModePage, "itermColumns"))
 for _, axis in ipairs({"roll", "pitch", "yaw"}) do

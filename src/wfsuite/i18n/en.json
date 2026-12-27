@@ -889,6 +889,12 @@
           "max_length": 5,
           "needs_translation": false,
           "translation": "Relax"
+        },
+        "stick_rate": {
+          "english": "DAMPED stick rate",
+          "max_length": 17,
+          "needs_translation": false,
+          "translation": "DAMPED stick rate"
         }
       },
       "beepers": {
