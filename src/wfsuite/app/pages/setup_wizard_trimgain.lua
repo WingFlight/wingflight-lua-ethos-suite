@@ -150,7 +150,7 @@ local function new(wiz)
       return false, string.format(T.lockBlocked, aux + 1)
     end
     if controls.slotFor(ranges, controls.DAMPED_LOCK) < 0 then return false, T.full end
-    writeLockStrength(controls.lockCentreFor(ranges, base.damped_lock_strength))
+    writeLockStrength(controls.lockTopFor(ranges, base.damped_lock_strength))
     return writeRange(controls.lockRange(aux))
   end
 

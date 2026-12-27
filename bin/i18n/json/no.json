@@ -12111,11 +12111,11 @@
           "max_length": 11
         },
         "tg_lock_q": {
-          "english": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, center 50%, fully up 100%. Not used in RATE.",
-          "translation": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, center 50%, fully up 100%. Not used in RATE.",
+          "english": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, fully up is the saved strength (50% if new; on firmware 0.0.47, 100%). Not used in RATE.",
+          "translation": "A knob for how firmly DAMPED holds the attitude in gusts: fully down is off, fully up is the saved strength (50% if new; on firmware 0.0.47, 100%). Not used in RATE.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 121
+          "max_length": 165
         },
         "tg_lock_knob": {
           "english": "Lock knob",
