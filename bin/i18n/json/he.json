@@ -6556,6 +6556,48 @@
           "needs_translation": true,
           "translation": "Protocol",
           "reverse_text": false
+        },
+        "vote": {
+          "english": "Vote",
+          "max_length": 4,
+          "needs_translation": false,
+          "translation": "הצבעה",
+          "reverse_text": false
+        },
+        "vote_agree": {
+          "english": "All agree",
+          "max_length": 9,
+          "needs_translation": false,
+          "translation": "הסכמה",
+          "reverse_text": false
+        },
+        "vote_disagree": {
+          "english": "No agreement",
+          "max_length": 12,
+          "needs_translation": false,
+          "translation": "אין הסכמה",
+          "reverse_text": false
+        },
+        "vote_off": {
+          "english": "Off",
+          "max_length": 3,
+          "needs_translation": false,
+          "translation": "כבוי",
+          "reverse_text": false
+        },
+        "vote_out_backup": {
+          "english": "Out: Backup",
+          "max_length": 11,
+          "needs_translation": false,
+          "translation": "בחוץ: גיבוי",
+          "reverse_text": false
+        },
+        "vote_out_main": {
+          "english": "Out: Main RX",
+          "max_length": 12,
+          "needs_translation": false,
+          "translation": "בחוץ: ראשי",
+          "reverse_text": false
         }
       },
       "elrs_telemetry": {

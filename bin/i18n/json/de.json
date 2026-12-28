@@ -6556,6 +6556,48 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 8
+        },
+        "vote": {
+          "english": "Vote",
+          "translation": "Abstimmung",
+          "needs_translation": false,
+          "max_length": 4,
+          "reverse_text": false
+        },
+        "vote_agree": {
+          "english": "All agree",
+          "translation": "Alle einig",
+          "needs_translation": false,
+          "max_length": 9,
+          "reverse_text": false
+        },
+        "vote_disagree": {
+          "english": "No agreement",
+          "translation": "Uneinig",
+          "needs_translation": false,
+          "max_length": 12,
+          "reverse_text": false
+        },
+        "vote_off": {
+          "english": "Off",
+          "translation": "Aus",
+          "needs_translation": false,
+          "max_length": 3,
+          "reverse_text": false
+        },
+        "vote_out_backup": {
+          "english": "Out: Backup",
+          "translation": "Raus: Backup",
+          "needs_translation": false,
+          "max_length": 11,
+          "reverse_text": false
+        },
+        "vote_out_main": {
+          "english": "Out: Main RX",
+          "translation": "Raus: Haupt-RX",
+          "needs_translation": false,
+          "max_length": 12,
+          "reverse_text": false
         }
       },
       "elrs_telemetry": {

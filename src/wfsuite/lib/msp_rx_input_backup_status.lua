@@ -14,6 +14,10 @@
 -- rxInputBackupPortGetChannel()).
 -- [version >= 4 only] U8 portCount, then for each further backup port:
 -- U8 enabled -> U8 provider -> U8 linkUp -> U8 channelCount -> channels.
+-- [version >= 5 only] U8 voting (rx_input_backup_mode is VOTE and all three
+-- receivers are configured) -> U8 outvotedMask (bit 0 = main RX, bit n =
+-- backup n) -> U8 allAgree. activeSource can name a backup while mainLinkUp
+-- is set: the main RX has been voted out.
 --
 -- The `provider` byte was added in payload version 2, once the feature
 -- stopped being SBUS-only; a version 1 firmware doesn't send it at all, so
@@ -35,7 +39,7 @@ local READ_COMMAND = 0x5F0D
 -- (see tasks/msp/queue.lua): backup not configured, no channels -- matches
 -- what a fresh Ports page with no port assigned this function looks like.
 local SIMULATOR_RESPONSE = {
-  4, -- payload version
+  5, -- payload version
   0, -- backup 1 enabled = false
   0, -- mainLinkUp = false
   0, -- backup 1 provider = NONE
@@ -47,6 +51,9 @@ local SIMULATOR_RESPONSE = {
   0, -- backup 2 provider = NONE
   0, -- backup 2 linkUp = false
   0, -- backup 2 channelCount = 0
+  0, -- voting = false
+  0, -- outvotedMask = none
+  0, -- allAgree = false
 }
 
 local msp_rx_input_backup_status = {
@@ -88,6 +95,21 @@ function msp_rx_input_backup_status.decode(buf)
     end
   end
 
+  -- nil before version 5: the firmware can't vote
+  local voting, allAgree, votedOut = nil, nil, nil
+  if payloadVersion >= 5 then
+    voting = mspcodec.readU8(buf) ~= 0
+    local mask = mspcodec.readU8(buf) or 0
+    allAgree = mspcodec.readU8(buf) ~= 0
+    -- The receiver voted out: 0 = main RX, n = backup n. Never more than one.
+    for source = 0, #ports do
+      if math.floor(mask / 2 ^ source) % 2 == 1 then
+        votedOut = source
+        break
+      end
+    end
+  end
+
   -- 1-based number of the backup in control, nil while the main RX is
   local activeBackup = activeSourceByte > 0 and activeSourceByte or nil
 
@@ -102,6 +124,9 @@ function msp_rx_input_backup_status.decode(buf)
     -- every backup, in failover order
     activeBackup = activeBackup,
     ports = ports,
+    voting = voting,
+    allAgree = allAgree,
+    votedOut = votedOut,
   }
 end
 

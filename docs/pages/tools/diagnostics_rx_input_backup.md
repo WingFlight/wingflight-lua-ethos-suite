@@ -34,13 +34,14 @@ There is nothing to change here. The lines shown:
 | --- | --- |
 | Backup 1 Protocol / Backup 2 Protocol | The protocol selected for that backup on the flight controller (`rx_input_backup_provider` / `rx_input_backup2_provider`): NONE, SBUS, FBUS, FPORT, EXBUS or CRSF. `-` when that backup has no port assigned. |
 | Backup 1 Link / Backup 2 Link | *Up* (green) when the backup has decoded a valid frame in the last ~50 ms, *Down* (red) otherwise, *Not configured* when no port carries that backup. |
-| Active Source | *Active: Main RX* (green) while the primary receiver is flying the model, *Active: Backup 1* or *Active: Backup 2* (red) while that backup has taken over. `-` when no backup is configured. |
+| Active Source | *Active: Main RX* (green) while the primary receiver is flying the model, *Active: Backup 1* or *Active: Backup 2* (red) while that backup has taken over, because the primary's signal is lost or it was voted out. `-` when no backup is configured. |
+| Vote | With `rx_input_backup_mode` set to VOTE and both backups configured: *All agree* (green), *No agreement* (red), or the receiver that has been voted out (red). *Off* in PRIORITY mode, `-` on firmware without voting. |
 | CH 1 … CH 24 | The channel value each backup reports, in microseconds, as `backup 1 / backup 2`. A backup without a value for that channel shows `-` in its position (`- / 1500`), so a number is always attributable. Channels beyond what a backup's frame carries read as stick centre, which is what a takeover would apply. |
 
 ## Notes
 
 - Values come from `MSP2_WING_RX_INPUT_BACKUP_STATUS` (`lib/msp_rx_input_backup_status.lua`),
-  payload versions 1 to 4. Firmware older than payload version 4 reports one
+  payload versions 1 to 5. Firmware older than payload version 4 reports one
   backup only; the second backup's lines then read *Not configured*.
 - Telemetry travels over the primary receiver, so while the primary link is
   down the radio usually cannot reach the flight controller and this page

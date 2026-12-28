@@ -7976,6 +7976,48 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Protocol"
+        },
+        "vote": {
+          "english": "Vote",
+          "max_length": 4,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Stemming"
+        },
+        "vote_agree": {
+          "english": "All agree",
+          "max_length": 9,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Akkoord"
+        },
+        "vote_disagree": {
+          "english": "No agreement",
+          "max_length": 12,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Geen akkoord"
+        },
+        "vote_off": {
+          "english": "Off",
+          "max_length": 3,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Uit"
+        },
+        "vote_out_backup": {
+          "english": "Out: Backup",
+          "max_length": 11,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Eruit: backup"
+        },
+        "vote_out_main": {
+          "english": "Out: Main RX",
+          "max_length": 12,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "Eruit: hoofd-RX"
         }
       },
       "servos": {

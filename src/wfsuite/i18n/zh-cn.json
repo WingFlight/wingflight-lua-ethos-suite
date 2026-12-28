@@ -7976,6 +7976,48 @@
           "needs_translation": true,
           "reverse_text": false,
           "translation": "Protocol"
+        },
+        "vote": {
+          "english": "Vote",
+          "max_length": 4,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "表决"
+        },
+        "vote_agree": {
+          "english": "All agree",
+          "max_length": 9,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "一致"
+        },
+        "vote_disagree": {
+          "english": "No agreement",
+          "max_length": 12,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "不一致"
+        },
+        "vote_off": {
+          "english": "Off",
+          "max_length": 3,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "关"
+        },
+        "vote_out_backup": {
+          "english": "Out: Backup",
+          "max_length": 11,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "已排除: 备用"
+        },
+        "vote_out_main": {
+          "english": "Out: Main RX",
+          "max_length": 12,
+          "needs_translation": false,
+          "reverse_text": false,
+          "translation": "已排除: 主接收机"
         }
       },
       "servos": {

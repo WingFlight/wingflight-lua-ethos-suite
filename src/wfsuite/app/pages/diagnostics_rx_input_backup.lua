@@ -33,7 +33,18 @@ local T = {
   activeBackup = "@i18n(app.modules.rx_input_backup_status.active_backup)@",
   notConfigured = "@i18n(app.modules.rx_input_backup_status.not_configured)@",
   channel = "@i18n(app.modules.rx_input_backup_status.channel)@",
+  vote = "@i18n(app.modules.rx_input_backup_status.vote)@",
+  voteOff = "@i18n(app.modules.rx_input_backup_status.vote_off)@",
+  voteAgree = "@i18n(app.modules.rx_input_backup_status.vote_agree)@",
+  voteDisagree = "@i18n(app.modules.rx_input_backup_status.vote_disagree)@",
   backup = "@i18n(app.modules.rx_input_backup_status.backup)@",
+}
+
+-- Vote line while a receiver is voted out, by source (0 = main RX, n = backup n)
+local VOTED_OUT = {
+  [0] = "@i18n(app.modules.rx_input_backup_status.vote_out_main)@",
+  [1] = "@i18n(app.modules.rx_input_backup_status.vote_out_backup)@ 1",
+  [2] = "@i18n(app.modules.rx_input_backup_status.vote_out_backup)@ 2",
 }
 
 -- Backup receivers the firmware can carry (RX_INPUT_BACKUP_COUNT); rows are
@@ -78,6 +89,7 @@ local function open(opts)
       linkFields[b] = common.addValueLine(prefix .. T.link, "-")
     end
     local activeField = common.addValueLine(T.activeSource, "-")
+    local voteField = common.addValueLine(T.vote, "-")
 
     local channelFields = {}
     for i = 1, MAX_CHANNELS do
@@ -116,6 +128,15 @@ local function open(opts)
         if activeField and activeField.color then
           activeField:color(activeBackup and RED or GREEN)
         end
+      end
+
+      if not data.voting then
+        -- nil on firmware that can't vote
+        setFieldValue(voteField, data.voting == false and T.voteOff or "-")
+        if voteField and voteField.color then voteField:color(WHITE) end
+      else
+        setFieldValue(voteField, VOTED_OUT[data.votedOut] or (data.allAgree and T.voteAgree) or T.voteDisagree)
+        if voteField and voteField.color then voteField:color(data.allAgree and GREEN or RED) end
       end
 
       -- One row per channel: every backup's value, in failover order. A
