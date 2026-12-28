@@ -229,21 +229,11 @@ end
 
 -- DAMPED lock strength (firmware flight/damped_lock.c). The firmware reads a
 -- mapped lock knob over the full receiver span, whatever the range says: fully
--- down is off, fully up is the strength saved in the PID profile.
+-- down is off, fully up is 100%.
 M.DAMPED_LOCK = 126
-
--- The strength the wizard saves for a new knob, reached fully up.
-M.LOCK_TOP = 50
 
 function M.lockRange(aux)
   return M.mappedRange(M.DAMPED_LOCK, aux, 0, 100)
-end
-
--- The strength to save when a lock knob is found. A knob that is only being
--- moved to another channel keeps the strength its pilot tuned.
-function M.lockTopFor(ranges, strength)
-  local hasKnob = M.channelOf(ranges, M.DAMPED_LOCK) ~= nil
-  return hasKnob and strength > 0 and strength or M.LOCK_TOP
 end
 
 -- Adjustments that switch the rate, PID or thrust vector profile.

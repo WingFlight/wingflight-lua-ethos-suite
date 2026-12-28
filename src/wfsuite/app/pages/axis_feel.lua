@@ -78,7 +78,7 @@ local function open(opts)
   fieldLayout.buildGroup(runtime, "@i18n(app.modules.base_mode.iterm_stick_limit)@", itermColumns)
 
   fieldLayout.buildGroup(runtime, "@i18n(app.modules.base_mode.damped_lock)@", {
-    {title = "@i18n(app.modules.pid_controller.strength)@ (0 = @i18n(app.modules.configuration.tbl_off)@)", spec = {key = "damped_lock_strength"}},
+    {title = "@i18n(app.modules.pid_controller.strength)@ (@i18n(app.modules.profile_select.pid_profile)@)", spec = {key = "damped_lock_strength"}},
   })
 
   runtime:loadInitial()
