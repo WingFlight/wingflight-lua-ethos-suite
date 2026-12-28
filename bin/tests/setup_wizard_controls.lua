@@ -91,9 +91,6 @@ end
 do
   local lock = C.lockRange(3)
   check("lock knob: function 126, mapped", lock.adjFunction == 126 and lock.adjStep == 0 and lock.adjChannel == 3)
-  check("a new lock knob tops out at 50%", C.lockTopFor({off()}, 0) == 50 and C.lockTopFor({off()}, 30) == 50)
-  check("a moved lock knob keeps its strength", C.lockTopFor({C.lockRange(2)}, 30) == 30
-    and C.lockTopFor({C.lockRange(2)}, 0) == 50)
   local arm = {id = 0, auxChannelIndex = 1, range = {start = 1500, ["end"] = 2100}}
   local empty = {id = 0, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}
   local ranges = {C.gainRange("roll", 2), {adjFunction = 2, adjChannel = 3}}

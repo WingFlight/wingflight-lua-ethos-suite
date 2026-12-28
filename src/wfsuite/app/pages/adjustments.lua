@@ -812,13 +812,7 @@ local function open(opts)
       local values = form.addLine("@i18n(app.modules.adjustments.value_range)@")
       y, h = lineMetrics(values)
       form.addStaticText(values, {x = xChoice, y = y, w = wChoice, h = h},
-        "0% / @i18n(app.modules.profile_select.pid_profile)@")
-      -- 0.0.47 has the profile strength at centre. Builds made after it still
-      -- report 0.0.47 until the next release, so the version cannot pick one.
-      local legacy = form.addLine("@i18n(app.modules.info.fc_version)@ 0.0.47")
-      y, h = lineMetrics(legacy)
-      form.addStaticText(legacy, {x = xChoice, y = y, w = wChoice, h = h},
-        "0% / @i18n(app.modules.profile_select.pid_profile)@ / 100%")
+        "0% / 100%")
       return
     end
 

@@ -12,10 +12,6 @@
 --   lockQ     the DAMPED lock knob, or none (firmware with the lock only)
 --   done      what is set up
 --
--- The lock knob's center is the strength saved in the current PID profile
--- (lib/msp_base_mode_config.lua), so finding the knob saves that too, and
--- removing it turns the lock off.
---
 -- The configurator shows Ethos screenshots of the radio setup; here the
 -- steps are text.
 
@@ -131,18 +127,6 @@ local function new(wiz)
     end
   end
 
-  local function writeLockStrength(strength)
-    if base.damped_lock_strength == strength then return end
-    wiz.change("base_mode", base, function(o)
-      bus.publish("msp.request", baseMode.buildWriteMessage(o))
-    end)
-    local changed = {}
-    for k, v in pairs(base) do changed[k] = v end
-    changed.damped_lock_strength = strength
-    base = changed
-    bus.publish("msp.request", baseMode.buildWriteMessage(base))
-  end
-
   -- The lock knob on AUX channel `aux`. Returns false and why when it can't go
   -- there.
   local function assignLock(aux)
@@ -150,13 +134,11 @@ local function new(wiz)
       return false, string.format(T.lockBlocked, aux + 1)
     end
     if controls.slotFor(ranges, controls.DAMPED_LOCK) < 0 then return false, T.full end
-    writeLockStrength(controls.lockTopFor(ranges, base.damped_lock_strength))
     return writeRange(controls.lockRange(aux))
   end
 
   local function removeLock()
     if controls.channelOf(ranges, controls.DAMPED_LOCK) == nil then return end
-    writeLockStrength(0)
     removeFunction(controls.DAMPED_LOCK)
   end
 
