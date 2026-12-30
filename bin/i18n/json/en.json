@@ -7684,6 +7684,12 @@
           "needs_translation": false,
           "translation": "DAMPED lock"
         },
+        "lock_in_force": {
+          "english": "Lock in force",
+          "max_length": 13,
+          "needs_translation": false,
+          "translation": "Lock in force"
+        },
         "leak": {
           "english": "Leak",
           "max_length": 4,

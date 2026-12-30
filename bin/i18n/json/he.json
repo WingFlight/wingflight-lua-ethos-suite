@@ -8945,6 +8945,13 @@
           "reverse_text": false,
           "max_length": 11
         },
+        "lock_in_force": {
+          "english": "Lock in force",
+          "translation": "Lock in force",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 13
+        },
         "leak": {
           "english": "Leak",
           "translation": "Leak",
