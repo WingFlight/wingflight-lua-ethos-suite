@@ -367,9 +367,6 @@ end
 -- ── setup: one key list, shared by every case ───────────────────────────────
 
 local DEFAULT_KEYS, DEFAULT_ERR, DEFAULT_RAW = readDefaultsEventKeys()
--- Kept in the store without a toggle: its feature, the Tune Advisor, is off the menu.
-local HIDDEN_KEYS = {tune_saved = true}
-local HIDDEN_COUNT = 1
 
 out("Settings -> Audio -> Events category pages")
 out("")
@@ -413,9 +410,7 @@ do
     local missing, doubled, extra = {}, {}, {}
     for _, k in ipairs(DEFAULT_KEYS) do
       local owners = editedBy[k]
-      if HIDDEN_KEYS[k] then
-        if owners then doubled[#doubled + 1] = k .. " (hidden, but on a page)" end
-      elseif owners == nil or #owners == 0 then
+      if owners == nil or #owners == 0 then
         missing[#missing + 1] = k
       elseif #owners > 1 then
         doubled[#doubled + 1] = k .. " (" .. table.concat(owners, ", ") .. ")"
@@ -427,7 +422,7 @@ do
       end
     end
 
-    check(string.format("no key lost its toggle (%d keys, all covered)", #DEFAULT_KEYS - HIDDEN_COUNT),
+    check(string.format("no key lost its toggle (%d keys, all covered)", #DEFAULT_KEYS),
       #missing == 0, table.concat(missing, ", "))
     check("no key is offered on two pages", #doubled == 0, table.concat(doubled, ", "))
     check("no page edits a key the store does not have", #extra == 0, table.concat(extra, ", "))
@@ -456,7 +451,7 @@ do
 
   if DEFAULT_KEYS then
     check(string.format("the category pages together build exactly the store's key count (%d)", total),
-      total == #DEFAULT_KEYS - HIDDEN_COUNT, "the split must neither drop a field nor duplicate one")
+      total == #DEFAULT_KEYS, "the split must neither drop a field nor duplicate one")
     local widest = 0
     for _, n in ipairs(widths) do if n > widest then widest = n end end
     check("no single page builds the whole set any more (widest: " .. widest .. ")",

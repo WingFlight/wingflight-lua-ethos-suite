@@ -20,7 +20,7 @@ You can edit the layout without a controller connection while the background tas
 
 ## Settings
 
-Positions run from left to right. By default they open Reset, Erase, Battery profile, Info and Main menu (Setup). You can repeat an action or replace it with a shortcut to PIDs, Rates, Governor, Modes, Adjustments, Battery settings or Blackbox status.
+Positions run from left to right. By default they open Reset, Erase, Battery profile, Info and Main menu (Setup). You can repeat an action or replace it with a shortcut to PIDs, Rates, Tune Advisor, Governor, Modes, Adjustments, Battery settings or Blackbox status.
 
 Choose **Save** and confirm to keep the layout on the radio. Back with unsaved edits offers Save, Discard and Stay. An unrecognised choice falls back to that position's default.
 

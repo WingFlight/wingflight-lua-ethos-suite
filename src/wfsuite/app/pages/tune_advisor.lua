@@ -1,11 +1,10 @@
 -- Configuration -> Flight Tuning -> Tune Advisor page.
 --
--- Turns the FC's in-flight rate-loop statistics (lib/msp_tune_advisor.lua,
+-- Turns the FC's in-flight statistics (lib/msp_tune_advisor.lua,
 -- wingflight-firmware flight/tune_advisor.c) into concrete changes, one axis
--- at a time: what was measured, which setting to change (named by the page
--- it lives on, in the units that page shows), and why. The firmware only
--- measures; the rules below are the advice, kept here so they can change
--- without a flash.
+-- at a time: what was measured in DAMPED, which setting to change (named by
+-- the page it lives on), and why. The firmware only measures; the rules
+-- below are the advice, kept here so they can change without a flash.
 --
 -- The statistics come from the saved flights, not from the FC:
 -- tasks/tune_history.lua saves each flight on disarm and clears the FC, and
@@ -14,38 +13,33 @@
 -- asked once, on open and on Reload, only to learn whether its firmware has
 -- the tune advisor at all.
 --
--- Rules, per axis:
--- - Feed-forward match (gyro / setpoint at the best delay), judged only
---   when the ratio is consistent (on a wing, rudder rarely is). Above FF_HOT the
---   aircraft outruns the stick: lower F and raise RC Rate by the same
---   factor, which keeps the stick-to-surface feel. Below FF_LOW, the
---   reverse. One step is capped at FF_STEP_MAX so the pilot flies and
---   re-checks rather than jumping.
--- - Full stick (roll only; 3D pitch parks at full elevator on purpose):
---   surfaces saturated and the rate reached well below the rate asked, so
---   RC Rate is lowered toward what the model reaches, again at most
---   FF_STEP_MAX per step.
--- - Throttle spread is shown as a fact, last, when there is room.
--- - Stick releases: the rebound after a stop. I-term pushing back points at
---   I-term Relax; with F still off, F comes first; otherwise the controller
---   is barely braking, so more P (or B).
--- - P is never raised past P_RAISE_MAX times the pilot's own P (the value
---   before this page's own P changes, from changes.csv): when stops still
---   bounce back after that, more P is not the answer.
+-- Rules, per axis, the first of the first two that applies and then the third:
+-- - Wobble: the axis swings regularly while the stick is held still. The gain
+--   is too high: P and D down by a fifth, never below half the pilot's own P.
+-- - Stops: the model bounces back after a stop. Too little damping: P up by a
+--   fifth, at most 50% above the pilot's own P (the value before this page's
+--   own P changes, from changes.csv). When the gyro was at its limit in half
+--   the stops or more, more P does nothing, so gyro authority goes up instead. P that
+--   this page lowered for a wobble is not raised again: no gain fits both.
+-- - Stick: the gyro damps the turn the stick asks for too, unless
+--   damped_stick_rate tells it how fast the model turns. Where it takes a
+--   tenth of the stick or more, that is set to half the turn measured, and to all
+--   of it if the next flights still show a loss: set too high, the model feels
+--   loose. It is in deg/s, which pilots are not asked to understand, so the
+--   page shows no number.
 -- - A change whose new value is outside the range the FC accepts is not
---   given at all, nor any change that goes with it (F with its RC Rate):
---   clamping would give a different change from the one the data asks for.
---   The reasons then say a setting is at its limit.
+--   given at all: clamping would give a different change from the one the data
+--   asks for. The reasons then say a setting is at its limit.
 --
 -- Clear (header Tool button) erases the saved flights and resets the FC's
 -- statistics.
 --
 -- Apply (header Save button) writes the shown axis's changes to the FC. It
--- reads PID tuning, PID profile and rates, checks each read is complete and
+-- reads PID tuning and the base mode config, checks each read is complete and
 -- that the FC still holds the tune the flights were flown on (the same
--- profiles, P, F, B, Relax and RC Rate as the newest flight, and its throws
--- and PID axis settings when the history recorded them), changes only the
--- advised fields, writes, commits to EEPROM and reads back to confirm.
+-- profiles, the advised settings, and the firmware's own hash of every setting
+-- that acts on the axis), changes only the advised fields, writes, commits to
+-- EEPROM and reads back to confirm.
 -- Anything unexpected stops it before the write. The progress dialog names
 -- each stage. The saved flights are kept: the next flight is on a new tune, so
 -- tune_history.aggregate() starts again from it, and the firmware resets its
@@ -59,8 +53,8 @@
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 
--- Codecs only this page uses (msp_status/msp_eeprom are shared); freed when
--- the page closes, as app/page_runtime.lua's unloadPackageKeys does. The four
+-- Codec only this page uses (msp_status/msp_eeprom are shared); freed when
+-- the page closes, as app/page_runtime.lua's unloadPackageKeys does. The other
 -- modules the background task also uses are freed only if they were not
 -- already loaded before this visit (app/setup_wizard_ui.lua's notLoaded()
 -- pattern). tasks/tune_history.lua looks them up in package.loaded on each
@@ -68,8 +62,6 @@ local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("
 -- capture has used them does not leave a second copy behind.
 local UNLOAD_PACKAGE_KEYS = {
   "wfsuite.lib.msp_pid_tuning",
-  "wfsuite.lib.msp_pid_profile",
-  "wfsuite.lib.msp_rc_tuning",
 }
 for _, key in ipairs({
   "wfsuite.lib.msp_tune_advisor",
@@ -94,8 +86,6 @@ local historyReader = requireModule("lib/tune_history_reader.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local progressDialog = requireModule("app/progress_dialog.lua")
 local pidTuning = requireModule("lib/msp_pid_tuning.lua")
-local pidProfile = requireModule("lib/msp_pid_profile.lua")
-local rcTuning = requireModule("lib/msp_rc_tuning.lua")
 local eeprom = requireModule("lib/msp_eeprom.lua")
 local statusMsp = requireModule("lib/msp_status.lua")
 local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
@@ -117,48 +107,44 @@ local T = {
   otherPidFmt = "@i18n(app.modules.tune_advisor.other_pid_fmt)@",
   otherRateFmt = "@i18n(app.modules.tune_advisor.other_rate_fmt)@",
   clearPrompt = "@i18n(app.modules.tune_advisor.clear_prompt)@",
-  response = "@i18n(app.modules.tune_advisor.response)@",
+  stick = "@i18n(app.modules.tune_advisor.stick)@",
   stops = "@i18n(app.modules.tune_advisor.stops)@",
+  wobble = "@i18n(app.modules.tune_advisor.wobble)@",
   changes = "@i18n(app.modules.tune_advisor.changes)@",
   changesShort = "@i18n(app.modules.tune_advisor.changes_short)@",
   moreWhy = "@i18n(app.modules.tune_advisor.more_why)@",
   why = "@i18n(app.modules.tune_advisor.why)@",
 
-  respMoreFmt = "@i18n(app.modules.tune_advisor.resp_more_fmt)@",
-  respUneven = "@i18n(app.modules.tune_advisor.resp_uneven)@",
-  respFastFmt = "@i18n(app.modules.tune_advisor.resp_fast_fmt)@",
-  respSlowFmt = "@i18n(app.modules.tune_advisor.resp_slow_fmt)@",
-  respOk = "@i18n(app.modules.tune_advisor.resp_ok)@",
+  moreFmt = "@i18n(app.modules.tune_advisor.resp_more_fmt)@",
+  uneven = "@i18n(app.modules.tune_advisor.resp_uneven)@",
+  stickLossFmt = "@i18n(app.modules.tune_advisor.stick_loss_fmt)@",
+  wobbleNone = "@i18n(app.modules.tune_advisor.wobble_none)@",
+  wobbleFmt = "@i18n(app.modules.tune_advisor.wobble_fmt)@",
   stopsMoreFmt = "@i18n(app.modules.tune_advisor.stops_more_fmt)@",
   stopsValueFmt = "@i18n(app.modules.tune_advisor.stops_value_fmt)@",
 
   actFlyRoll = "@i18n(app.modules.tune_advisor.act_fly_roll)@",
   actFlyPitch = "@i18n(app.modules.tune_advisor.act_fly_pitch)@",
   actFlyYaw = "@i18n(app.modules.tune_advisor.act_fly_yaw)@",
-  actFFmt = "@i18n(app.modules.tune_advisor.act_f_fmt)@",
-  actRateFmt = "@i18n(app.modules.tune_advisor.act_rate_fmt)@",
-  actRelaxFmt = "@i18n(app.modules.tune_advisor.act_relax_fmt)@",
   actPFmt = "@i18n(app.modules.tune_advisor.act_p_fmt)@",
+  actDFmt = "@i18n(app.modules.tune_advisor.act_d_fmt)@",
+  actAuthorityFmt = "@i18n(app.modules.tune_advisor.act_authority_fmt)@",
+  actStickFmt = "@i18n(app.modules.tune_advisor.act_stick_fmt)@",
   actNone = "@i18n(app.modules.tune_advisor.act_none)@",
 
   whyMore = "@i18n(app.modules.tune_advisor.why_more)@",
   whyUneven = "@i18n(app.modules.tune_advisor.why_uneven)@",
-  whyFast = "@i18n(app.modules.tune_advisor.why_fast)@",
-  whySlow = "@i18n(app.modules.tune_advisor.why_slow)@",
-  whyKeepFeel = "@i18n(app.modules.tune_advisor.why_keep_feel)@",
-  whyFullFmt = "@i18n(app.modules.tune_advisor.why_full_fmt)@",
-  whyThrHighFmt = "@i18n(app.modules.tune_advisor.why_thr_high_fmt)@",
-  whyThrLowFmt = "@i18n(app.modules.tune_advisor.why_thr_low_fmt)@",
-  whyRelax = "@i18n(app.modules.tune_advisor.why_relax)@",
-  whyFixFFmt = "@i18n(app.modules.tune_advisor.why_fix_f_fmt)@",
+  whyWobbleFmt = "@i18n(app.modules.tune_advisor.why_wobble_fmt)@",
+  whyWobbleHigh = "@i18n(app.modules.tune_advisor.why_wobble_high)@",
+  whyPMinFmt = "@i18n(app.modules.tune_advisor.why_p_min_fmt)@",
   whyBrakeFmt = "@i18n(app.modules.tune_advisor.why_brake_fmt)@",
+  whyCappedFmt = "@i18n(app.modules.tune_advisor.why_capped_fmt)@",
+  whyLowered = "@i18n(app.modules.tune_advisor.why_lowered)@",
+  whyStickFmt = "@i18n(app.modules.tune_advisor.why_stick_fmt)@",
   whyOk = "@i18n(app.modules.tune_advisor.why_ok)@",
   whyLimit = "@i18n(app.modules.tune_advisor.why_limit)@",
   whyPMaxFmt = "@i18n(app.modules.tune_advisor.why_p_max_fmt)@",
-  whyFBelowFmt = "@i18n(app.modules.tune_advisor.why_f_below_fmt)@",
-  whyFAboveFmt = "@i18n(app.modules.tune_advisor.why_f_above_fmt)@",
-  whyRatesBelowFmt = "@i18n(app.modules.tune_advisor.why_rates_below_fmt)@",
-  whyRatesAboveFmt = "@i18n(app.modules.tune_advisor.why_rates_above_fmt)@",
+  whyAuthorityMaxFmt = "@i18n(app.modules.tune_advisor.why_authority_max_fmt)@",
 
   applyHint = "@i18n(app.modules.tune_advisor.apply_hint)@",
   applyPrompt = "@i18n(app.modules.tune_advisor.apply_prompt)@",
@@ -184,45 +170,29 @@ local AXES = {
 }
 local AXIS_ROLL, AXIS_PITCH = 1, 2
 
--- Feed-forward match
-local FF_MIN_COUNT = 1000       -- 10 s of usable 40-200 deg/s stick
-local FF_MIN_CORR = 0.85
-local FF_HOT = 1.15
-local FF_LOW = 0.85
-local FF_STEP_MAX = 0.2         -- change F (and RC Rate) by at most 20% per step
-local RC_RATE_MAX = 200         -- CONTROL_RATE_CONFIG_RC_RATES_MAX
-local RC_RATE_DPS = 5           -- full-stick deg/s per Rate % unit
-
--- Throttle fact
-local BAND_MIN_COUNT = 300
-local THROTTLE_SPREAD = 1.25
-
--- Full stick
-local FULL_MIN_COUNT = 100
-local FULL_SAT_SHARE = 0.5
-local FULL_REACH = 0.8
+-- Stick: the turn it gives and what the gyro takes of it
+local TURN_MIN_COUNT = 1000     -- 10 s of flight with the stick out
+local TURN_MIN_CORR = 0.85
+local STICK_LOSS_BAD = 0.1
+local STICK_RATE_SLACK = 0.85   -- set already, and within 15% of the turn: left alone
+local STICK_RATE_STEP = 10      -- deg/s
+local STICK_RATE_FIRST = 0.5    -- share of the turn set first
 
 -- Stick releases
 local STOPS_MIN = 10
 local REBOUND_BAD = 0.12
-local ITERM_PUSH = 0.03         -- I at release, surface units
-local P_STEP = 1.2
-local P_RAISE_MAX = 1.5         -- P at most 50% above the pilot's own: two steps
--- F, and the RC Rate an F step moves, stay within 3/5 to 5/3 of the pilot's own values (60% to
--- 167%): two 20% steps either way, with room for the rounding of each (rfsuite #2788). Compared
--- in integers, as to * 5 < own * 3: with 32-bit floats 100 * 0.6 is not exactly 60.
-local OWN_LOW_NUM, OWN_LOW_DEN = 3, 5
-local OWN_HIGH_NUM, OWN_HIGH_DEN = 5, 3
+local CAPPED_SHARE = 0.5
 
--- Whether a step from `from` to `to` stays within the bound around the pilot's own value. A
--- step back toward the pilot's own value is never held back, so a record from before this bound
--- does not lock a setting. An own value of 0 or less has no bound.
-local function withinOwn(from, to, own)
-  if not own or own <= 0 then return true end
-  if math.abs(to - own) < math.abs(from - own) then return true end
-  return to * OWN_LOW_DEN >= own * OWN_LOW_NUM and to * OWN_HIGH_DEN <= own * OWN_HIGH_NUM
-end
-local RELAX_MAX = 10
+-- Wobble, in 100 Hz samples with the stick held still
+local STEADY_MIN = 1000
+local WOBBLE_BAD = 0.05
+local HIGH_THROTTLE_RATIO = 2   -- wobble share at 60%+ throttle against the whole flight's
+
+local STEP_UP = 1.2
+local STEP_DOWN = 0.8
+local AUTHORITY_STEP = 1.25
+local RAISE_MAX = 1.5           -- P and gyro authority at most 50% above the pilot's own
+local LOWER_MAX = 0.5           -- P at most 50% below
 
 local MAX_ACTIONS = 3
 local MAX_WHYS = 3
@@ -230,8 +200,8 @@ local MAX_WHYS = 3
 -- Apply: the FC messages holding the tune, read and written in this order
 local SOURCES = {
   {key = "tuning", codec = pidTuning},
-  {key = "profile", codec = pidProfile},
-  {key = "rates", codec = rcTuning},
+  -- Up to and with the stick rates (firmware with this page's statistics has them)
+  {key = "base", codec = baseModeConfig, minBytes = 22},
 }
 local SOURCE_BY_KEY = {}
 for _, source in ipairs(SOURCES) do SOURCE_BY_KEY[source.key] = source end
@@ -244,193 +214,173 @@ local STATUS_MIN_BYTES = 26
 -- Attempts per Apply write, as many as the MSP queue's own (1 + 5 retries)
 local WRITE_ATTEMPTS = 6
 
--- Where a tune_history TUNE_KEYS value lives on the FC: source key, field
--- name. Relax is the per-axis I-term Relax score (iterm_relax[axis] in the
--- firmware, bounceback_N in lib/msp_pid_profile.lua).
+-- Where a tune_history TUNE_KEYS value lives on the FC: source key, field name
 local function fcField(key, axis)
-  if key == "relax" then return "profile", "bounceback_" .. (axis - 1) end
-  if key == "rcRate" then return "rates", "rcRates_" .. axis end
-  return "tuning", AXIS_FIELDS[axis] .. "_" .. string.lower(key)
+  local name = AXIS_FIELDS[axis]
+  if key == "authority" then return "base", name .. "_gyro_authority" end
+  if key == "stickRate" then return "base", name .. "_stick_rate" end
+  return "tuning", name .. "_" .. string.lower(key)
 end
 
 -- Whether value is one the FC accepts for that setting
 local function inRange(key, axis, value)
-  if key == "rcRate" then return value >= 1 and value <= RC_RATE_MAX end
   local src, field = fcField(key, axis)
   local meta = SOURCE_BY_KEY[src].codec.FIELD_META[field]
   return meta ~= nil and value >= meta.min and value <= meta.max
 end
 
--- Bytes a reply must hold to carry every field of codec.FIELDS: the codecs
--- read a missing byte as 0, so a short reply would decode to a plausible
--- tune of zeros. lib/msp_pid_tuning.lua lists bare names, all U16.
-for _, source in ipairs(SOURCES) do
-  local n = 0
-  for _, f in ipairs(source.codec.FIELDS) do
-    n = n + ((type(f) == "string" or f[2] == "U16") and 2 or 1)
-  end
-  source.minBytes = n
-end
+-- Bytes a reply must hold to carry every field: the codecs read a missing
+-- byte as 0, so a short reply would decode to a plausible tune of zeros.
+-- lib/msp_pid_tuning.lua's fields are all U16.
+SOURCE_BY_KEY.tuning.minBytes = 2 * #pidTuning.FIELDS
 
 local function round(v)
   return math.floor(v + 0.5)
 end
 
-local function clamp(v, lo, hi)
-  if v < lo then return lo end
-  if v > hi then return hi end
-  return v
+-- The share of the steady flight spent in a wobble, the steady samples, and
+-- whether it is mostly at high throttle
+local function wobbleOf(a)
+  local steady, wobble = 0, 0
+  for i = 1, #a.wobBands do
+    steady = steady + a.wobBands[i].steady
+    wobble = wobble + a.wobBands[i].wobble
+  end
+  if steady == 0 then return 0, 0, false end
+  local share, high = wobble / steady, a.wobBands[#a.wobBands]
+  return share, steady, high.steady > 0 and high.steady < steady
+    and high.wobble / high.steady >= HIGH_THROTTLE_RATIO * share
 end
 
-local function ffJudged(a)
-  return a.ffCount >= FF_MIN_COUNT and a.ffCorr >= FF_MIN_CORR
-end
-
-local function ffOff(a)
-  return ffJudged(a) and (a.ffGain > FF_HOT or a.ffGain < FF_LOW)
+local function percentDone(count, needed)
+  return string.format(T.moreFmt, math.floor(100 * count / needed))
 end
 
 -- Fills actions/whys/changes (cleared by the caller) for one axis; returns
--- the Response and Stops values. changes holds what Apply writes, one
+-- the Stick, Stops and Wobble values. changes holds what Apply writes, one
 -- {key, from, to, text} per setting action: key is a tune_history TUNE_KEYS
 -- name, text the action line.
 --
--- A change and its reason go in together or not at all, so a reason never
--- shows for a change that was left out: a later change first checks room().
--- The first change (fly more, F with RC Rate, or full-stick RC Rate) always
--- fits. The reasons for changes stay within MAX_WHYS; only the closing
--- throttle fact can be cut.
+-- own is the pilot's own P and gyro authority on this axis
+-- (tune_history.pilotValue()); own.lowered: this page lowered P to where it is.
 --
--- pilotP is the pilot's own P for this axis (tune_history.pilotValue()); own holds the
--- pilot's own F and RC Rate the same way ({F, rcRate}), or nil.
---
--- A change that would leave the range the FC accepts (P and F up to
--- PID_GAIN_MAX, F down to PID_F_GAIN_MIN, RC Rate 1-200) is dropped with
--- anything tied to it, and the reasons say so once (atLimit).
-local function advise(a, axis, name, pilotP, actions, whys, changes, own)
-  local function room(n) return #actions + n <= MAX_ACTIONS end
+-- At most one of the wobble and stop rules gives changes (P with D), and the
+-- stick rule one more: they always fit in MAX_ACTIONS.
+local function advise(a, axis, name, own, actions, whys, changes)
   local function act(s) if #actions < MAX_ACTIONS then actions[#actions + 1] = s end end
   local function why(s) if #whys < MAX_WHYS then whys[#whys + 1] = s end end
-  -- A setting action: callers check room() first, so it is never dropped
   local function change(text, key, from, to)
     act(text)
-    if from ~= to then changes[#changes + 1] = {key = key, from = from, to = to, text = text} end
+    changes[#changes + 1] = {key = key, from = from, to = to, text = text}
   end
   local limited = false
-  -- F was not stepped because it, or the RC Rate it moves, is as far from the pilot's own value
-  -- as this page goes: the stops are not told to fix F first, and P is not raised for this axis.
-  local ownHeld = false
   local function atLimit()
     if not limited then limited = true; why(T.whyLimit) end
   end
+  local function percentOff(value, from) return round(math.abs(value / from - 1) * 100) end
 
-  -- Response: feed-forward match
-  local response
-  if a.ffCount < FF_MIN_COUNT then
-    response = string.format(T.respMoreFmt, math.floor(100 * a.ffCount / FF_MIN_COUNT))
-    act(axis == AXIS_ROLL and T.actFlyRoll or axis == AXIS_PITCH and T.actFlyPitch or T.actFlyYaw)
-    why(T.whyMore)
-  elseif a.ffCorr < FF_MIN_CORR then
-    response = T.respUneven
-    why(T.whyUneven)
-  elseif ffOff(a) then
-    local g = a.ffGain
-    local hot = g > FF_HOT
-    response = string.format(hot and T.respFastFmt or T.respSlowFmt, round(math.abs(g - 1) * 100))
-    local newF = round(a.F * clamp(1 / g, 1 - FF_STEP_MAX, 1 + FF_STEP_MAX))
-    -- Keep stick-to-surface the same: F x rate is what the pilot feels. F and
-    -- RC Rate go together or not at all.
-    local newRate = newF > 0 and round(a.rcRate * a.F / newF) or 0
-    -- At a very low RC Rate the new one can round back to the same value: F
-    -- alone would change the feel, so neither is given (not a limit).
-    local fits = inRange("F", axis, newF) and inRange("rcRate", axis, newRate)
-    if own and not withinOwn(a.F, newF, own.F) then
-      -- As far from the pilot's own F as this page goes (rfsuite #2788)
-      ownHeld = true
-      why(hot and T.whyFast or T.whySlow)
-      why(string.format(a.F < own.F and T.whyFBelowFmt or T.whyFAboveFmt, round(math.abs(a.F / own.F - 1) * 100)))
-    elseif own and newRate ~= a.rcRate and not withinOwn(a.rcRate, newRate, own.rcRate) then
-      ownHeld = true
-      why(hot and T.whyFast or T.whySlow)
-      why(string.format(a.rcRate < own.rcRate and T.whyRatesBelowFmt or T.whyRatesAboveFmt,
-        round(math.abs(a.rcRate / own.rcRate - 1) * 100)))
-    elseif fits and newRate ~= a.rcRate then
-      change(string.format(T.actFFmt, name, a.F, newF), "F", a.F, newF)
-      change(string.format(T.actRateFmt, name, a.rcRate * RC_RATE_DPS, newRate * RC_RATE_DPS),
-        "rcRate", a.rcRate, newRate)
-      why(hot and T.whyFast or T.whySlow)
-      why(T.whyKeepFeel)
-    else
-      why(hot and T.whyFast or T.whySlow)
-      if not fits then atLimit() end
-    end
+  -- Wobble: too much gain. First, as it is the one that can get worse in the air
+  local share, steady, high = wobbleOf(a)
+  local wobbling = false
+  local wobble
+  if steady < STEADY_MIN then
+    wobble = percentDone(steady, STEADY_MIN)
+  elseif share < WOBBLE_BAD then
+    wobble = T.wobbleNone
   else
-    response = T.respOk
-    if axis == AXIS_ROLL and a.fullCount >= FULL_MIN_COUNT
-        and a.fullSatCount >= FULL_SAT_SHARE * a.fullCount
-        and a.fullMaxRate < FULL_REACH * a.rcRate * RC_RATE_DPS then
-      local k = math.max(a.fullMaxRate / (a.rcRate * RC_RATE_DPS), 1 - FF_STEP_MAX)
-      local newRate = round(a.rcRate * k)
-      local fits = inRange("rcRate", axis, newRate)
-      if fits then
-        change(string.format(T.actRateFmt, name, a.rcRate * RC_RATE_DPS, newRate * RC_RATE_DPS),
-          "rcRate", a.rcRate, newRate)
-      end
-      why(string.format(T.whyFullFmt, a.rcRate * RC_RATE_DPS, a.fullMaxRate))
-      if not fits then atLimit() end
+    wobbling = true
+    wobble = string.format(T.wobbleFmt, round(share * 100), round(a.wobbleHz))
+    why(string.format(T.whyWobbleFmt, round(a.wobbleHz)))
+    local newP = math.min(round(a.P * STEP_DOWN), a.P - 1)
+    local newD = math.min(round(a.D * STEP_DOWN), a.D - 1)
+    if a.P > 0 and newP < own.P * LOWER_MAX then
+      if a.P < own.P then why(string.format(T.whyPMinFmt, percentOff(a.P, own.P))) else atLimit() end
+    else
+      if newP >= 0 then change(string.format(T.actPFmt, name, a.P, newP), "P", a.P, newP) end
+      if newD >= 0 then change(string.format(T.actDFmt, name, a.D, newD), "D", a.D, newD) end
+      if high then why(T.whyWobbleHigh) end
     end
   end
 
-  -- Stops: rebound after a release
+  -- Stops: rebound after a release. Too little damping
   local stops
   if a.releases < STOPS_MIN then
     stops = string.format(T.stopsMoreFmt, a.releases, STOPS_MIN)
   else
     local rebound = round(a.meanRebound * 100)
     stops = string.format(T.stopsValueFmt, rebound)
-    if a.meanRebound >= REBOUND_BAD then
-      if a.meanIterm >= ITERM_PUSH and a.relax < RELAX_MAX and room(1) then
-        change(string.format(T.actRelaxFmt, name, a.relax, a.relax + 1), "relax", a.relax, a.relax + 1)
-        why(T.whyRelax)
-      elseif ffOff(a) then
-        -- F first, unless F was at its limit: then nothing is advised here
-        if not limited and not ownHeld then why(string.format(T.whyFixFFmt, rebound)) end
-      elseif room(1) then
-        local newP = math.max(round(a.P * P_STEP), a.P + 1)
+    if a.meanRebound >= REBOUND_BAD and not wobbling then
+      if a.cappedStops >= CAPPED_SHARE * a.releases then
+        local new = math.max(round(a.authority * AUTHORITY_STEP), a.authority + 1)
+        why(string.format(T.whyCappedFmt, rebound))
+        if not inRange("authority", axis, new) then
+          atLimit()
+        elseif new > own.authority * RAISE_MAX then
+          if a.authority > own.authority then
+            why(string.format(T.whyAuthorityMaxFmt, percentOff(a.authority, own.authority)))
+          else
+            atLimit()
+          end
+        else
+          change(string.format(T.actAuthorityFmt, name, a.authority, new), "authority", a.authority, new)
+        end
+      elseif own.lowered then
+        why(string.format(T.whyBrakeFmt, rebound))
+        why(T.whyLowered)
+      else
+        local newP = math.max(round(a.P * STEP_UP), a.P + 1)
+        why(string.format(T.whyBrakeFmt, rebound))
         if not inRange("P", axis, newP) then
           atLimit()
-        elseif newP > math.floor(pilotP * P_RAISE_MAX) then
+        elseif newP > math.floor(own.P * RAISE_MAX) then
           -- Already raised as far as this page goes; a P of 0 or 1 gets no raise
-          if a.P > pilotP and pilotP > 0 then
-            why(string.format(T.whyPMaxFmt, round((a.P / pilotP - 1) * 100)))
+          if a.P > own.P and own.P > 0 then
+            why(string.format(T.whyPMaxFmt, percentOff(a.P, own.P)))
           else
             atLimit()
           end
         else
           change(string.format(T.actPFmt, name, a.P, newP), "P", a.P, newP)
-          why(string.format(T.whyBrakeFmt, rebound))
         end
       end
     end
   end
 
-  -- Least important last: a fact, no action
-  if ffJudged(a) then
-    local lo, hi = a.thrBands[1], a.thrBands[3]
-    if lo.count >= BAND_MIN_COUNT and hi.count >= BAND_MIN_COUNT and lo.gain > 0 and hi.gain > 0 then
-      local spread = math.max(lo.gain, hi.gain) / math.min(lo.gain, hi.gain)
-      if spread >= THROTTLE_SPREAD then
-        why(string.format(hi.gain > lo.gain and T.whyThrHighFmt or T.whyThrLowFmt, round((spread - 1) * 100)))
+  -- Stick: what the gyro takes of it in a turn
+  local stick
+  local uneven = false
+  if a.turnCount < TURN_MIN_COUNT then
+    stick = percentDone(a.turnCount, TURN_MIN_COUNT)
+  else
+    local loss = round(a.stickLoss * 100)
+    stick = string.format(T.stickLossFmt, loss)
+    if a.stickLoss >= STICK_LOSS_BAD then
+      local turn = round(a.turnRate / STICK_RATE_STEP) * STICK_RATE_STEP
+      local new = round(STICK_RATE_FIRST * turn / STICK_RATE_STEP) * STICK_RATE_STEP
+      if a.stickRate >= STICK_RATE_SLACK * new then new = turn end
+      if a.turnCorr < TURN_MIN_CORR then
+        stick = T.uneven
+        uneven = true
+      elseif a.stickRate < STICK_RATE_SLACK * new and inRange("stickRate", axis, turn) then
+        change(string.format(T.actStickFmt, name), "stickRate", a.stickRate, new)
+        why(string.format(T.whyStickFmt, loss))
       end
     end
   end
 
-  if #actions == 0 then
+  if #actions == 0 and #whys == 0 then
+    if a.turnCount < TURN_MIN_COUNT or a.releases < STOPS_MIN or steady < STEADY_MIN then
+      act(axis == AXIS_ROLL and T.actFlyRoll or axis == AXIS_PITCH and T.actFlyPitch or T.actFlyYaw)
+      why(T.whyMore)
+    else
+      act(T.actNone)
+      why(uneven and T.whyUneven or T.whyOk)
+    end
+  elseif #actions == 0 then
     act(T.actNone)
-    if #whys == 0 then why(T.whyOk) end
   end
 
-  return response, stops
+  return stick, stops, wobble
 end
 
 -- Painted layout below the form (the header and Axis selector are form
@@ -536,9 +486,8 @@ local function open(opts)
   -- tune (the tune the advice is for) are what Apply writes and checks.
   -- flownPid, flownRate: the profiles the newest flight names, nil when it does not
   -- name them. Apply holds the FC to these.
-  local view = {data = "-", response = "-", stops = "-", actions = {}, whys = {}, layout = nil,
-    axis = nil, changes = {}, tune = {}, flownPid = nil, flownRate = nil,
-    throwConfig = 0, axisConfig = 0}
+  local view = {data = "-", stick = "-", stops = "-", wobble = "-", actions = {}, whys = {}, layout = nil,
+    axis = nil, changes = {}, tune = {}, hash = 0, flownPid = nil, flownRate = nil}
 
   -- Apply state. applying is set from the press until the wakeup handler
   -- takes applyResult (true, or the error text) set by the MSP callbacks;
@@ -560,7 +509,7 @@ local function open(opts)
   end
 
   local function showOnly(text)
-    view.data, view.response, view.stops = text, "-", "-"
+    view.data, view.stick, view.stops, view.wobble = text, "-", "-", "-"
     clearList(view.actions)
     clearList(view.whys)
     clearList(view.changes)
@@ -600,19 +549,17 @@ local function open(opts)
     clearList(whys)
     clearList(view.changes)
     view.flownPid, view.flownRate = nil, nil
-    local pilotP = ownValue(axis, "P", a.P)
-    -- The pilot's own F and RC Rate on this axis, followed back the same way (rfsuite #2788)
     local own = {
-      F = ownValue(axis, "F", a.F),
-      rcRate = ownValue(axis, "rcRate", a.rcRate),
+      P = ownValue(axis, "P", a.P),
+      authority = ownValue(axis, "authority", a.authority),
+      lowered = tuneHistory.wasLowered(changeLog and changeLog[axis .. "|P"] or NO_ROWS, axis, "P", a.P),
     }
-    view.response, view.stops = advise(a, axis, AXES[selected][1], pilotP, actions, whys, view.changes, own)
+    view.stick, view.stops, view.wobble = advise(a, axis, AXES[selected][1], own, actions, whys, view.changes)
     view.axis = axis
     for _, k in ipairs(tuneHistory.TUNE_KEYS) do view.tune[k] = a[k] end
+    view.hash = a.hash
     local newestFlight = flights[#flights]
     local newest = newestFlight and newestFlight.axes and newestFlight.axes[axis]
-    view.throwConfig = newest and (newest.throwConfig or 0) or 0
-    view.axisConfig = newest and (newest.axisConfig or 0) or 0
     clearList(view.actions)
     clearList(view.whys)
     if applied[axis] then
@@ -678,16 +625,16 @@ local function open(opts)
     render()
   end
 
-  -- reason true is the FC's MSP error reply, the only answer that means the
-  -- firmware lacks the command. Any other reason is the link: the saved
-  -- flights do not need it.
+  -- reason true is the FC's MSP error reply: firmware without the command.
+  -- refused is a layout this suite does not know: firmware that measured
+  -- RATE. Any other reason is the link: the saved flights do not need it.
   local function onProbeData()
     probing = false
   end
 
-  local function onProbeError(reason)
+  local function onProbeError(reason, refused)
     probing = false
-    if disposed or reason ~= true then return end
+    if disposed or (reason ~= true and not refused) then return end
     unsupported = true
     render()
   end
@@ -899,21 +846,17 @@ local function open(opts)
         bus.publish("msp.request", msg)
       end)
     end
-    -- Throws and the PID axis settings are part of the tune too (firmware tune
-    -- identity). A flight saved with them must still match, when the history carries them.
-    if applying.throwConfig and applying.throwConfig > 0 then
-      checkProfiles(T.errWrite, T.errSwitched, function()
-        bus.publish("msp.request", baseModeConfig.buildReadMessage(function(base)
-          if disposed or not applying or applyResult ~= nil then return end
-          local tc, ac = baseModeConfig.configKeys(base)
-          if not tc then finish(T.errRead) return end
-          if tc ~= applying.throwConfig or ac ~= applying.axisConfig then finish(T.errChanged) return end
-          writeNext(1, 1)
-        end, function() finish(T.errRead) end))
-      end)
-    else
-      writeNext(1, 1)
-    end
+    -- Every other setting that acts on the axis (throw, expo, master gain...) must be as flown
+    -- too. The FC says so itself: with its statistics cleared after the capture it answers with
+    -- the hash of the active tune.
+    checkProfiles(T.errRead, T.errChanged, function()
+      bus.publish("msp.request", tuneAdvisor.buildReadMessage(axis, function(reply)
+        if disposed or not applying or applyResult ~= nil then return end
+        if reply.axis ~= axis then finish(T.errRead) return end
+        if not IS_SIM and reply.a.hash ~= applying.hash then finish(T.errChanged) return end
+        writeNext(1, 1)
+      end, function() finish(T.errRead) end))
+    end)
   end
 
   local function apply()
@@ -926,7 +869,7 @@ local function open(opts)
     -- does not name are the active ones, as before. linkPid and linkRate are the
     -- telemetry's, which must not change while the Apply runs.
     applying = {axis = view.axis, tune = tune, changes = changes, data = {},
-      throwConfig = view.throwConfig, axisConfig = view.axisConfig,
+      hash = view.hash,
       pidProfile = view.flownPid or link.pidProfile, rateProfile = view.flownRate or link.rateProfile,
       linkPid = link.pidProfile, linkRate = link.rateProfile}
     applyResult = nil
@@ -1049,8 +992,9 @@ local function open(opts)
     end
 
     pair(T.data, view.data)
-    pair(T.response, view.response)
+    pair(T.wobble, view.wobble)
     pair(T.stops, view.stops)
+    pair(T.stick, view.stick)
     -- Compact screens: Changes shows the reasons too, as far as they fit
     -- (paint marks the rest with "..."); Why shows only the reasons, in full.
     if not compact or showing == SECTION_CHANGES then

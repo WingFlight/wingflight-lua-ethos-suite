@@ -9000,13 +9000,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 18
-        },
-        "stick_rate": {
-          "english": "DAMPED stick rate",
-          "translation": "DAMPED stick rate",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 17
         }
       },
       "gain_curves": {
@@ -9413,13 +9406,6 @@
           "max_length": 24,
           "reverse_text": false
         },
-        "response": {
-          "english": "Response",
-          "translation": "Response",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 8
-        },
         "stops": {
           "english": "Stops",
           "translation": "Stops",
@@ -9469,27 +9455,6 @@
           "reverse_text": false,
           "max_length": 19
         },
-        "resp_fast_fmt": {
-          "english": "%d%% faster than asked",
-          "translation": "%d%% faster than asked",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 22
-        },
-        "resp_slow_fmt": {
-          "english": "%d%% slower than asked",
-          "translation": "%d%% slower than asked",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 22
-        },
-        "resp_ok": {
-          "english": "Matches the stick",
-          "translation": "Matches the stick",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 17
-        },
         "stops_more_fmt": {
           "english": "Needs more stops (%d/%d)",
           "translation": "Needs more stops (%d/%d)",
@@ -9505,46 +9470,25 @@
           "max_length": 16
         },
         "act_fly_roll": {
-          "english": "Fly rolls in RATE mode, centre the stick after each",
-          "translation": "Fly rolls in RATE mode, centre the stick after each",
+          "english": "Fly rolls in DAMPED, centre the stick after each, then fly straight",
+          "translation": "Fly rolls in DAMPED, centre the stick after each, then fly straight",
           "needs_translation": true,
-          "max_length": 51,
-          "reverse_text": false
+          "reverse_text": false,
+          "max_length": 67
         },
         "act_fly_pitch": {
-          "english": "Fly pitch inputs in RATE mode, centre the stick after each",
-          "translation": "Fly pitch inputs in RATE mode, centre the stick after each",
+          "english": "Fly pitch inputs in DAMPED, centre the stick after each, then fly straight",
+          "translation": "Fly pitch inputs in DAMPED, centre the stick after each, then fly straight",
           "needs_translation": true,
-          "max_length": 58,
-          "reverse_text": false
+          "reverse_text": false,
+          "max_length": 74
         },
         "act_fly_yaw": {
-          "english": "Fly rudder inputs in RATE mode, centre the stick after each",
-          "translation": "Fly rudder inputs in RATE mode, centre the stick after each",
-          "needs_translation": true,
-          "max_length": 59,
-          "reverse_text": false
-        },
-        "act_f_fmt": {
-          "english": "PIDs > %s > F:  %d -> %d",
-          "translation": "PIDs > %s > F:  %d -> %d",
+          "english": "Fly rudder inputs in DAMPED, centre the stick after each, then fly straight",
+          "translation": "Fly rudder inputs in DAMPED, centre the stick after each, then fly straight",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 24
-        },
-        "act_rate_fmt": {
-          "english": "Rates > %s > Rate °/s:  %d -> %d",
-          "translation": "Rates > %s > Rate °/s:  %d -> %d",
-          "needs_translation": true,
-          "max_length": 32,
-          "reverse_text": false
-        },
-        "act_relax_fmt": {
-          "english": "Flight Feel > %s > Relax:  %d -> %d",
-          "translation": "Flight Feel > %s > Relax:  %d -> %d",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 35
+          "max_length": 75
         },
         "act_p_fmt": {
           "english": "PIDs > %s > P:  %d -> %d",
@@ -9561,11 +9505,11 @@
           "reverse_text": false
         },
         "why_more": {
-          "english": "Each flight in RATE mode is saved when you disarm.",
-          "translation": "Each flight in RATE mode is saved when you disarm.",
+          "english": "Each flight in DAMPED is saved when you disarm.",
+          "translation": "Each flight in DAMPED is saved when you disarm.",
           "needs_translation": true,
-          "max_length": 50,
-          "reverse_text": false
+          "reverse_text": false,
+          "max_length": 47
         },
         "why_uneven": {
           "english": "The response varies too much to judge. Common in 3D.",
@@ -9574,75 +9518,19 @@
           "reverse_text": false,
           "max_length": 52
         },
-        "why_fast": {
-          "english": "The model turns faster than the stick asks for.",
-          "translation": "The model turns faster than the stick asks for.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 47
-        },
-        "why_slow": {
-          "english": "The model turns slower than the stick asks for.",
-          "translation": "The model turns slower than the stick asks for.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 47
-        },
-        "why_keep_feel": {
-          "english": "Changing F and Rate together keeps the stick feel.",
-          "translation": "Changing F and Rate together keeps the stick feel.",
-          "needs_translation": true,
-          "max_length": 50,
-          "reverse_text": false
-        },
-        "why_full_fmt": {
-          "english": "Full stick asks %d deg/s but the model tops out at %d.",
-          "translation": "Full stick asks %d deg/s but the model tops out at %d.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 54
-        },
-        "why_thr_high_fmt": {
-          "english": "It turns %d%% faster at high throttle than at low.",
-          "translation": "It turns %d%% faster at high throttle than at low.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 50
-        },
-        "why_thr_low_fmt": {
-          "english": "It turns %d%% faster at low throttle than at high.",
-          "translation": "It turns %d%% faster at low throttle than at high.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 50
-        },
-        "why_relax": {
-          "english": "After a stop, the I-term pushes the model back.",
-          "translation": "After a stop, the I-term pushes the model back.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 47
-        },
-        "why_fix_f_fmt": {
-          "english": "Stops bounce back %d%%. Fix F first, then check again.",
-          "translation": "Stops bounce back %d%%. Fix F first, then check again.",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 54
-        },
         "why_brake_fmt": {
-          "english": "Stops bounce back %d%%. More P brakes them (or add B).",
-          "translation": "Stops bounce back %d%%. More P brakes them (or add B).",
+          "english": "Stops bounce back %d%%. More P damps them.",
+          "translation": "Stops bounce back %d%%. More P damps them.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 54
+          "max_length": 42
         },
         "why_ok": {
-          "english": "The model answers the stick as asked.",
-          "translation": "The model answers the stick as asked.",
+          "english": "The gyro damps well and leaves the stick free.",
+          "translation": "The gyro damps well and leaves the stick free.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 37
+          "max_length": 46
         },
         "why_limit": {
           "english": "The change needed goes past a setting's limit.",
@@ -9657,34 +9545,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 58
-        },
-        "why_f_below_fmt": {
-          "english": "F is already %d%% below your setting. Set it on PIDs to go further.",
-          "translation": "F já está %d%% abaixo do seu ajuste. Para ir além, ajuste em PIDs.",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 67
-        },
-        "why_f_above_fmt": {
-          "english": "F is already %d%% above your setting. Set it on PIDs to go further.",
-          "translation": "F já está %d%% acima do seu ajuste. Para ir além, ajuste em PIDs.",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 67
-        },
-        "why_rates_below_fmt": {
-          "english": "Rate is already %d%% below your setting. Set it on Rates to go further.",
-          "translation": "Rate is already %d%% below your setting. Set it on Rates to go further.",
-          "needs_translation": true,
-          "max_length": 71,
-          "reverse_text": false
-        },
-        "why_rates_above_fmt": {
-          "english": "Rate is already %d%% above your setting. Set it on Rates to go further.",
-          "translation": "Rate is already %d%% above your setting. Set it on Rates to go further.",
-          "needs_translation": true,
-          "max_length": 71,
-          "reverse_text": false
         },
         "data_flights_fmt": {
           "english": "%dm %02ds, %d/%d flights",
@@ -9778,18 +9638,18 @@
           "max_length": 95
         },
         "err_save": {
-          "english": "Saving was not confirmed. The changes are active and may already be stored: restart the flight controller, then check PIDs, Rates and Flight Feel.",
-          "translation": "Gravação não confirmada. As alterações estão ativas e talvez já gravadas: reinicie a controladora de voo e confira PIDs, Taxa e Flight Feel.",
-          "needs_translation": false,
-          "reverse_text": false,
-          "max_length": 146
-        },
-        "err_verify": {
-          "english": "Saved, but reading back did not confirm it. Check the settings on PIDs, Rates and Flight Feel.",
-          "translation": "Saved, but reading back did not confirm it. Check the settings on PIDs, Rates and Flight Feel.",
+          "english": "Saving was not confirmed. The changes are active and may already be stored: restart the flight controller, then check PIDs and Axis Feel.",
+          "translation": "Saving was not confirmed. The changes are active and may already be stored: restart the flight controller, then check PIDs and Axis Feel.",
           "needs_translation": true,
           "reverse_text": false,
-          "max_length": 94
+          "max_length": 137
+        },
+        "err_verify": {
+          "english": "Saved, but reading back did not confirm it. Check the settings on PIDs and Axis Feel.",
+          "translation": "Saved, but reading back did not confirm it. Check the settings on PIDs and Axis Feel.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 85
         },
         "err_switched": {
           "english": "The PID or rate profile changed while writing. Nothing was saved: restart the flight controller to undo any part already sent.",
@@ -9832,6 +9692,111 @@
           "needs_translation": false,
           "reverse_text": false,
           "max_length": 42
+        },
+        "stick": {
+          "english": "Stick",
+          "translation": "Stick",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 5
+        },
+        "wobble": {
+          "english": "Wobble",
+          "translation": "Wobble",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 6
+        },
+        "wobble_none": {
+          "english": "None",
+          "translation": "None",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 4
+        },
+        "wobble_fmt": {
+          "english": "%d%% of the time, %d Hz",
+          "translation": "%d%% of the time, %d Hz",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 23
+        },
+        "stick_loss_fmt": {
+          "english": "Gyro takes %d%% in turns",
+          "translation": "Gyro takes %d%% in turns",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 24
+        },
+        "act_d_fmt": {
+          "english": "PIDs > %s > D:  %d -> %d",
+          "translation": "PIDs > %s > D:  %d -> %d",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 24
+        },
+        "act_authority_fmt": {
+          "english": "Axis Feel > %s > Gyro authority:  %d -> %d",
+          "translation": "Axis Feel > %s > Gyro authority:  %d -> %d",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 42
+        },
+        "act_stick_fmt": {
+          "english": "%s: match the gyro to how fast the model turns",
+          "translation": "%s: match the gyro to how fast the model turns",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 46
+        },
+        "why_wobble_fmt": {
+          "english": "It swings at %d Hz with the stick held still: too much gain.",
+          "translation": "It swings at %d Hz with the stick held still: too much gain.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 60
+        },
+        "why_wobble_high": {
+          "english": "It wobbles most at high throttle.",
+          "translation": "It wobbles most at high throttle.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 33
+        },
+        "why_p_min_fmt": {
+          "english": "P is already %d%% below your setting. Check for slop or flutter.",
+          "translation": "P is already %d%% below your setting. Check for slop or flutter.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 64
+        },
+        "why_capped_fmt": {
+          "english": "Stops bounce back %d%% with the gyro at its limit.",
+          "translation": "Stops bounce back %d%% with the gyro at its limit.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 50
+        },
+        "why_lowered": {
+          "english": "P was lowered for a wobble, so it stays. Check the mechanics.",
+          "translation": "P was lowered for a wobble, so it stays. Check the mechanics.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 61
+        },
+        "why_stick_fmt": {
+          "english": "The gyro works against %d%% of your stick in turns.",
+          "translation": "The gyro works against %d%% of your stick in turns.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 51
+        },
+        "why_authority_max_fmt": {
+          "english": "Gyro authority is already %d%% above your setting. Check the mechanics.",
+          "translation": "Gyro authority is already %d%% above your setting. Check the mechanics.",
+          "needs_translation": true,
+          "reverse_text": false,
+          "max_length": 71
         }
       },
       "setup_wizard": {

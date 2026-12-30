@@ -87,7 +87,7 @@
 -- pendingMspRequests below.
 
 local bus, settingsStore, debugLog, mspCommon, mspTransportSelect, Scheduler,
-      telemetrySensors, mspQueue, session, logging, audioEvents, audioSwitches,
+      telemetrySensors, mspQueue, session, logging, tuneHistory, audioEvents, audioSwitches,
       statusToasts, scheduler, overrideKeepalive, taskWatchdog, watchdog
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
@@ -244,6 +244,7 @@ end
 -- model switch and watchdog revival. Each reads the module as it is then.
 local function runSession() session.wakeup(mspQueue, protocol, transport, simSensors) end
 local function runLogging() logging.wakeup(protocol) end
+local function runTuneHistory() tuneHistory.wakeup() end
 local function runAudioEvents() audioEvents.wakeup() end
 local function runAudioSwitches() audioSwitches.wakeup(protocol) end
 local function runStatusToasts() statusToasts.wakeup() end
@@ -254,9 +255,8 @@ local function registerSubtasks()
   scheduler:add("transport_recheck", TRANSPORT_RECHECK_INTERVAL, checkTransportChange)
   scheduler:add("session", 0.05, runSession)
   scheduler:add("logging", 0.25, runLogging)
-  -- tasks/tune_history.lua is not loaded while the Tune Advisor is off the
-  -- menu: the firmware no longer measures flights for it to read. It needs a
-  -- load step and a 0.5 s job here again when that page comes back.
+  -- Its waits are timed: "session.update" alone may not come again in time
+  scheduler:add("tune_history", 0.5, runTuneHistory)
   scheduler:add("audio_events", 0.25, runAudioEvents)
   scheduler:add("audio_switches", 0.25, runAudioSwitches)
   -- FC alerts as system toasts (Ethos 26.2+); does nothing without system.toast
@@ -375,6 +375,10 @@ local loadSteps = {
   end,
   function()
     logging = assert(loadfile("tasks/logging.lua"))(bus, settingsStore, debugLog)
+  end,
+  function()
+    -- Follows "session.update"; registerSubtasks() clocks its timed waits
+    tuneHistory = assert(loadfile("tasks/tune_history.lua"))(bus)
   end,
   function()
     audioEvents = assert(loadfile("tasks/audio_events.lua"))(bus, settingsStore)
@@ -551,7 +555,7 @@ local function unloadTask()
   if bus and bus.detachCapture then bus.detachCapture(capturedSubscriptions, capturedKeys) end
   for i = #pendingMspRequests, 1, -1 do pendingMspRequests[i] = nil end
   debugLog, mspCommon, mspTransportSelect, Scheduler, telemetrySensors, mspQueue = nil, nil, nil, nil, nil, nil
-  session, logging, audioEvents, audioSwitches, statusToasts = nil, nil, nil, nil, nil
+  session, logging, tuneHistory, audioEvents, audioSwitches, statusToasts = nil, nil, nil, nil, nil, nil
   scheduler, overrideKeepalive, taskWatchdog, watchdog, simSensors, stackProbe = nil, nil, nil, nil, nil, nil
   transport, protocol, moduleNumber = nil, nil, nil
   lastTaskStatusAt, lastMemoryLogAt = nil, nil

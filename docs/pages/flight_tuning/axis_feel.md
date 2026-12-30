@@ -26,7 +26,6 @@ firmware refuses the write then as well.
 | Setting | What it does |
 | --- | --- |
 | Gyro authority (Roll / Pitch / Yaw) | In DAMPED, caps how far the gyro may move the surfaces, as a percentage of full surface travel, 5-100 % (default 40). Lower lets the model rotate more freely with the gyro only damping; 100 leaves the damping uncapped. |
-| DAMPED stick rate (Roll / Pitch / Yaw) | How fast the model turns on this axis at full stick in DAMPED, 0-2000 °/s (default 0, off: all rotation is damped). The gyro and the DAMPED lock leave a steady rotation with the stick alone up to this rate, less at part stick, and still damp gusts, faster rotation and rotation against the stick. It does not make the model turn at this rate. Read the steady rate at full stick from a log and start at about half of it: too high ignores gusts in the direction of the stick. |
 | I-term stick limit (Roll / Pitch / Yaw) | The stick deflection beyond which the I-term stops building, 0-100 % (default 0, off). It has no effect in DAMPED or ANGLE. |
 | DAMPED lock: Strength | How strongly DAMPED pulls the model back to its held attitude when the sticks are centred, with a capped surface correction, 0-100 % (default 0, off: plain DAMPED). Higher locks in more. Adjustment function 126 (*DAMPED Lock*) changes it in flight. |
 
@@ -39,8 +38,8 @@ Set leak, relax and deadband in Configurator. Saving here preserves them. In con
 - The DAMPED lock needs firmware that sends `MSP2_WING_BASE_MODE_CONFIG` payload version 5
   ([wingflight-firmware#324](https://github.com/WingFlight/wingflight-firmware/pull/324)). On older
   firmware the strength is greyed out and Save writes the older 9-byte payload.
-- The DAMPED stick rate needs firmware newer than 0.0.47. On older firmware it is greyed out and Save
-  leaves it out of the payload.
+- The PID profile also holds how fast the model turns at full stick (`damped_stick_rate`), which this page
+  does not show. The [Tune Advisor](tune_advisor.md) measures and sets it, and Save here writes it back unchanged.
 - The same MSP message carries the rate profile's throws, which are edited on [Rates](rates.md).
   Save writes them back unchanged. The flight controller clamps values and applies them at once, and
   Save commits them with `MSP_EEPROM_WRITE`.

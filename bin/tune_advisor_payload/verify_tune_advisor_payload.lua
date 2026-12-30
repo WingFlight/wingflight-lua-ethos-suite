@@ -6,14 +6,10 @@
 --
 -- What it drives: the real src/wfsuite/lib/msp_tune_advisor.lua, through the message
 -- its read builder returns, so the reply goes through processReply exactly as the
--- transport hands it over. The replies are the simulator's own 48-byte reply (payload
--- version 2), replies packed here with string.pack from the firmware's layouts (msp.c,
--- MSP2_WING_TUNE_ADVISOR: version 2, and the 65-byte version 1 of snapshots 0.0.32 to
--- 0.0.38) so the codec is checked against the firmware's byte order and not against
--- itself, and variants of them.
---
--- Against unpatched master the version-3, short and long replies reach onData as
--- decoded numbers; the checks for those go red.
+-- transport hands it over. The replies are the simulator's own 41-byte reply (payload
+-- version 3), replies packed here with string.pack from the firmware's layout (msp.c,
+-- MSP2_WING_TUNE_ADVISOR) so the codec is checked against the firmware's byte order and
+-- not against itself, and variants of them.
 
 local function scriptDir()
   local src = debug.getinfo(1, "S").source
@@ -86,7 +82,7 @@ local function deliver(buf)
   return got
 end
 
--- The simulator reply for axis 1: the firmware's 48-byte layout, version 2.
+-- The simulator reply for axis 1: the firmware's 41-byte layout, version 3.
 local sim = tuneAdvisor.buildReadMessage(1, function() end, function() end).simulatorResponse
 
 local function bytes(packed)
@@ -97,89 +93,47 @@ end
 
 local function near(x, y) return x ~= nil and math.abs(x - y) < 1e-9 end
 
--- The firmware's layouts, field by field (msp.c, MSP2_WING_TUNE_ADVISOR)
-local LAYOUT_V2 = "<" ..
+-- The firmware's layout, field by field (msp.c, MSP2_WING_TUNE_ADVISOR)
+local LAYOUT = "<" ..
   "B B H" ..          -- version, flags (bits 0-1 axis, bit 2 collecting), seconds
-  "I4 B B" ..         -- P | F << 10 | B << 20, iterm relax, rc rate
-  "H B b B" ..        -- ffCount, ffGain x64, ffCorr x100, ffLagMs
-  "BH BH BH" ..       -- setpoint bands: gain x64, count
-  "BH BH BH" ..       -- throttle bands
-  "H H B B" ..        -- fullCount, fullSatCount, fullRatio x100, fullMaxRate / 10
-  "H H B B B h"       -- releases, bigRebounds, meanRebound x100, meanOvershoot x64, meanCounter x100, meanIterm x1000
-local LAYOUT_V1 = "<" ..
-  "B B H B" ..        -- version, collecting, seconds, axis
-  "H H H B B" ..      -- P, F, B, iterm relax, rc rate
-  "H h h H" ..        -- ffCount, ffGain, ffCorr (x1000), ffLagMs
-  "hH hH hH" ..       -- setpoint bands
-  "hH hH hH" ..       -- throttle bands
-  "H H h H" ..        -- fullCount, fullSatCount, fullRatio, fullMaxRate
-  "H H h h h h"       -- releases, bigRebounds, meanRebound, meanOvershoot, meanCounter, meanIterm
+  "H H H B H" ..      -- tune hash, P, D, gyro authority, stick rate
+  "H H b B B" ..      -- turnCount, turnRate, turnCorr x100, turnLagMs, stickLoss x100
+  "H H H B B" ..      -- releases, bigRebounds, cappedStops, meanRebound x100, meanCounter x100
+  "HH HH HH B"        -- steady and wobble samples by throttle, wobbleHz x10
 
-print("the firmware's 48-byte reply, payload version 2")
+print("the firmware's 41-byte reply, payload version 3")
 do
-  check("the layout is 48 bytes, within one CRSF frame", string.packsize(LAYOUT_V2) == 48,
-    "packsize " .. string.packsize(LAYOUT_V2))
-  check("the simulator reply is 48 bytes", #sim == 48, "length " .. #sim)
+  check("the layout is 41 bytes, within one CRSF frame", string.packsize(LAYOUT) == 41,
+    "packsize " .. string.packsize(LAYOUT))
+  check("the simulator reply is 41 bytes", #sim == 41, "length " .. #sim)
   local got = deliver(copy(sim))
   check("it decodes and reaches onData", got.data ~= nil and got.errors == 0,
     "errors " .. got.errors .. ", reason " .. tostring(got.reason))
   check("a reply that decodes is not a refusal", got.refused == nil,
     "refused " .. tostring(got.refused))
   check("the simulator's tune comes back", got.data ~= nil and got.data.axis == 1 and got.data.a.P == 105
-    and got.data.a.F == 65 and got.data.a.B == 35 and got.data.a.relax == 5 and got.data.a.rcRate == 18,
-    got.data and ("P " .. got.data.a.P .. " F " .. got.data.a.F .. " B " .. got.data.a.B))
+    and got.data.a.D == 0 and got.data.a.authority == 40 and got.data.a.stickRate == 0)
 end
 
-print("a version 2 reply packed from the firmware's layout decodes field by field")
+print("a reply packed from the firmware's layout decodes field by field")
 do
-  local packed = string.pack(LAYOUT_V2,
-    2, 1 + 4, 300,                             -- version 2; pitch (axis 1), collecting
-    196 + 150 * 1024 + 25 * 1024 * 1024, 7, 40,
-    1500, 98, -50, 90,                         -- ffGain 98/64, ffCorr -0.50
-    97, 1341, 99, 163, 66, 50,
-    79, 385, 99, 763, 111, 356,
-    87, 25, 38, 40,                            -- fullRatio 0.38, fullMaxRate 400
-    35, 18, 15, 94, 2, -42)                    -- meanIterm -0.042
-  local got = deliver(bytes(packed))
+  local got = deliver(bytes(string.pack(LAYOUT,
+    3, 1 + 4, 300,                             -- pitch (axis 1), collecting
+    51234, 196, 25, 60, 420,
+    1500, 385, -50, 90, 31,
+    35, 18, 7, 15, 6,
+    1210, 11, 2630, 22, 840, 333, 52)))
   local d = got.data
   local a = d and d.a or {}
   check("it decodes", d ~= nil, tostring(got.reason))
-  check("flags: axis and collecting", d ~= nil and d.axis == 2 and d.collecting == true,
-    d and ("axis " .. d.axis))
-  check("the packed gains: P, F, B", a.P == 196 and a.F == 150 and a.B == 25,
-    tostring(a.P) .. "/" .. tostring(a.F) .. "/" .. tostring(a.B))
-  check("the rest of the tune", a.relax == 7 and a.rcRate == 40)
-  check("feed-forward: count, gain, correlation, lag", a.ffCount == 1500 and near(a.ffGain, 98 / 64)
-    and near(a.ffCorr, -0.5) and a.ffLagMs == 90, tostring(a.ffGain) .. " " .. tostring(a.ffCorr))
-  check("bands: gain x64 and count", a.spBands and near(a.spBands[1].gain, 97 / 64)
-    and a.spBands[3].count == 50 and near(a.thrBands[3].gain, 111 / 64) and a.thrBands[2].count == 763)
-  check("full stick", a.fullCount == 87 and a.fullSatCount == 25 and near(a.fullRatio, 0.38)
-    and a.fullMaxRate == 400, tostring(a.fullMaxRate))
-  check("stops", a.releases == 35 and a.bigRebounds == 18 and near(a.meanRebound, 0.15)
-    and near(a.meanOvershoot, 94 / 64) and near(a.meanCounter, 0.02) and near(a.meanIterm, -0.042),
-    tostring(a.meanIterm))
-  check("seconds", d ~= nil and d.seconds == 300)
-end
-
-print("a 65-byte version 1 reply (snapshots 0.0.32 to 0.0.38) is still read")
-do
-  local packed = string.pack(LAYOUT_V1,
-    1, 1, 147, 0,                              -- version 1, collecting, roll
-    105, 65, 35, 5, 18,
-    1491, 1530, 970, 90,
-    1520, 1341, 1540, 163, 1030, 50,
-    1240, 385, 1540, 763, 1730, 356,
-    87, 25, 380, 395,
-    35, 18, 150, 1470, 20, 3)
-  check("the layout is 65 bytes", #packed == 65, "length " .. #packed)
-  local got = deliver(bytes(packed))
-  local d = got.data
-  local a = d and d.a or {}
-  check("it decodes and reaches onData", d ~= nil and got.errors == 0, tostring(got.reason))
-  check("its tune and figures are the reply's", d ~= nil and d.axis == 1 and d.collecting == true
-    and a.P == 105 and a.F == 65 and a.relax == 5 and a.rcRate == 18 and near(a.ffGain, 1.53)
-    and a.fullMaxRate == 395 and near(a.thrBands[3].gain, 1.73) and near(a.meanIterm, 0.003),
-    tostring(a.ffGain))
+  check("flags and seconds", d ~= nil and d.axis == 2 and d.collecting == true and d.seconds == 300)
+  check("the tune", a.hash == 51234 and a.P == 196 and a.D == 25 and a.authority == 60 and a.stickRate == 420)
+  check("the turn", a.turnCount == 1500 and a.turnRate == 385 and near(a.turnCorr, -0.5) and a.turnLagMs == 90
+    and near(a.stickLoss, 0.31), tostring(a.turnCorr))
+  check("stops", a.releases == 35 and a.bigRebounds == 18 and a.cappedStops == 7 and near(a.meanRebound, 0.15)
+    and near(a.meanCounter, 0.06))
+  check("wobble", a.wobBands and a.wobBands[1].steady == 1210 and a.wobBands[1].wobble == 11
+    and a.wobBands[2].steady == 2630 and a.wobBands[3].wobble == 333 and near(a.wobbleHz, 5.2))
 end
 
 -- Every refusal below must be marked as one. The history task reads that flag to tell a
@@ -189,29 +143,21 @@ local function checkRefused(label, got)
     "refused " .. tostring(got.refused))
 end
 
-print("payload version 3 (a layout this suite does not know)")
-do
-  local v3 = copy(sim)
-  v3[1] = 3
-  local got = deliver(v3)
+print("payload version 2 (firmware that measured RATE) and one this suite does not know")
+for _, version in ipairs({2, 4}) do
+  local other = copy(sim)
+  other[1] = version
+  if version == 2 then for i = #other + 1, 48 do other[i] = 0 end end
+  local got = deliver(other)
   check("onData is not called with a decoded record", got.data == nil,
     "decoded version " .. tostring(got.data and got.data.version))
   check("onError is called with the reason", got.errors == 1 and type(got.reason) == "string"
-    and got.reason:find("version 3", 1, true) ~= nil,
+    and got.reason:find("version " .. version, 1, true) ~= nil,
     "errors " .. got.errors .. ", reason " .. tostring(got.reason))
-  checkRefused("version 3", got)
+  checkRefused("version " .. version, got)
 end
 
-print("version 1 with the version 2 length (48 bytes)")
-do
-  local mixed = copy(sim)
-  mixed[1] = 1
-  local got = deliver(mixed)
-  check("onData is not called", got.data == nil)
-  checkRefused("version 1, 48 bytes", got)
-end
-
-print("a truncated reply (47 bytes)")
+print("a truncated reply (40 bytes)")
 do
   local short = copy(sim)
   short[#short] = nil
@@ -223,7 +169,7 @@ do
   checkRefused("truncated", got)
 end
 
-print("a longer reply (49 bytes)")
+print("a longer reply (42 bytes)")
 do
   local long = copy(sim)
   long[#long + 1] = 0
@@ -236,11 +182,11 @@ end
 
 print("what the statistics were measured on (axis 3)")
 do
-  local f = tuneAdvisor.decodeFlown({2, 3 + 4, 0x2C, 0x01, 2, 4})
+  local f = tuneAdvisor.decodeFlown({3, 3 + 4, 0x2C, 0x01, 2, 4})
   check("it decodes", f ~= nil and f.seconds == 300 and f.pidProfile == 2 and f.rateProfile == 4)
   check("an axis reply, another version, another axis and an empty reply are not it",
-    tuneAdvisor.decodeFlown(sim) == nil and tuneAdvisor.decodeFlown({1, 3, 0, 0, 1, 1}) == nil
-    and tuneAdvisor.decodeFlown({2, 2, 0, 0, 1, 1}) == nil and tuneAdvisor.decodeFlown({}) == nil)
+    tuneAdvisor.decodeFlown(sim) == nil and tuneAdvisor.decodeFlown({2, 3, 0, 0, 1, 1}) == nil
+    and tuneAdvisor.decodeFlown({3, 2, 0, 0, 1, 1}) == nil and tuneAdvisor.decodeFlown({}) == nil)
   local data, reason
   local msg = tuneAdvisor.buildFlownMessage(function(d) data = d end, function(r) reason = r end)
   msg.processReply(msg, msg.simulatorResponse)
