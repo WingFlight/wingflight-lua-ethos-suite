@@ -130,18 +130,15 @@ local FLIGHT_MODE_PRIORITY = {
   {bit = 5, file = "atthold.wav"},      -- ATTHOLD_MODE_BIT
   {bit = 1, file = "angle.wav"},        -- ANGLE_MODE_BIT
   {bit = 3, file = "trainer.wav"},      -- TRAINER_MODE_BIT
-  {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT
+  {bit = 15, file = "rate.wav"},        -- RATE_MODE_BIT, only set by older firmware
 }
 
 -- Bits deliberately left out of FLIGHT_MODE_PRIORITY:
 -- * INFLIGHT (8) is the firmware's "are we flying" latch, not a pilot mode;
 --   it never appears in the table, so it can't change the spoken mode (it
 --   used to re-trigger a callout of the unchanged mode at takeoff/landing).
--- * TRIM_CAPTURE (11) only says the TRIM CAPTURE switch is on: holding it
---   asks for a capture, it is not a mode the model flies in. The result is
---   called out from the FC's capture state instead ("Trim captured", "Trim
---   saved" for a capture made disarmed and saved, "Trim not captured" /
---   "Trim not saved" or "Trim capture unavailable", announceTrimCapture()).
+-- * TRIM_CAPTURE (11) was only a request for a trim capture, never a mode the
+--   model flies in; newer firmware never sets it.
 -- * Bit 14 is reserved (was TRADITIONAL, retired); DAMPED is the fallback
 --   when no higher-priority mode or RATE applies.
 --
@@ -287,7 +284,8 @@ local TELEMETRY_OK_SOUNDS = {
   {"events", "alerts/telemetryok.wav"},
 }
 -- A flight's Tune Advisor data written to the radio (tasks/tune_history.lua
--- publishes "tune_history.saved"). Until then it is only in the flight
+-- publishes "tune_history.saved"; not run while the Tune Advisor is off
+-- the menu, app/menu_data.lua). Until then it is only in the flight
 -- controller's RAM, so this is the pilot's cue that the pack can come out.
 local TUNE_SAVED_SOUNDS = {
   {"events", "alerts/tunesaved.wav"},
@@ -589,8 +587,7 @@ local function announceFlightMode()
   last = effectiveFlightMode(last, lastBlocked)
 
   -- Only speak when what would be said actually changes, not on every flag
-  -- change (e.g. Angle toggled underneath Manual, or the Trim Capture switch,
-  -- which is not in FLIGHT_MODE_PRIORITY).
+  -- change (e.g. Angle toggled underneath Manual).
   local file = flightModeFile(value)
   local unavailable = blocked ~= 0
   local spoken = file ~= flightModeFile(last) or unavailable ~= (lastBlocked ~= 0)
@@ -679,42 +676,6 @@ local function announceSystemAlerts(now)
         end
       end
     end
-  end
-end
-
--- Trim Capture: a successful in-flight radio trim capture (CAPTURING or IDLE ->
--- CAPTURED), a capture abandoned because the switch, mode or link no longer
--- allowed it (CAPTURING -> IDLE), or a switch request the FC dropped because a
--- capture was not allowed at all, e.g. in RATE or on the ground (-> REFUSED;
--- older firmware drops it without reporting, and nothing is said). The trim
--- stays in the flight controller's RAM until a restart. See
--- wingflight-firmware's flight/trim_capture.c.
--- Whether the capture running started armed (an in-flight capture) or
--- disarmed (a ground save), for its failure callout: a flight capture ended
--- by a disarm is still "not captured".
-local trimCaptureArmed = false
-
--- The same words as AegisV2 (lua-scripts.md 6.2): "Trim saved" / "Trim not
--- saved" for a ground save, "Trim captured" / "Trim not captured" in flight.
-local function announceTrimCapture()
-  if not events.status_trim_capture then return end
-  local status = session.systemStatus
-  local value = status and status.trimCapture
-  local last = previous.trimCapture
-  if value == nil or last == nil or value == last then return end
-
-  local TRIM_CAPTURE = systemStatusCodec.TRIM_CAPTURE
-  if value == TRIM_CAPTURE.CAPTURING then
-    trimCaptureArmed = status.armed == true
-  end
-  if value == TRIM_CAPTURE.CAPTURED and last ~= TRIM_CAPTURE.CAPTURED then
-    -- Bit 29 marks a ground save (disarmed, written to EEPROM); firmware
-    -- without it never sets the bit and gets "Trim captured".
-    playAlert(status.trimSaved and "trimsaved.wav" or "trimcaptured.wav")
-  elseif value == TRIM_CAPTURE.IDLE and last == TRIM_CAPTURE.CAPTURING then
-    playAlert(trimCaptureArmed and "trimnotcaptured.wav" or "trimnotsaved.wav")
-  elseif value == TRIM_CAPTURE.REFUSED then
-    playAlert("trimunavailable.wav")
   end
 end
 
@@ -1305,7 +1266,6 @@ local function rememberCurrent()
   previous.gpsFixType = session.gpsFixType
   previous.adjFunction = session.adjFunction
   previous.adjValue = session.adjValue
-  previous.trimCapture = session.systemStatus and session.systemStatus.trimCapture
   for key in pairs(holdPrevious) do holdPrevious[key] = nil end
 end
 
@@ -1393,7 +1353,6 @@ function audio_events.wakeup()
   announceFlightMode()
   announceGpsFix()
   announceSystemAlerts(now)
-  announceTrimCapture()
   announceControlLimit(now)
   announceVoltage(now)
   announceEscTemp(now)

@@ -6,8 +6,7 @@
 --     lua5.4 bin/rate_limits/verify_rate_limits.lua --self-test
 --
 -- What it drives: the real lib/rate_curve_scale.lua. The expected limits are the
--- firmware's constants in src/main/fc/rc_rates.h (CONTROL_RATE_CONFIG_RC_RATES_MAX,
--- _RC_EXPO_MAX), as validateAndFixRatesSettings() clamps them
+-- firmware's constants in src/main/fc/rc_rates.h (CONTROL_RATE_CONFIG_RC_EXPO_MAX), as validateAndFixRatesSettings() clamps them
 -- (src/main/config/config.c).
 --
 -- --self-test puts back the flat 255 ceiling (the behaviour before this fix) and
@@ -36,8 +35,8 @@ local function check(label, ok, detail)
 end
 
 -- Firmware limits per role (raw bytes), from src/main/fc/rc_rates.h.
-local FIRMWARE = {rcRate = 200, expo = 100}
-local ROLES = {"rcRate", "expo"}
+local FIRMWARE = {expo = 100}
+local ROLES = {"expo"}
 local AXIS_CLASSES = {"main"}
 
 local function loadModule(text)
@@ -59,7 +58,7 @@ local function moduleUnderTest()
   local text = f:read("a")
   f:close()
   local mutated, n = text:gsub("local RAW_LIMITS = {[^}]*}",
-    "local RAW_LIMITS = {rcRate = 255, expo = 255}", 1)
+    "local RAW_LIMITS = {expo = 255}", 1)
   assert(n == 1, "self-test could not find the RAW_LIMITS table")
   return loadModule(mutated)
 end
@@ -67,11 +66,11 @@ end
 local m = moduleUnderTest()
 
 if SELF_TEST then
-  -- The flat ceiling must fail the firmware-limit check on the rcRate maximum.
-  local want = m.toDisplayInt(FIRMWARE.rcRate, "rcRate", "main")
-  local _, shown = m.displayBounds("rcRate", "main")
+  -- The flat ceiling must fail the firmware-limit check on the expo maximum.
+  local want = m.toDisplayInt(FIRMWARE.expo, "expo", "main")
+  local _, shown = m.displayBounds("expo", "main")
   local caught = shown ~= want
-  print(string.format("\nself-test: flat 255 ceiling %s the rcRate maximum check",
+  print(string.format("\nself-test: flat 255 ceiling %s the expo maximum check",
     caught and "is caught by" or "is NOT caught by"))
   print(string.format("%d checks, %d failed", checks, failures))
   os.exit(caught and 0 or 1)
@@ -80,12 +79,9 @@ end
 print("Rate limits: lib/rate_curve_scale.lua")
 
 do
-  local rateMin, rateMax = m.displayBounds("rcRate", "main")
   local expoMin, expoMax = m.displayBounds("expo", "main")
-  check("Rate is displayed as full-stick deg/s (5-1000) and Expo as 0-100",
-    rateMin == 5 and rateMax == 1000 and expoMin == 0 and expoMax == 100,
-    string.format("%s-%s / %s-%s", tostring(rateMin), tostring(rateMax),
-      tostring(expoMin), tostring(expoMax)))
+  check("Expo is displayed as 0-100", expoMin == 0 and expoMax == 100,
+    string.format("%s-%s", tostring(expoMin), tostring(expoMax)))
 end
 
 do

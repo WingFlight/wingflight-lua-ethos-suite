@@ -66,12 +66,12 @@ local MODE_NAME_BY_ID = {
   [57] = "GOVERNOR BYPASS",
   [58] = "AUTO HOVER",
   [59] = "MANUAL",
-  [60] = "TRIM CAPTURE",
+  [60] = "TRIM CAPTURE", -- firmware before it was removed
   [61] = "GPS LOITER",
   [62] = "GPS RTH",
   [63] = "THRUST VECTOR",
   [64] = "THRUST VECTOR ATTITUDE HOLD",
-  [66] = "RATE",
+  [66] = "RATE", -- firmware before it was removed
 }
 local AUX_CHANNEL_COUNT = 20
 local RANGE_MIN = 875

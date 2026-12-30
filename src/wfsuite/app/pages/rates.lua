@@ -1,17 +1,17 @@
 -- Rates and Throws page. Loaded on demand (plain loadfile) only when the
 -- user opens Flight Tuning -> Rates -- see app/tool.lua.
 --
--- Shows the current rate profile's Throw, Rate and shared Expo together,
--- matching the Configurator's Rates tab:
+-- Shows the current rate profile's Throw and Expo:
 --  - Throw (DAMPED, MANUAL): full-stick surface travel from
 --    MSP2_WING_BASE_MODE_CONFIG (lib/msp_base_mode_config.lua).
---  - Rate: full-stick rotation rate in deg/s, from MSP_RC_TUNING
---    (lib/msp_rc_tuning.lua). The wire byte is Rate % (1-200, 100 % =
---    500 deg/s); lib/rate_curve_scale.lua converts °/s <-> Rate % so the
---    field edits and shows 5-1000 deg/s in 5 deg/s steps. Always shown:
---    without RATE it still caps how fast ANGLE turns the model and scales
---    the stick for the thrust vector loop.
---  - Expo: one cubic expo per axis shared by the throw and the rate.
+--  - Expo: one cubic expo per axis, from MSP_RC_TUNING
+--    (lib/msp_rc_tuning.lua, scaled by lib/rate_curve_scale.lua).
+--
+-- The full-stick rate in the same message (rcRates_N) is not shown: DAMPED
+-- and MANUAL do not use it, only ANGLE and a thrust vector gimbal do. Save
+-- writes it back as read. Firmware that does not answer
+-- MSP2_WING_BASE_MODE_CONFIG (always RATE) is refused at connect, below MSP
+-- API 22.17 (lib/msp_api_version.lua), so there is no case that needs the row.
 --
 -- No axis-4 (Collective) row and no rates_type/table-picker concept, and no
 -- separate Throw Expo or Shape field: wingflight-firmware hardcodes a single
@@ -42,10 +42,6 @@ local AXES = {
   {axis = 2, key = "pitch", label = "@i18n(app.modules.rates.pitch)@"},
   {axis = 3, key = "yaw", label = "@i18n(app.modules.rates.yaw)@"},
 }
-
-local function rateKey(axis)
-  return "rcRates_" .. axis.axis
-end
 
 local function expoKey(axis)
   return "rcExpo_" .. axis.axis
@@ -110,7 +106,7 @@ local function open(opts)
       form.addStaticText(headerLine, headerSlots[i], axis.label, RIGHT)
     end
 
-    -- Throw row (DAMPED/MANUAL; also the RATE feedforward match).
+    -- Throw row (DAMPED/MANUAL).
     local throwLine = form.addLine("@i18n(app.modules.rates.throw_modes)@")
     local throwSlots = form.getFieldSlots(throwLine, {0, 0, 0})
     for i, axis in ipairs(AXES) do
@@ -120,34 +116,7 @@ local function open(opts)
       })
     end
 
-    -- Rate row, entered in full-stick deg/s (converted to Rate % on write).
-    local rateLine = form.addLine("@i18n(app.modules.rates.rate_modes)@")
-    local rateSlots = form.getFieldSlots(rateLine, {0, 0, 0})
-    local rateMin, rateMax, rateDecimals =
-      rateCurveScale.displayBounds("rcRate", "main")
-    for i, axis in ipairs(AXES) do
-      local key = rateKey(axis)
-      local field = form.addNumberField(rateLine, rateSlots[i], rateMin, rateMax,
-        function()
-          local tuning = dataRef.data.rcTuning
-          return rateCurveScale.toDisplayInt(tuning and tuning[key] or 0, "rcRate", "main")
-        end,
-        function(value)
-          markDirty()
-          local tuning = dataRef.data.rcTuning
-          if tuning then
-            tuning[key] = rateCurveScale.fromDisplayInt(value, "rcRate", "main")
-          end
-        end)
-      field:decimals(rateDecimals)
-      if field.step then
-        field:step(rateCurveScale.displayStep("rcRate", "main"))
-      end
-      field:default(rateCurveScale.defaultDisplayInt("rcRate", axis.axis, "main"))
-      runtime:registerField("rcTuning:" .. key, field)
-    end
-
-    -- Expo row (shared by the throw and the rate).
+    -- Expo row.
     local expoLine = form.addLine("@i18n(app.modules.rates.expo_modes_both)@")
     local expoSlots = form.getFieldSlots(expoLine, {0, 0, 0})
     local expoMin, expoMax, expoDecimals =

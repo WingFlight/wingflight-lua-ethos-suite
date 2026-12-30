@@ -702,36 +702,6 @@
     "needs_translation": true
   },
   {
-    "file": "events/alerts/trimcaptured.wav",
-    "english": "Trim captured",
-    "translation": null,
-    "needs_translation": true
-  },
-  {
-    "file": "events/alerts/trimsaved.wav",
-    "english": "Trim saved",
-    "translation": null,
-    "needs_translation": true
-  },
-  {
-    "file": "events/alerts/trimnotsaved.wav",
-    "english": "Trim not saved",
-    "translation": null,
-    "needs_translation": true
-  },
-  {
-    "file": "events/alerts/trimnotcaptured.wav",
-    "english": "Trim not captured",
-    "translation": null,
-    "needs_translation": true
-  },
-  {
-    "file": "events/alerts/trimunavailable.wav",
-    "english": "Trim capture unavailable",
-    "translation": null,
-    "needs_translation": true
-  },
-  {
     "file": "events/alerts/controllimit.wav",
     "english": "Control limit",
     "translation": null,

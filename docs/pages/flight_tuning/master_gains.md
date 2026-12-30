@@ -11,7 +11,7 @@ source: app/pages/master_gains.lua
 How hard each axis pushes back against a gust or bump, for how long, and how the stabilizer is
 scaled with throttle and speed. These are the Configurator's *Flight Feel* settings on its Profiles
 tab, and the usual place to start tuning. *Axis Feel*, the other page under *Flight Feel*, sets how
-freely each axis rotates in DAMPED and when RATE stops holding.
+freely each axis rotates in DAMPED.
 
 ## Where to find it
 

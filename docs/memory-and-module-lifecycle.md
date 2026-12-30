@@ -416,8 +416,9 @@ The same deferral pattern now also covers:
 - `tasks/session.lua` loads connect- and feature-only codecs (`msp_handshake`,
   `msp_battery`, `msp_flight_stats`, `msp_eeprom`, the dataflash codec,
   SmartFuel, `msp_rx_map`, etc.) through `ensureX()` helpers on first use.
-- `tasks/tune_history.lua` defers `msp_tune_advisor.lua` and
-  `tune_history.lua`, and `widgets/activelook.lua` defers
+- `tasks/tune_history.lua` (not loaded at all while the Tune Advisor is off
+  the menu) defers `msp_tune_advisor.lua` and `tune_history.lua`, and
+  `widgets/activelook.lua` defers
   `activelook_alerts.lua` until the widget is created.
 
 Measured on the X20PRO_EU simulator with memory logs on: the `[bgtask mem]`

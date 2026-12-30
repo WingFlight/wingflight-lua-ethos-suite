@@ -1,7 +1,7 @@
 -- Setup Wizard step: Flying style. Opened by app/pages/setup_wizard.lua.
 --
 -- The radio's copy of wingflight-configurator's StepStyle.svelte: Trainer,
--- Sport, 3D or XA, each a set of rates (deg/s at full stick, expo) and I-term
+-- Sport or 3D, each a stick expo and I-term
 -- relax for roll, pitch and yaw (lib/setup_wizard_styles.lua). Applied to the
 -- current rate and PID profiles: MSP_SET_RC_TUNING and MSP_SET_PID_PROFILE
 -- with the whole records read back, only the style's fields changed.
@@ -20,7 +20,7 @@ local T = {
   intro = "@i18n(app.modules.setup_wizard.sty_intro)@",
   now = "@i18n(app.modules.setup_wizard.sty_now_fmt)@",
   custom = "@i18n(app.modules.setup_wizard.sty_custom)@",
-  rates = "@i18n(app.modules.setup_wizard.sty_rates_fmt)@",
+  values = "@i18n(app.modules.setup_wizard.sty_rates_fmt)@",
   more = "@i18n(app.modules.setup_wizard.sty_more)@",
 }
 
@@ -28,7 +28,6 @@ local NAMES = {
   trainer = "@i18n(app.modules.setup_wizard.sty_trainer)@",
   sport = "@i18n(app.modules.setup_wizard.sty_sport)@",
   ["3d"] = "@i18n(app.modules.setup_wizard.sty_3d)@",
-  xa = "@i18n(app.modules.setup_wizard.sty_xa)@",
 }
 
 local function copy(t)
@@ -67,18 +66,18 @@ local function new(wiz)
       return nil
     end
     local current = styles.matchingStyle(rc, pid)
-    -- One row per style, its rates beside it, the current one lit. Rates
+    -- One row per style, its values beside it, the current one lit. Values
     -- that match none of them are custom, so say so.
     scr:text(T.title, T.intro,
       T.more .. (current and "" or (" " .. string.format(T.now, T.custom))))
     local specs = {}
     for _, s in ipairs(styles.STYLES) do
       specs[#specs + 1] = {text = NAMES[s.key], current = current == s, press = function() apply(s) end,
-        help = string.format(T.rates, s.rate.roll, s.rate.pitch, s.rate.yaw, s.expo)}
+        help = string.format(T.values, s.expo, s.relax)}
     end
     -- The list first: the encoder visits fields in the order they are made.
     local focus = scr:choices(specs)
-    -- Next keeps the rates as they are.
+    -- Next keeps the values as they are.
     local forward = scr:row(nil, nil)
     return focus or forward
   end

@@ -35,7 +35,7 @@ Requires a running background task and a flight controller connection.
 
 ## Notes
 
-- The Flight Mode list includes RATE (permanent box id 66, bit 15). TRADITIONAL (box 65) is retired; old TRADITIONAL assignments are cleared on firmware config load.
+- The page lists the modes the flight controller reports. Older firmware still reports RATE (box 66) and TRIM CAPTURE (box 60); newer firmware has neither, and clears switches assigned to them.
 - A mode range is written one slot at a time with `MSP_SET_MODE_RANGE`; Save then commits with `MSP_EEPROM_WRITE`. Save is disabled while the model is armed.
 
 TODO: Verify persistence, reboot behaviour, profile scope and any restrictions in

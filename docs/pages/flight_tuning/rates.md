@@ -8,9 +8,8 @@ source: app/pages/rates.lua
 
 # Rates
 
-Sets the active rate profile's throws, rate and shared expo. Throw sets the stick travel in DAMPED
-and MANUAL (and the feed-forward match in RATE); Rate sets the full-stick rotation rate used by
-RATE, ANGLE and the thrust vector loop; Expo is one cubic stick shaping per axis shared by the throw and the rate.
+Sets the active rate profile's throws and expo. Throw is how far the surfaces move at full stick in
+DAMPED and MANUAL; Expo softens the stick around centre without changing full stick.
 
 ## Where to find it
 
@@ -24,14 +23,13 @@ firmware refuses the base-mode write then as well.
 
 | Setting | What it does |
 | --- | --- |
-| Throw (Roll / Pitch / Yaw) | Full-stick surface travel in DAMPED and MANUAL, as a percentage of the PASSTHROUGH throw (10-100, defaults 41 / 33 / 30). RATE takes its feed-forward from the same throw. |
-| Rate °/s (Roll / Pitch / Yaw) | Full-stick rotation rate (5-1000 °/s in steps of 5, defaults 250 / 200 / 150). It is what the stick commands in RATE and from a thrust vector gimbal, and the fastest ANGLE rolls or pitches the model. Stored as Rate %, where 100 % = 500 °/s. |
-| Expo (Roll / Pitch / Yaw) | Shared cubic stick expo in percent (0-100, default 30), used by both the throw and the rate. |
+| Throw (Roll / Pitch / Yaw) | Full-stick surface travel in DAMPED and MANUAL, as a percentage of the PASSTHROUGH throw (10-100, defaults 41 / 33 / 30). |
+| Expo (Roll / Pitch / Yaw) | Cubic stick expo in percent (0-100, default 30). |
 
 ## Notes
 
-- The Rate row is always shown. Without RATE it has no effect on the surfaces in DAMPED and MANUAL,
-  but ANGLE and the thrust vector loop still use it.
+- The rate profile also holds a full-stick rate, which this page does not show: DAMPED and MANUAL do
+  not use it. Save writes it back as it was read.
 - Save writes into the rate profile that is active when the write arrives. So Save first asks the flight
   controller which rate profile is active, and stops with nothing sent if it is not the one the page read
   (for example a switch the telemetry has not shown yet); the page then reads the active profile again.
@@ -41,8 +39,8 @@ firmware refuses the base-mode write then as well.
   the flight controller names before writing, and a switch made between reading and Save is not caught.
 - Save writes all 10 base-mode settings back; the base-mode global and the PID profile's gyro
   authority and I-term stick limit are unchanged here and are edited on [Axis Feel](axis_feel.md).
-- The range of each field is set by the firmware, not by the page: Throw is 10-100, Rate % is
-  1-200 and Expo is 0-100 (`src/main/fc/rc_rates.h`). A value saved outside the range is cut to the
+- The range of each field is set by the firmware, not by the page: Throw is 10-100
+  and Expo is 0-100 (`src/main/fc/rc_rates.h`). A value saved outside the range is cut to the
   limit at the next boot.
 
 ## Source

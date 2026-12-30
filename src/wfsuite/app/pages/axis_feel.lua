@@ -1,8 +1,7 @@
 -- Axis Feel page. Loaded on demand from Flight Tuning -> Flight Feel ->
 -- Axis Feel (the Configurator's "Axis feel" section of its Profiles tab).
--- It used to be the Base Mode page, when it also chose DAMPED or RATE as
--- the base mode (rate_default, since removed from the firmware); the
--- codec and the MSP command keep the base-mode name.
+-- It used to be the Base Mode page; the codec and the MSP command keep the
+-- base-mode name.
 --
 -- Edits the current PID profile's gyro_authority and iterm_stick_limit from
 -- MSP2_WING_BASE_MODE_CONFIG / MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E /
@@ -12,8 +11,7 @@
 --
 -- profileField = "pidProfile": gyro_authority and iterm_stick_limit belong to
 -- the PID profile, so the page reloads when the active PID profile changes.
--- The rate profile's throws are on the Rates page. RATE itself is selected by
--- the RATE switch on the Modes page.
+-- The rate profile's throws are on the Rates page.
 --
 -- DAMPED lock (payload version 5, same PID profile): strength 0 is plain
 -- DAMPED. Firmware that replies version 4 has no lock, so its strength stays

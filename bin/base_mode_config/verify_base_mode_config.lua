@@ -1,6 +1,6 @@
 -- Behaviour check for MSP2_WING_BASE_MODE_CONFIG /
 -- MSP2_WING_SET_BASE_MODE_CONFIG (0x5F3E / 0x5F3F), the Rates and Base Mode
--- pages, and the DAMPED/RATE flight-mode naming.
+-- pages, and the DAMPED flight-mode naming.
 --
 -- Run it:
 --     lua5.4 bin/base_mode_config/verify_base_mode_config.lua
@@ -244,14 +244,13 @@ for _, key in ipairs({
   check("Rates page builds " .. key, contains(ratesPage, '"_' .. suffix .. '"'))
 end
 check("Rates page has no throw_expo row", not contains(ratesPage, "throw_expo"))
-check("Rates page edits Rate in deg/s through rate_curve_scale",
-  contains(ratesPage, "rateCurveScale.toDisplayInt")
-  and contains(ratesPage, "rateCurveScale.fromDisplayInt"))
 check("Rates page has no separate read-only full-stick row",
   not contains(ratesPage, "full_stick_fmt"))
--- Without RATE the setting still caps ANGLE and scales the thrust vector stick.
-check("Rates page always shows the Rate row, whatever the RATE switch",
-  contains(ratesPage, "app.modules.rates.rate_modes") and not contains(ratesPage, "rateInUse"))
+check("Rates page does not show the full-stick rate",
+  not contains(ratesPage, "rate_modes") and not contains(ratesPage, '"rcRate"'))
+check("Trim Capture and the Tune Advisor are off the menu",
+  menuData ~= nil and not contains(menuData, 'script = "app/pages/trim_capture.lua"')
+  and not contains(menuData, 'script = "app/pages/tune_advisor.lua"'))
 check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
 check("Axis Feel page exposes gyro_authority per axis",
@@ -285,24 +284,24 @@ check("F gain field meta is 0-200, default 65",
   and pidTuning.FIELD_META.pitch_f.max == 200 and pidTuning.FIELD_META.yaw_f.max == 200)
 
 -- ---------------------------------------------------------------------------
-print("case 5: DAMPED/RATE modes, callouts and dashboard")
+print("case 5: DAMPED modes, callouts and dashboard")
 
 local modesPage = readFile(SUITE .. "/app/pages/modes.lua")
 check("Modes has fallback name RATE for box 66", contains(modesPage, '[66] = "RATE"'))
 check("Modes no longer lists TRADITIONAL at box 65", not contains(modesPage, '[65]'))
 
 local setupModes = readFile(SUITE .. "/app/pages/setup_wizard_modes.lua")
-check("Setup Wizard offers RATE (box 66)",
-  contains(setupModes, 'id = 66, names = {"RATE"}'))
+check("Setup Wizard does not offer RATE or TRIM CAPTURE",
+  not contains(setupModes, '"RATE"') and not contains(setupModes, '"TRIM CAPTURE"'))
 
 local audio = readFile(SUITE .. "/tasks/audio_events.lua")
-check("Audio announces RATE on bit 15", contains(audio, '{bit = 15, file = "rate.wav"}'))
+check("Audio still names RATE on bit 15 (older firmware)", contains(audio, '{bit = 15, file = "rate.wav"}'))
 check("Audio falls back to DAMPED", contains(audio, 'return "damped.wav"'))
 check("Audio has no TRADITIONAL special case",
   not contains(audio, "TRADITIONAL_MODE_BIT") and not contains(audio, 'playFlightMode("traditional.wav")'))
 
 local dashboard = readFile(SUITE .. "/widgets/dashboard.lua")
-check("Dashboard names RATE on bit 15",
+check("Dashboard still names RATE on bit 15 (older firmware)",
   contains(dashboard, '{bit = 15, name = "@i18n(widgets.dashboard.mode_rate)@"}'))
 check("Dashboard falls back to DAMPED",
   contains(dashboard, "@i18n(widgets.dashboard.mode_damped)@"))
@@ -314,8 +313,8 @@ check("English locale has Base Mode and Rates sections",
   contains(enI18n, '"base_mode"') and contains(enI18n, '"rates"'))
 check("English locale has no removed rate_default label",
   not contains(enI18n, '"rate_default"'))
-check("English Rate row label is in deg/s",
-  contains(enI18n, '"english": "Rate °/s"'))
+check("English locale has no Rate row label or Trim Capture section",
+  not contains(enI18n, '"rate_modes"') and not contains(enI18n, '"trim_capture"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",

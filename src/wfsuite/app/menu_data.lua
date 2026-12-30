@@ -66,8 +66,8 @@ local ROOT_ENTRIES = {
 -- app/menu_container.lua reads it.
 --
 -- Beginner is what a pilot needs to set up and fly a plane: the setup wizard,
--- the board/radio/mixer/servo/power basics, modes and failsafe, Rates, Flight
--- Feel, Trim Capture and the Tune Advisor. Intermediate adds the PIDs, the
+-- the board/radio/mixer/servo/power basics, modes and failsafe, Rates and
+-- Flight Feel. Intermediate adds the PIDs, the
 -- sensor, GPS, port and telemetry pages, ESC & Motors, the governor and the less
 -- used settings. Advanced adds the controller internals (Flight Tuning's
 -- Advanced group, autolevel and thrust vectoring), mixer rules and curves,
@@ -292,7 +292,7 @@ local MENUS = {
     title = "@i18n(app.menu_section_flight_tuning)@",
     entries = {
       {title = "@i18n(app.modules.pids.name)@", icon = "app/gfx/pids.png", script = "app/pages/pids.lua", group = "@i18n(app.menu_section_flight_tuning)@", minLevel = 2},
-      -- Per rate profile throw, rate and shared expo from MSP_RC_TUNING and
+      -- Per rate profile throw and expo from MSP_RC_TUNING and
       -- MSP2_WING_BASE_MODE_CONFIG.
       {title = "@i18n(app.modules.rates.name)@", icon = "app/gfx/rates.png", script = "app/pages/rates.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Flight Feel is where pilots start tuning, so it sits beside PIDs and
@@ -300,11 +300,8 @@ local MENUS = {
       -- I-term Relax) and Axis Feel (gyro authority, I-term stick limit), the
       -- Configurator's Flight Feel and Axis feel sections of its Profiles tab.
       {title = "@i18n(app.modules.master_gains.name)@", icon = "app/gfx/master_gains.png", menuId = "flight_feel_menu", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Saved Trim Capture trim; its Tool button saves the trim on the ground
-      -- without the TRIM CAPTURE switch, or clears it.
-      {title = "@i18n(app.modules.trim_capture.name)@", icon = "app/gfx/autolevel.png", script = "app/pages/trim_capture.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
-      -- Reads what the FC measured in flight and suggests changes to the pages above.
-      {title = "@i18n(app.modules.tune_advisor.name)@", icon = "app/gfx/tune_advisor.png", script = "app/pages/tune_advisor.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
+      -- The Tune Advisor (app/pages/tune_advisor.lua) is off the menu until it is
+      -- rebuilt for DAMPED: the firmware no longer measures flights for it.
       -- Advanced used to be a submenu of its own; it is now a group on this
       -- screen so every tuning page is one tap from Flight Tuning.
       {title = "@i18n(app.modules.filters.name)@", icon = "app/gfx/filters.png", script = "app/pages/filters.lua", group = "@i18n(app.menu_section_advanced)@", minLevel = 3},

@@ -9,7 +9,8 @@
 -- relax_time 10 ms) -- 15 bytes in all. The throws share the axis expo from
 -- MSP_RC_TUNING.
 --
--- Newer firmware, still version 5, adds the per-axis rate mode (U8 bits) and,
+-- Newer firmware, still version 5, adds the per-axis rate mode (U8 bits; 0,
+-- and ignored on a write, since RATE was removed) and,
 -- newer still, damped_stick_rate for roll/pitch/yaw (U16, deg/s, 0 = off) of
 -- the PID profile: 22 bytes, `has_stick_rate` true. The write then takes 20
 -- bytes, so the rate mode is kept as read and sent back with them.
@@ -73,7 +74,7 @@ local SIMULATOR_RESPONSE = {
   30,     -- damped_lock_leak_time (3.0 s)
   5,      -- damped_lock_deadband
   20,     -- damped_lock_relax_time (0.20 s)
-  7,      -- rate mode, all axes
+  0,      -- rate mode (unused since RATE was removed)
   0, 0, 0, 0, 0, 0, -- roll/pitch/yaw damped_stick_rate (off)
 }
 
