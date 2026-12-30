@@ -35,7 +35,7 @@ Requires a running background task and a flight controller connection.
 
 ## Notes
 
-- The page lists the modes the flight controller reports. Older firmware still reports RATE (box 66) and TRIM CAPTURE (box 60); newer firmware has neither, and clears switches assigned to them.
+- The page lists the modes the flight controller reports. RATE (box 66) and TRIM CAPTURE (box 60), which older firmware still reports, are listed only while they are on a switch, so the switch can be removed. Newer firmware has neither, and clears switches assigned to them.
 - A mode range is written one slot at a time with `MSP_SET_MODE_RANGE`; Save then commits with `MSP_EEPROM_WRITE`. Save is disabled while the model is armed.
 
 TODO: Verify persistence, reboot behaviour, profile scope and any restrictions in
