@@ -1405,10 +1405,10 @@
           "max_length": 22
         },
         "rate_modes": {
-          "english": "Rate °/s (RATE)",
-          "translation": "Rate °/s (RATE)",
+          "english": "Rate °/s",
+          "translation": "Rate °/s",
           "needs_translation": true,
-          "max_length": 15,
+          "max_length": 8,
           "reverse_text": false
         },
         "expo_modes_both": {
@@ -1417,13 +1417,6 @@
           "needs_translation": true,
           "reverse_text": false,
           "max_length": 21
-        },
-        "expo_modes_throw": {
-          "english": "Expo (Throw)",
-          "translation": "Expo (Throw)",
-          "needs_translation": true,
-          "reverse_text": false,
-          "max_length": 12
         },
         "roll": {
           "english": "Roll",

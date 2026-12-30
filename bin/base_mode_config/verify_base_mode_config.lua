@@ -48,7 +48,6 @@ end
 local requireModule = package.loaded["wfsuite.lib.require"]
 local codec = requireModule("lib/msp_base_mode_config.lua")
 local pidTuning = requireModule("lib/msp_pid_tuning.lua")
-local modeRanges = requireModule("lib/msp_mode_ranges.lua")
 
 local function readFile(path)
   local f = io.open(path, "rb")
@@ -223,10 +222,9 @@ local ratesPage = readFile(SUITE .. "/app/pages/rates.lua")
 local baseModePage = readFile(SUITE .. "/app/pages/axis_feel.lua")
 local menuData = readFile(SUITE .. "/app/menu_data.lua")
 
-check("Rates page uses the base-mode, rc-tuning and mode-range codecs",
+check("Rates page uses the base-mode and rc-tuning codecs",
   contains(ratesPage, "lib/msp_base_mode_config.lua")
-  and contains(ratesPage, "lib/msp_rc_tuning.lua")
-  and contains(ratesPage, "lib/msp_mode_ranges.lua"))
+  and contains(ratesPage, "lib/msp_rc_tuning.lua"))
 check("Rates page is rate-profile scoped",
   contains(ratesPage, 'profileField = "rateProfile"'))
 check("Rates page validates the base-mode reply",
@@ -251,8 +249,9 @@ check("Rates page edits Rate in deg/s through rate_curve_scale",
   and contains(ratesPage, "rateCurveScale.fromDisplayInt"))
 check("Rates page has no separate read-only full-stick row",
   not contains(ratesPage, "full_stick_fmt"))
-check("Rates page hides the Rate row when RATE is not in use",
-  contains(ratesPage, "rateInUse") and contains(ratesPage, "modeRanges.rateInUse"))
+-- Without RATE the setting still caps ANGLE and scales the thrust vector stick.
+check("Rates page always shows the Rate row, whatever the RATE switch",
+  contains(ratesPage, "app.modules.rates.rate_modes") and not contains(ratesPage, "rateInUse"))
 check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
 check("Axis Feel page exposes gyro_authority per axis",
@@ -279,38 +278,6 @@ for label, row in pairs({rates = ratesRow, axis_feel = baseRow}) do
     check(label .. " menu icon exists", icon ~= nil and readFile(SUITE .. "/" .. icon) ~= nil, icon)
   end
 end
-
--- Same rateInUse rule as the Configurator's Rates tab.
-check("rateInUse false when DAMPED is default and RATE has no range",
-  modeRanges.rateInUse({status = 0}, {ranges = {}, extras = {}}) == false)
-check("rateInUse true when RATE is currently flown (status bit 0)",
-  modeRanges.rateInUse({status = 1}, nil) == true)
-local activeRate = {
-  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 1700, ["end"] = 2100}}},
-  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
-}
-local emptyRate = {
-  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
-  extras = {{id = 66, modeLogic = 0, linkedTo = 0}},
-}
-local linkedRate = {
-  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
-  extras = {{id = 66, modeLogic = 0, linkedTo = 12}},
-}
-local wrongLink = {
-  ranges = {{id = 66, auxChannelIndex = 2, range = {start = 900, ["end"] = 900}}},
-  extras = {{id = 1, modeLogic = 0, linkedTo = 12}},
-}
-check("rateInUse true with a configured RATE range",
-  modeRanges.rateInUse({status = 0}, activeRate) == true)
-check("rateInUse false for an empty RATE range",
-  modeRanges.rateInUse({status = 0}, emptyRate) == false)
-check("rateInUse true for a linked RATE range",
-  modeRanges.rateInUse({status = 0}, linkedRate) == true)
-check("rateInUse ignores a link whose extra id does not match",
-  modeRanges.rateInUse({status = 0}, wrongLink) == false)
-check("rateInUse true when base mode is unavailable",
-  modeRanges.rateInUse(nil, nil) == true)
 
 check("F gain field meta is 0-200, default 65",
   pidTuning.FIELD_META.roll_f.min == 0 and pidTuning.FIELD_META.roll_f.max == 200
@@ -348,7 +315,7 @@ check("English locale has Base Mode and Rates sections",
 check("English locale has no removed rate_default label",
   not contains(enI18n, '"rate_default"'))
 check("English Rate row label is in deg/s",
-  contains(enI18n, '"english": "Rate °/s (RATE)"'))
+  contains(enI18n, '"english": "Rate °/s"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",

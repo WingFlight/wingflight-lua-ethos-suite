@@ -7451,13 +7451,6 @@
           "reverse_text": false,
           "translation": "Expo (Throw and rate)"
         },
-        "expo_modes_throw": {
-          "english": "Expo (Throw)",
-          "max_length": 12,
-          "needs_translation": true,
-          "reverse_text": false,
-          "translation": "Expo (Throw)"
-        },
         "name": {
           "english": "Rates",
           "max_length": 5,
@@ -7480,11 +7473,11 @@
           "translation": "Drehrate"
         },
         "rate_modes": {
-          "english": "Rate °/s (RATE)",
-          "max_length": 15,
+          "english": "Rate °/s",
+          "max_length": 8,
           "needs_translation": true,
           "reverse_text": false,
-          "translation": "Rate °/s (RATE)"
+          "translation": "Rate °/s"
         },
         "rate_type": {
           "english": "Rate Type",
