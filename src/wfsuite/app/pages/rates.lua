@@ -1,17 +1,17 @@
 -- Rates and Throws page. Loaded on demand (plain loadfile) only when the
 -- user opens Flight Tuning -> Rates -- see app/tool.lua.
 --
--- Shows the current rate profile's Throw, Rate and shared Expo together,
--- matching the Configurator's Rates tab:
+-- Shows the current rate profile's Throw and Expo:
 --  - Throw (DAMPED, MANUAL): full-stick surface travel from
 --    MSP2_WING_BASE_MODE_CONFIG (lib/msp_base_mode_config.lua).
---  - Rate (RATE): full-stick rotation rate in deg/s, from MSP_RC_TUNING
---    (lib/msp_rc_tuning.lua). The wire byte is Rate % (1-200, 100 % =
---    500 deg/s); lib/rate_curve_scale.lua converts °/s <-> Rate % so the
---    field edits and shows 5-1000 deg/s in 5 deg/s steps. The whole row is
---    left out when RATE is not in use (see lib/msp_mode_ranges.lua's
---    rateInUse: RATE currently flown, or a RATE range on Modes).
---  - Expo: one cubic expo per axis shared by the throw and the rate.
+--  - Expo: one cubic expo per axis, from MSP_RC_TUNING
+--    (lib/msp_rc_tuning.lua, scaled by lib/rate_curve_scale.lua).
+--
+-- The full-stick rate in the same message (rcRates_N) is not shown: DAMPED
+-- and MANUAL do not use it, only ANGLE and a thrust vector gimbal do. Save
+-- writes it back as read. Firmware that does not answer
+-- MSP2_WING_BASE_MODE_CONFIG (always RATE) is refused at connect, below MSP
+-- API 22.17 (lib/msp_api_version.lua), so there is no case that needs the row.
 --
 -- No axis-4 (Collective) row and no rates_type/table-picker concept, and no
 -- separate Throw Expo or Shape field: wingflight-firmware hardcodes a single
@@ -19,7 +19,7 @@
 -- the throws share the axis expo (applyThrowExpo() in flight/setpoint.c).
 --
 -- Multi-source page (app/page_runtime.lua's `sources`): baseMode and
--- rcTuning are both writable, modes is read-only. baseMode is listed first
+-- rcTuning are both writable. baseMode is listed first
 -- because the firmware refuses its write while armed; Save checks that
 -- before writing rcTuning too (isMspPage = true gates the whole save while
 -- armed). The base-mode write carries gyro authority and I-term stick limit
@@ -33,7 +33,6 @@ local pageRuntime = requireModule("app/page_runtime.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local rcTuning = requireModule("lib/msp_rc_tuning.lua")
 local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
-local modeRanges = requireModule("lib/msp_mode_ranges.lua")
 local rateCurveScale = requireModule("lib/rate_curve_scale.lua")
 
 local PAGE_TITLE = "@i18n(app.modules.rates.name)@"
@@ -43,10 +42,6 @@ local AXES = {
   {axis = 2, key = "pitch", label = "@i18n(app.modules.rates.pitch)@"},
   {axis = 3, key = "yaw", label = "@i18n(app.modules.rates.yaw)@"},
 }
-
-local function rateKey(axis)
-  return "rcRates_" .. axis.axis
-end
 
 local function expoKey(axis)
   return "rcExpo_" .. axis.axis
@@ -66,7 +61,6 @@ local function open(opts)
     sources = {
       {key = "baseMode", mspModule = baseModeConfig, validate = baseModeConfig.validReply},
       {key = "rcTuning", mspModule = rcTuning},
-      {key = "modes", mspModule = modeRanges},
     },
     opts = opts,
     -- "Rates #<profile>" title suffix + auto-reload-on-profile-switch,
@@ -79,8 +73,6 @@ local function open(opts)
     unloadPackageKeys = {
       "wfsuite.lib.msp_rc_tuning",
       "wfsuite.lib.msp_base_mode_config",
-      "wfsuite.lib.msp_mode_ranges",
-      "wfsuite.lib.msp_modes",
     },
     onLoaded = function()
       if buildFields then buildFields() end
@@ -105,9 +97,6 @@ local function open(opts)
     if fieldsBuilt then return end
     fieldsBuilt = true
 
-    local baseMode = dataRef.data.baseMode or {}
-    local rateInUse = modeRanges.rateInUse(baseMode, dataRef.data.modes)
-
     -- Column header row: Roll / Pitch / Yaw. A blank-but-non-empty label
     -- (" ", not "") reserves the row-label gutter so the slots line up with
     -- the rows below (same convention as app/pages/pids.lua).
@@ -117,7 +106,7 @@ local function open(opts)
       form.addStaticText(headerLine, headerSlots[i], axis.label, RIGHT)
     end
 
-    -- Throw row (DAMPED/MANUAL; also the RATE feedforward match).
+    -- Throw row (DAMPED/MANUAL).
     local throwLine = form.addLine("@i18n(app.modules.rates.throw_modes)@")
     local throwSlots = form.getFieldSlots(throwLine, {0, 0, 0})
     for i, axis in ipairs(AXES) do
@@ -127,39 +116,8 @@ local function open(opts)
       })
     end
 
-    if rateInUse then
-      -- Rate row, entered in full-stick deg/s (converted to Rate % on write).
-      local rateLine = form.addLine("@i18n(app.modules.rates.rate_modes)@")
-      local rateSlots = form.getFieldSlots(rateLine, {0, 0, 0})
-      local rateMin, rateMax, rateDecimals =
-        rateCurveScale.displayBounds("rcRate", "main")
-      for i, axis in ipairs(AXES) do
-        local key = rateKey(axis)
-        local field = form.addNumberField(rateLine, rateSlots[i], rateMin, rateMax,
-          function()
-            local tuning = dataRef.data.rcTuning
-            return rateCurveScale.toDisplayInt(tuning and tuning[key] or 0, "rcRate", "main")
-          end,
-          function(value)
-            markDirty()
-            local tuning = dataRef.data.rcTuning
-            if tuning then
-              tuning[key] = rateCurveScale.fromDisplayInt(value, "rcRate", "main")
-            end
-          end)
-        field:decimals(rateDecimals)
-        if field.step then
-          field:step(rateCurveScale.displayStep("rcRate", "main"))
-        end
-        field:default(rateCurveScale.defaultDisplayInt("rcRate", axis.axis, "main"))
-        runtime:registerField("rcTuning:" .. key, field)
-      end
-    end
-
-    -- Expo row (shared by the throw and the rate).
-    local expoLabel = rateInUse and "@i18n(app.modules.rates.expo_modes_both)@"
-      or "@i18n(app.modules.rates.expo_modes_throw)@"
-    local expoLine = form.addLine(expoLabel)
+    -- Expo row.
+    local expoLine = form.addLine("@i18n(app.modules.rates.expo_modes_both)@")
     local expoSlots = form.getFieldSlots(expoLine, {0, 0, 0})
     local expoMin, expoMax, expoDecimals =
       rateCurveScale.displayBounds("expo", "main")

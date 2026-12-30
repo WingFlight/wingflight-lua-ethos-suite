@@ -114,22 +114,14 @@ local function run()
     rule ~= nil and rule.id == "reboot_required")
 
   -- Bits 23-28 are spare (were the removed out-of-trim monitor axes), so
-  -- values there never raise a banner. The trim capture state decodes from
-  -- System Status bits 22-23.
+  -- values there never raise a banner.
   local codec = assert(loadfile(SRC .. "/lib/system_status.lua"))()
   rule = alerts.topBanner(nil, codec.decodeConfig((1 << 23) | (2 << 25) | (1 << 27)))
   check("spare config bits 24-28 raise no banner", rule == nil or rule.id:find("^trim_") == nil)
-  local status = codec.decodeStatus(1 << 22)
-  check("trim capture state decodes as capturing", status.trimCapture == codec.TRIM_CAPTURE.CAPTURING)
-  status = codec.decodeStatus(2 << 22)
-  check("trim capture state decodes as captured", status.trimCapture == codec.TRIM_CAPTURE.CAPTURED)
-  status = codec.decodeStatus(3 << 22)
-  check("trim capture state decodes as refused", status.trimCapture == codec.TRIM_CAPTURE.REFUSED)
-  check("a refused capture leaves bit 24 alone", codec.decodeStatus(3 << 22).blackboxLogging ~= true)
-  status = codec.decodeStatus((2 << 22) | (1 << 29))
-  check("a ground save decodes as captured and saved",
-    status.trimCapture == codec.TRIM_CAPTURE.CAPTURED and status.trimSaved == true)
-  check("a flight capture is not saved", codec.decodeStatus(2 << 22).trimSaved == false)
+  -- System Status bits 22-23 and 29 were the removed Trim Capture state.
+  local status = codec.decodeStatus((3 << 22) | (1 << 29))
+  check("the spare status bits leave blackbox logging and the logic conditions alone",
+    status.blackboxLogging == false and status.logic[4] == false)
 
   -- GPS can't navigate: System Config bit 29, banner only.
   rule = alerts.topBanner(nil, codec.decodeConfig(1 << 29))

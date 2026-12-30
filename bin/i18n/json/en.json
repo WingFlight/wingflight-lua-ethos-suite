@@ -1206,23 +1206,11 @@
           "needs_translation": false,
           "max_length": 22
         },
-        "rate_modes": {
-          "english": "Rate °/s (RATE)",
-          "translation": "Rate °/s (RATE)",
-          "needs_translation": false,
-          "max_length": 15
-        },
         "expo_modes_both": {
-          "english": "Expo (Throw and rate)",
-          "translation": "Expo (Throw and rate)",
+          "english": "Expo",
+          "translation": "Expo",
           "needs_translation": false,
-          "max_length": 21
-        },
-        "expo_modes_throw": {
-          "english": "Expo (Throw)",
-          "translation": "Expo (Throw)",
-          "needs_translation": false,
-          "max_length": 12
+          "max_length": 4
         },
         "roll": {
           "english": "Roll",
@@ -2911,12 +2899,6 @@
           "translation": "Blackbox full",
           "needs_translation": false,
           "max_length": 13
-        },
-        "status_trim_capture": {
-          "english": "Trim capture",
-          "translation": "Trim capture",
-          "needs_translation": false,
-          "max_length": 12
         },
         "status_saturation": {
           "english": "Control limit",
@@ -10408,7 +10390,7 @@
           "english": "The knob sets DAMPED lock directly. Fully down is off, centre is 50% and fully up is 100%. Remove the knob to use the saved strength.",
           "translation": "The knob sets DAMPED lock directly. Fully down is off, centre is 50% and fully up is 100%. Remove the knob to use the saved strength.",
           "needs_translation": false,
-          "max_length": 165
+          "max_length": 133
         },
         "tg_lock_knob": {
           "english": "Lock knob",
@@ -10554,12 +10536,6 @@
           "needs_translation": false,
           "max_length": 57
         },
-        "mod_help_rate": {
-          "english": "Stick commands a turn rate, with damping. Flaps must be retracted. If you fly RATE, also use TRIM CAPTURE so radio trim is not read as a rotation command.",
-          "translation": "Stick commands a turn rate, with damping. Flaps must be retracted. If you fly RATE, also use TRIM CAPTURE so radio trim is not read as a rotation command.",
-          "needs_translation": false,
-          "max_length": 154
-        },
         "mod_help_att_hold": {
           "english": "Let go of a stick and the model holds its attitude on that axis.",
           "translation": "Let go of a stick and the model holds its attitude on that axis.",
@@ -10571,12 +10547,6 @@
           "translation": "The stabilizer stops the model rolling or pitching past its limits.",
           "needs_translation": false,
           "max_length": 67
-        },
-        "mod_help_trim_capture": {
-          "english": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
-          "translation": "Captures the radio trim in flight. In MANUAL or DAMPED, trim until it flies straight, keep the sticks still and hold TRIM CAPTURE on for about 2 seconds. Kept in RAM until restart; RATE uses it as a surface offset, not a rotation command.",
-          "needs_translation": false,
-          "max_length": 238
         },
         "mod_help_passthrough": {
           "english": "A bench tool, not a flight mode: sticks straight to the surfaces. Put it on a switch you won't hit in flight.",
@@ -10591,10 +10561,10 @@
           "max_length": 12
         },
         "sty_intro": {
-          "english": "Choose the style closest to how you fly. It sets how fast the model turns at full stick.",
-          "translation": "Choose the style closest to how you fly. It sets how fast the model turns at full stick.",
+          "english": "Choose the style closest to how you fly. It sets how soft the sticks are around centre.",
+          "translation": "Choose the style closest to how you fly. It sets how soft the sticks are around centre.",
           "needs_translation": false,
-          "max_length": 88
+          "max_length": 87
         },
         "sty_more": {
           "english": "Applies to the current profiles.",
@@ -10615,10 +10585,10 @@
           "max_length": 6
         },
         "sty_rates_fmt": {
-          "english": "%d/%d/%d deg/s, expo %d%%",
-          "translation": "%d/%d/%d deg/s, expo %d%%",
+          "english": "Expo %d%%, relax %d",
+          "translation": "Expo %d%%, relax %d",
           "needs_translation": false,
-          "max_length": 25
+          "max_length": 19
         },
         "sty_trainer": {
           "english": "Trainer",
@@ -10635,12 +10605,6 @@
         "sty_3d": {
           "english": "3D",
           "translation": "3D",
-          "needs_translation": false,
-          "max_length": 2
-        },
-        "sty_xa": {
-          "english": "XA",
-          "translation": "XA",
           "needs_translation": false,
           "max_length": 2
         },
@@ -11021,206 +10985,6 @@
           "translation": "Use the ESC's current and mAh used.",
           "needs_translation": false,
           "max_length": 35
-        }
-      },
-      "trim_capture": {
-        "name": {
-          "english": "Trim Capture",
-          "translation": "Trim Capture",
-          "needs_translation": false,
-          "max_length": 12
-        },
-        "saved_roll": {
-          "english": "Saved roll",
-          "translation": "Saved roll",
-          "needs_translation": false,
-          "max_length": 10
-        },
-        "saved_pitch": {
-          "english": "Saved pitch",
-          "translation": "Saved pitch",
-          "needs_translation": false,
-          "max_length": 11
-        },
-        "saved_yaw": {
-          "english": "Saved yaw",
-          "translation": "Saved yaw",
-          "needs_translation": false,
-          "max_length": 9
-        },
-        "in_use": {
-          "english": "In use",
-          "translation": "In use",
-          "needs_translation": false,
-          "max_length": 6
-        },
-        "src_saved": {
-          "english": "Saved trim",
-          "translation": "Saved trim",
-          "needs_translation": false,
-          "max_length": 10
-        },
-        "src_flight": {
-          "english": "In-flight capture",
-          "translation": "In-flight capture",
-          "needs_translation": false,
-          "max_length": 17
-        },
-        "src_none": {
-          "english": "None",
-          "translation": "None",
-          "needs_translation": false,
-          "max_length": 4
-        },
-        "not_supported": {
-          "english": "Needs newer firmware",
-          "translation": "Needs newer firmware",
-          "needs_translation": false,
-          "max_length": 20
-        },
-        "btn_save": {
-          "english": "Save",
-          "translation": "Save",
-          "needs_translation": false,
-          "max_length": 4
-        },
-        "btn_clear": {
-          "english": "Clear",
-          "translation": "Clear",
-          "needs_translation": false,
-          "max_length": 5
-        },
-        "msg_tool": {
-          "english": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first.",
-          "translation": "Save the radio trims as the saved trim, or clear it? Disarm and let go of the sticks first.",
-          "needs_translation": false,
-          "max_length": 91
-        },
-        "msg_saving": {
-          "english": "Saving trim. Keep the sticks still.",
-          "translation": "Saving trim. Keep the sticks still.",
-          "needs_translation": false,
-          "max_length": 35
-        },
-        "msg_saved": {
-          "english": "Trim saved. It is used from every power-up.",
-          "translation": "Trim saved. It is used from every power-up.",
-          "needs_translation": false,
-          "max_length": 43
-        },
-        "msg_not_saved": {
-          "english": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again.",
-          "translation": "Trim not saved: a stick moved, or was more than 30% from centre. Let go of the sticks and try again.",
-          "needs_translation": false,
-          "max_length": 100
-        },
-        "msg_unavailable": {
-          "english": "Not available: disarm, keep the receiver linked, and close the CLI.",
-          "translation": "Not available: disarm, keep the receiver linked, and close the CLI.",
-          "needs_translation": false,
-          "max_length": 67
-        },
-        "msg_clear_confirm": {
-          "english": "Clear the saved trim? RATE then reads any radio trim as a turn command.",
-          "translation": "Clear the saved trim? RATE then reads any radio trim as a turn command.",
-          "needs_translation": false,
-          "max_length": 71
-        },
-        "msg_cleared": {
-          "english": "Saved trim cleared.",
-          "translation": "Saved trim cleared.",
-          "needs_translation": false,
-          "max_length": 19
-        },
-        "msg_disarm": {
-          "english": "Not available while armed.",
-          "translation": "Not available while armed.",
-          "needs_translation": false,
-          "max_length": 26
-        },
-        "title_not_saved": {
-          "english": "Trim not saved",
-          "translation": "Trim not saved",
-          "needs_translation": false,
-          "max_length": 14
-        },
-        "title_unavailable": {
-          "english": "Trim capture unavailable",
-          "translation": "Trim capture unavailable",
-          "needs_translation": false,
-          "max_length": 24
-        },
-        "reason_not_still": {
-          "english": "Sticks did not stay still.",
-          "translation": "Sticks did not stay still.",
-          "needs_translation": false,
-          "max_length": 26
-        },
-        "reason_too_far": {
-          "english": "Sticks too far from centre. Check the trims.",
-          "translation": "Sticks too far from centre. Check the trims.",
-          "needs_translation": false,
-          "max_length": 44
-        },
-        "reason_switch_released": {
-          "english": "Switch released too early.",
-          "translation": "Switch released too early.",
-          "needs_translation": false,
-          "max_length": 26
-        },
-        "reason_armed": {
-          "english": "Armed. Disarm first.",
-          "translation": "Armed. Disarm first.",
-          "needs_translation": false,
-          "max_length": 20
-        },
-        "reason_disarmed": {
-          "english": "Disarmed.",
-          "translation": "Disarmed.",
-          "needs_translation": false,
-          "max_length": 9
-        },
-        "reason_not_airborne": {
-          "english": "Not flying yet.",
-          "translation": "Not flying yet.",
-          "needs_translation": false,
-          "max_length": 15
-        },
-        "reason_no_link": {
-          "english": "No receiver link.",
-          "translation": "No receiver link.",
-          "needs_translation": false,
-          "max_length": 17
-        },
-        "reason_failsafe": {
-          "english": "Failsafe active.",
-          "translation": "Failsafe active.",
-          "needs_translation": false,
-          "max_length": 16
-        },
-        "reason_mode": {
-          "english": "Not in MANUAL or DAMPED.",
-          "translation": "Not in MANUAL or DAMPED.",
-          "needs_translation": false,
-          "max_length": 24
-        },
-        "reason_cli": {
-          "english": "CLI open. Close it first.",
-          "translation": "CLI open. Close it first.",
-          "needs_translation": false,
-          "max_length": 25
-        },
-        "reason_configurator": {
-          "english": "Configurator connected.",
-          "translation": "Configurator connected.",
-          "needs_translation": false,
-          "max_length": 23
-        },
-        "reason_reverse": {
-          "english": "Not flying forward.",
-          "translation": "Not flying forward.",
-          "needs_translation": false,
-          "max_length": 19
         }
       },
       "axis_feel": {
@@ -12714,12 +12478,6 @@
         "max_length": 8,
         "needs_translation": false,
         "translation": "Att Hold"
-      },
-      "mode_trim_capture": {
-        "english": "Trim capture",
-        "max_length": 12,
-        "needs_translation": false,
-        "translation": "Trim capture"
       },
       "mode_failsafe": {
         "english": "Failsafe",

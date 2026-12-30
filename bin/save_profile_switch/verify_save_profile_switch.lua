@@ -115,7 +115,6 @@ _G.KEY_ENTER_LONG, _G.KEY_RTN_BREAK, _G.KEY_EXIT_BREAK, _G.KEY_ENTER_BREAK = 5, 
 -- ── the FC ─────────────────────────────────────────────────────────────
 
 local STATUS, PID_READ, PID_WRITE, RATE_READ, RATE_WRITE, EEPROM = 101, 112, 202, 111, 204, 250
-local MODE_RANGES, MODE_RANGES_EXTRA = 34, 238
 local BASE_READ, BASE_WRITE = 0x5F3E, 0x5F3F
 local WRITE_TO_READ = {
   [PID_WRITE] = PID_READ,
@@ -129,15 +128,6 @@ local codecs = {
   [BASE_READ] = assert(loadfile("lib/msp_base_mode_config.lua"))(),
 }
 
--- A RATE range (box 66) on AUX3, so the Rates page builds its Rate row.
-local MODE_RANGES_REPLY = {66, 2, 20, 60}
-for _ = 1, 19 do
-  for _ = 1, 4 do MODE_RANGES_REPLY[#MODE_RANGES_REPLY + 1] = 0 end
-end
-local MODE_RANGES_EXTRA_REPLY = {20, 66, 0, 0}
-for _ = 1, 19 do
-  for _ = 1, 3 do MODE_RANGES_EXTRA_REPLY[#MODE_RANGES_EXTRA_REPLY + 1] = 0 end
-end
 local statusCodec = assert(loadfile("lib/msp_status.lua"))()
 
 local function copy(t)
@@ -243,10 +233,6 @@ local function pump(hook, wakeup)
       if action == "lost" then m.errorHandler("max_retries") else m.processReply(m, {}) end
     elseif codecs[m.command] then
       m.processReply(m, copy(fc.records[m.command][activeOf(m.command)]))
-    elseif m.command == MODE_RANGES then
-      m.processReply(m, MODE_RANGES_REPLY)
-    elseif m.command == MODE_RANGES_EXTRA then
-      m.processReply(m, MODE_RANGES_EXTRA_REPLY)
     else
       m.processReply(m, {})   -- EEPROM
     end
@@ -290,7 +276,7 @@ local PAGES = {
   },
   rates = {
     file = "app/pages/rates.lua", read = RATE_READ, write = RATE_WRITE,
-    source = "rcTuning", field = "rcRates_1", writes = { BASE_WRITE, RATE_WRITE },
+    source = "rcTuning", field = "rcExpo_1", writes = { BASE_WRITE, RATE_WRITE },
     sequence = "101," .. BASE_WRITE .. ",101," .. RATE_WRITE .. ",250",
   },
 }
@@ -357,6 +343,14 @@ for _, name in ipairs({ "pids", "rates" }) do
         return true
       end)())
     check("no save error", not reported(SAVE_FAILED), lastDialog())
+    if name == "rates" then
+      -- The page does not show the full-stick rates: they must come back as read.
+      local before = codecs[RATE_READ].decode(fixture(RATE_READ))
+      local after = codecs[RATE_READ].decode(copy(fc.records[RATE_READ][1]))
+      check("the hidden rates are written back unchanged",
+        before.rcRates_1 > 0 and before.rcRates_1 == after.rcRates_1
+        and before.rcRates_2 == after.rcRates_2 and before.rcRates_3 == after.rcRates_3)
+    end
     if opts.cleanup then opts.cleanup() end
   end
 

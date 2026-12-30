@@ -2208,7 +2208,7 @@ do
   tick()
   check("lock: asked after the gain", shows("tg_lock_q"))
   check("lock: the encoder goes through the choices, then Back and Next", inScreenOrder())
-  -- The simulator's mode ranges have ARM on AUX1 and RATE on AUX3.
+  -- The simulator's mode ranges have ARM on AUX1 and MANUAL on AUX3.
   press(T("tg_lock_knob"))
   before = #sent
   rcValues[5] = 2000
@@ -2282,7 +2282,11 @@ check("style: the encoder goes through the styles, then Back and Next", inScreen
 before = #sent
 press(T("sty_3d"))
 local rcw, pidw = writesOf(204, before + 1), writesOf(95, before + 1)
-check("style: 3D writes 500 deg/s roll and the PID profile", #rcw == 1 and rcw[1].payload[1] == 100 and #pidw == 1)
+-- MSP_RC_TUNING starts with the roll rate, then the roll expo.
+local rateWas = requireModule("lib/msp_rc_tuning.lua").buildReadMessage(function() end).simulatorResponse[1]
+check("style: 3D writes the expo and the PID profile, and keeps the stored rate",
+  #rcw == 1 and rcw[1].payload[1] == rateWas and rcw[1].payload[2] == 60 and #pidw == 1,
+  rcw[1] and bytes(rcw[1].payload))
 openPage(14, "finish")
 settle()
 check("finish: the summary", shows("fin_intro"))

@@ -8,7 +8,7 @@ sidebar_label: Pages
 Reference documentation for each configuration and settings page reachable
 within the WFSuite Ethos system tool.
 
-**Coverage:** 92 reachable pages in navigation hierarchy. Drafts require review.
+**Coverage:** 90 reachable pages in navigation hierarchy. Drafts require review.
 
 The *Conditions* column names what hides, greys out or locks a page; the sentences
 and structure follow [_template.md](../_template.md).
@@ -26,8 +26,6 @@ is there. The rule is in [.agents/rules/documentation.md](../../.agents/rules/do
 | Rates | [flight_tuning/rates.md](flight_tuning/rates.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Gains | [flight_tuning/master_gains.md](flight_tuning/master_gains.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Axis Feel | [flight_tuning/axis_feel.md](flight_tuning/axis_feel.md) | Requires a running background task and a flight controller connection. | reviewed |
-| Trim Capture | [flight_tuning/trim_capture.md](flight_tuning/trim_capture.md) | Requires a running background task and a flight controller connection. | reviewed |
-| Tune Advisor | [flight_tuning/tune_advisor.md](flight_tuning/tune_advisor.md) | Requires a running background task and a flight controller connection. | reviewed |
 | Filters | [flight_tuning/filters.md](flight_tuning/filters.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
 | PID Controller | [flight_tuning/pid_controller.md](flight_tuning/pid_controller.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |
 | PID Bandwidth | [flight_tuning/pid_bandwidth.md](flight_tuning/pid_bandwidth.md) | Requires a running background task and a flight controller connection. Hidden below the *Advanced* user level. | draft |

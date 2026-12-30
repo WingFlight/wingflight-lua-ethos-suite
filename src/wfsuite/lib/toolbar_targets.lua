@@ -52,10 +52,6 @@ M.TARGETS = {
     title = "@i18n(app.modules.rates.name)@", icon = "widgets/dashboard/gfx/toolbar_rates.png", action = "open_target",
     target = { script = "app/pages/rates.lua" }, isConnected = true, blockedWhileArmed = true,
   },
-  tune_advisor = {
-    title = "@i18n(app.modules.tune_advisor.name)@", icon = "widgets/dashboard/gfx/toolbar_tune_advisor.png", action = "open_target",
-    target = { script = "app/pages/tune_advisor.lua" }, isConnected = true, blockedWhileArmed = true,
-  },
   governor = {
     title = "@i18n(app.modules.governor.name)@", icon = "widgets/dashboard/gfx/toolbar_governor.png", action = "open_target",
     target = { script = "app/pages/governor.lua" }, isConnected = true, blockedWhileArmed = true,
@@ -84,7 +80,7 @@ M.TARGETS = {
 -- tiles the toolbar has always shown.
 M.ORDER = {
   "reset_flight", "erase_blackbox", "battery_profile", "info_panel", "main_menu",
-  "pids", "rates", "tune_advisor", "governor", "modes", "adjustments",
+  "pids", "rates", "governor", "modes", "adjustments",
   "battery_page", "blackbox_status",
 }
 

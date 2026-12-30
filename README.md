@@ -37,7 +37,6 @@ fixed-wing aircraft.
 
 - **Flight tuning:** PIDs, rates, flight feel, filters, gain curves, flight modes and thrust
   vectoring
-- **Tune Advisor:** reads your recent flights and suggests one gain change at a time
 - **Setup:** ports, receiver, telemetry and controls; sensors and GPS navigation; mixer, curves
   and servos; power, ESCs, motors and the governor
 - **Tools:** a setup wizard, profile copy and select, diagnostics and flight logs

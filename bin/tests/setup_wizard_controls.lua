@@ -99,34 +99,32 @@ do
   check("lockBlocker: a profile switch", C.lockBlocker(ranges, {arm, empty}, 3) == "profile")
 end
 
--- styles.js, on the wire values (rate deg/s / 5, expo percent)
+-- Flying styles, on the wire values (expo percent)
 do
   local rc, pid = {}, {}
   for n = 1, 3 do rc["rcRates_" .. n] = 50; rc["rcExpo_" .. n] = 0 end
-  check("no style matches 250/0", St.matchingStyle(rc, pid) == nil)
+  check("no style matches expo 0", St.matchingStyle(rc, pid) == nil)
   local threeD = St.STYLES[3]
   St.applyStyle(threeD, rc, pid)
-  check("3D: roll 500 deg/s", St.rateOf(rc, "roll") == 500 and rc.rcRates_1 == 100)
+  check("3D: the stored rates are left alone", rc.rcRates_1 == 50 and rc.rcRates_2 == 50 and rc.rcRates_3 == 50)
   check("3D: yaw expo 60%", St.expoOf(rc, "yaw") == 60)
   check("3D: relax 7 on pitch, level 15 on yaw", pid.bounceback_1 == 7 and pid.iterm_relax_level_2 == 15)
   check("3D is recognised afterwards", St.matchingStyle(rc, pid) == threeD)
   rc.rcRates_3 = 70
-  check("an edited rate is no longer a preset", St.matchingStyle(rc, pid) == nil)
+  check("a different rate is still the preset", St.matchingStyle(rc, pid) == threeD)
+  rc.rcExpo_3 = 40
+  check("an edited expo is no longer a preset", St.matchingStyle(rc, pid) == nil)
 end
 
--- XA: full stick asks for full surface throw at the default F (65)
+-- Styles must differ in what they set, or two rows of the step would light up as one.
 do
-  local xa = St.STYLES[4]
-  check("XA is the fourth style", xa.key == "xa")
-  local full = true
-  for _, a in ipairs(St.AXES) do
-    if 65 * 0.000025 * xa.rate[a] < 1 or xa.rate[a] > 1000 then full = false end
+  local seen, distinct = {}, true
+  for _, s in ipairs(St.STYLES) do
+    local key = s.expo .. "/" .. s.relax .. "/" .. s.relaxLevel
+    if seen[key] then distinct = false end
+    seen[key] = true
   end
-  check("XA: full throw on every axis, within rc_rate 200", full)
-  local rc, pid = {}, {}
-  St.applyStyle(xa, rc, pid)
-  check("XA: roll 800 deg/s, yaw 625", rc.rcRates_1 == 160 and rc.rcRates_3 == 125)
-  check("XA is recognised afterwards", St.matchingStyle(rc, pid) == xa)
+  check("every style sets something different", distinct)
 end
 
 print(string.format("%d checks, %d failed", checks, failures))

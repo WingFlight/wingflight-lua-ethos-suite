@@ -69,7 +69,6 @@ local STYLE_NAMES = {
   trainer = "@i18n(app.modules.setup_wizard.sty_trainer)@",
   sport = "@i18n(app.modules.setup_wizard.sty_sport)@",
   ["3d"] = "@i18n(app.modules.setup_wizard.sty_3d)@",
-  xa = "@i18n(app.modules.setup_wizard.sty_xa)@",
 }
 local AXES = {
   {key = "roll", name = "@i18n(app.modules.setup_wizard.axis_roll)@"},

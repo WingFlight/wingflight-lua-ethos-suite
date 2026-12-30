@@ -118,8 +118,8 @@ do
 end
 
 do
-  -- The TRIM CAPTURE switch (flight mode bit 11) asks the FC for a trim
-  -- capture; it is not a mode. "Trim captured" comes from the capture state.
+  -- Older firmware sets flight mode bit 11 while its TRIM CAPTURE switch is on.
+  -- It is not a mode, so it is never called out.
   local TRIM_CAPTURE = 2 ^ 11
   local said = run(concat({{0, false, true}}, {{TRIM_CAPTURE, false, true}}, {{0, false, true}}))
   check("armed, the Trim Capture switch says nothing", said == "", said)

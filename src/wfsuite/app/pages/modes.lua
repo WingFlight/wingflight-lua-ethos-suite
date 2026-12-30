@@ -66,13 +66,16 @@ local MODE_NAME_BY_ID = {
   [57] = "GOVERNOR BYPASS",
   [58] = "AUTO HOVER",
   [59] = "MANUAL",
-  [60] = "TRIM CAPTURE",
+  [60] = "TRIM CAPTURE", -- firmware before it was removed
   [61] = "GPS LOITER",
   [62] = "GPS RTH",
   [63] = "THRUST VECTOR",
   [64] = "THRUST VECTOR ATTITUDE HOLD",
-  [66] = "RATE",
+  [66] = "RATE", -- firmware before it was removed
 }
+-- Older firmware still reports these, but they are no longer offered: every model
+-- flies DAMPED. One already on a switch stays listed, so it can be removed.
+local REMOVED_MODE_IDS = {[60] = true, [66] = true}
 local AUX_CHANNEL_COUNT = 20
 local RANGE_MIN = 875
 local RANGE_MAX = 2125
@@ -723,7 +726,12 @@ local function open(opts)
     local width = windowWidth()
     local rightPadding = FORM_RIGHT_PADDING
     local modeOptions = {}
-    for i = 1, #modes do modeOptions[i] = {modes[i].name, i} end
+    for i = 1, #modes do
+      local mode = modes[i]
+      if not REMOVED_MODE_IDS[mode.id] or #mode.ranges > 0 or i == selectedModeIndex then
+        modeOptions[#modeOptions + 1] = {mode.name, i}
+      end
+    end
 
     local modeLine = form.addLine("@i18n(app.modules.modes.mode)@")
     local modeY, modeH = lineMetrics(modeLine)
