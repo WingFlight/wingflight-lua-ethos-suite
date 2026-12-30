@@ -866,6 +866,12 @@
           "needs_translation": false,
           "translation": "Leak"
         },
+        "lock_in_force": {
+          "english": "Lock in force",
+          "max_length": 13,
+          "needs_translation": false,
+          "translation": "Lock in force"
+        },
         "name": {
           "english": "Base Mode",
           "max_length": 9,

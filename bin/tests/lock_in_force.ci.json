@@ -1,0 +1,7 @@
+{
+  "id": "lock-in-force",
+  "name": "Check the lock in force on Axis Feel",
+  "step": "Check the strength, knob channel and polling",
+  "script": "bin/tests/lock_in_force.lua",
+  "rationale": "A lock knob replaces the saved DAMPED lock strength, so the saved value alone\ncan show 0 while the lock is on, or the reverse. The harness runs the real Axis\nFeel page against a stubbed flight controller and pins that the row shows the\nlive strength and the knob's channel, and stops asking older firmware."
+}
