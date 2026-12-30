@@ -284,8 +284,7 @@ local TELEMETRY_OK_SOUNDS = {
   {"events", "alerts/telemetryok.wav"},
 }
 -- A flight's Tune Advisor data written to the radio (tasks/tune_history.lua
--- publishes "tune_history.saved"; not run while the Tune Advisor is off
--- the menu, app/menu_data.lua). Until then it is only in the flight
+-- publishes "tune_history.saved"). Until then it is only in the flight
 -- controller's RAM, so this is the pilot's cue that the pack can come out.
 local TUNE_SAVED_SOUNDS = {
   {"events", "alerts/tunesaved.wav"},

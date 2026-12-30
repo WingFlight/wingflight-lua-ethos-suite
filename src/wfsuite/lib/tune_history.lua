@@ -20,9 +20,9 @@
 --
 -- aggregate() combines the newest flights flown on the newest flight's tune,
 -- for one axis: counts add up, ratios are averaged weighted by the count they
--- came from. The FC's own gains are setpoint-squared weighted, so this is an
--- approximation across flights, close when flights are alike; the stop
--- figures (sums / releases on the FC) combine exactly.
+-- came from. The turn rate and the stick loss are weighted differently on the
+-- FC, so these are approximations across flights, close when flights are
+-- alike; the stop and wobble figures combine exactly.
 --
 -- Columns are this file's FIELDS, in order; tasks/ and app/ never spell them.
 -- Self-caches via package.loaded (same mechanism lib/bus.lua uses).
@@ -43,40 +43,26 @@ local BAND_COUNT = 3
 -- {csv name, key in the decoded axis table, format}; band fields carry
 -- band (the band table's key) and index.
 local FIELDS = {
-  {"p", "P", "%d"}, {"f", "F", "%d"}, {"b", "B", "%d"}, {"relax", "relax", "%d"}, {"rc_rate", "rcRate", "%d"},
+  -- hash covers every setting that acts on the axis (the firmware's own tune identity)
+  {"tune", "hash", "%d"}, {"p", "P", "%d"}, {"d", "D", "%d"},
+  {"gyro_authority", "authority", "%d"}, {"stick_rate", "stickRate", "%d"},
   -- The PID and rate profile the flight was flown on, 1-based as the session reports them, 0
   -- when the radio did not know (rfsuite #2785). The FC resets its statistics when they
   -- change, but the radio combines the saved rows itself.
   {"pid_profile", "pidProfile", "%d"}, {"rate_profile", "rateProfile", "%d"},
-  {"ff_count", "ffCount", "%d"}, {"ff_gain", "ffGain", "%.3f"}, {"ff_corr", "ffCorr", "%.3f"},
-  {"ff_lag_ms", "ffLagMs", "%d"},
+  {"turn_count", "turnCount", "%d"}, {"turn_rate", "turnRate", "%d"}, {"turn_corr", "turnCorr", "%.3f"},
+  {"turn_lag_ms", "turnLagMs", "%d"}, {"stick_loss", "stickLoss", "%.3f"},
+  {"releases", "releases", "%d"}, {"big_rebounds", "bigRebounds", "%d"}, {"capped_stops", "cappedStops", "%d"},
+  {"mean_rebound", "meanRebound", "%.3f"}, {"mean_counter", "meanCounter", "%.3f"},
+  {"wobble_hz", "wobbleHz", "%.1f"},
 }
-local function addBands(band, labels)
-  for i = 1, BAND_COUNT do
-    FIELDS[#FIELDS + 1] = {labels[i] .. "_gain", "gain", "%.3f", band = band, index = i}
-    FIELDS[#FIELDS + 1] = {labels[i] .. "_count", "count", "%d", band = band, index = i}
-  end
+for i, label in ipairs({"thr0", "thr30", "thr60"}) do
+  FIELDS[#FIELDS + 1] = {label .. "_steady", "steady", "%d", band = "wobBands", index = i}
+  FIELDS[#FIELDS + 1] = {label .. "_wobble", "wobble", "%d", band = "wobBands", index = i}
 end
-addBands("spBands", {"sp40", "sp100", "sp200"})
-addBands("thrBands", {"thr0", "thr30", "thr60"})
-for _, f in ipairs({
-  {"full_count", "fullCount", "%d"}, {"full_sat_count", "fullSatCount", "%d"},
-  {"full_ratio", "fullRatio", "%.3f"}, {"full_max_rate", "fullMaxRate", "%d"},
-  {"releases", "releases", "%d"}, {"big_rebounds", "bigRebounds", "%d"},
-  {"mean_rebound", "meanRebound", "%.3f"}, {"mean_overshoot", "meanOvershoot", "%.3f"},
-  {"mean_counter", "meanCounter", "%.3f"}, {"mean_iterm", "meanIterm", "%.3f"},
-  -- The rate profile's throws and the PID profile's axis settings, encoded by
-  -- tasks/tune_history.lua. The firmware's tune identity includes them, so
-  -- changing either restarts its statistics. 0: firmware without
-  -- MSP2_WING_BASE_MODE_CONFIG; -1: the config could not be tied to the
-  -- flight's profiles.
-  {"throw_config", "throwConfig", "%.0f"}, {"axis_config", "axisConfig", "%.0f"},
-}) do FIELDS[#FIELDS + 1] = f end
 
--- The tune a flight was measured with: flights are only combined when these match
-local TUNE_KEYS = {"P", "F", "B", "relax", "rcRate"}
--- Settings outside the axis reply that also identify the tune (MSP2_WING_BASE_MODE_CONFIG)
-local TUNE_CONFIG_KEYS = {"throwConfig", "axisConfig"}
+-- The settings the page advises on, which Apply checks on the FC
+local TUNE_KEYS = {"P", "D", "authority", "stickRate"}
 
 -- The mark line (see the top of this file)
 local MARK = "contains"
@@ -91,7 +77,7 @@ end
 -- FIELDS, HEADER, MARK and AXIS_NAMES are for lib/tune_history_reader.lua,
 -- which parses the file this module writes.
 local tuneHistory = {MAX_FLIGHTS = MAX_FLIGHTS, AXIS_COUNT = AXIS_COUNT, TUNE_KEYS = TUNE_KEYS,
-  TUNE_CONFIG_KEYS = TUNE_CONFIG_KEYS, FIELDS = FIELDS, HEADER = HEADER, MARK = MARK,
+  FIELDS = FIELDS, HEADER = HEADER, MARK = MARK,
   AXIS_NAMES = AXIS_NAMES}
 
 local function safeMkdir(path)
@@ -110,11 +96,8 @@ function tuneHistory.path(mcuId)
 end
 
 local function newAxis()
-  local a = {spBands = {}, thrBands = {}}
-  for i = 1, BAND_COUNT do
-    a.spBands[i] = {gain = 0, count = 0}
-    a.thrBands[i] = {gain = 0, count = 0}
-  end
+  local a = {wobBands = {}}
+  for i = 1, BAND_COUNT do a.wobBands[i] = {steady = 0, wobble = 0} end
   for _, f in ipairs(FIELDS) do
     if not f.band then a[f[2]] = 0 end
   end
@@ -416,6 +399,15 @@ function tuneHistory.pilotValue(changes, axis, key, value)
   return value
 end
 
+-- Whether the value a setting has now was reached by this page lowering it
+function tuneHistory.wasLowered(changes, axis, key, value)
+  for i = #changes, 1, -1 do
+    local c = changes[i]
+    if c.axis == axis and c.key == key then return c.to == value and c.from > value end
+  end
+  return false
+end
+
 function tuneHistory.erase(mcuId)
   if os and os.remove then pcall(os.remove, tuneHistory.path(mcuId)) end
 end
@@ -434,21 +426,15 @@ function tuneHistory.read(mcuId)
 end
 
 -- Flights are combined only on the same tune and the same PID and rate profile, and only when
--- both profiles are known: two profiles can hold the same P, F, B and RC Rate and differ in
--- everything else (rfsuite #2785). The profiles and the base mode config are not TUNE_KEYS,
--- which Apply checks on the FC.
+-- both profiles are known (rfsuite #2785). The firmware's hash covers every setting that acts on
+-- the axis, also those not in TUNE_KEYS.
 local function sameTune(a, b)
+  if a.hash ~= b.hash then return false end
   for _, k in ipairs(TUNE_KEYS) do
     if a[k] ~= b[k] then return false end
   end
   if (a.pidProfile or 0) < 1 or (a.rateProfile or 0) < 1 then return false end
-  if a.pidProfile ~= b.pidProfile or a.rateProfile ~= b.rateProfile then return false end
-  for _, k in ipairs(TUNE_CONFIG_KEYS) do
-    local av, bv = a[k] or 0, b[k] or 0
-    -- A negative config could not be tied to the flight's profiles: the flight stands alone
-    if av ~= bv or av < 0 then return false end
-  end
-  return true
+  return a.pidProfile == b.pidProfile and a.rateProfile == b.rateProfile
 end
 
 -- weighted running mean: adds value v with weight w to out[key] over total
@@ -456,34 +442,30 @@ local function addMean(out, key, v, w, total)
   if total > 0 then out[key] = out[key] + (v - out[key]) * w / total end
 end
 
-local function addBand(bands, src)
-  for i = 1, BAND_COUNT do
-    local b, s = bands[i], src[i]
-    b.count = b.count + s.count
-    addMean(b, "gain", s.gain, s.count, b.count)
-  end
+local function wobbleSamples(bands)
+  return bands[1].wobble + bands[2].wobble + bands[3].wobble
 end
 
 -- Adds one flight's axis table `a` to the running total `out`
 local function addFlight(out, a)
-  out.ffCount = out.ffCount + a.ffCount
-  addMean(out, "ffGain", a.ffGain, a.ffCount, out.ffCount)
-  addMean(out, "ffCorr", a.ffCorr, a.ffCount, out.ffCount)
-  addMean(out, "ffLagMs", a.ffLagMs, a.ffCount, out.ffCount)
-  addBand(out.spBands, a.spBands)
-  addBand(out.thrBands, a.thrBands)
-
-  out.fullCount = out.fullCount + a.fullCount
-  out.fullSatCount = out.fullSatCount + a.fullSatCount
-  addMean(out, "fullRatio", a.fullRatio, a.fullCount, out.fullCount)
-  if a.fullMaxRate > out.fullMaxRate then out.fullMaxRate = a.fullMaxRate end
+  out.turnCount = out.turnCount + a.turnCount
+  addMean(out, "turnRate", a.turnRate, a.turnCount, out.turnCount)
+  addMean(out, "turnCorr", a.turnCorr, a.turnCount, out.turnCount)
+  addMean(out, "turnLagMs", a.turnLagMs, a.turnCount, out.turnCount)
+  addMean(out, "stickLoss", a.stickLoss, a.turnCount, out.turnCount)
 
   out.releases = out.releases + a.releases
   out.bigRebounds = out.bigRebounds + a.bigRebounds
+  out.cappedStops = out.cappedStops + a.cappedStops
   addMean(out, "meanRebound", a.meanRebound, a.releases, out.releases)
-  addMean(out, "meanOvershoot", a.meanOvershoot, a.releases, out.releases)
   addMean(out, "meanCounter", a.meanCounter, a.releases, out.releases)
-  addMean(out, "meanIterm", a.meanIterm, a.releases, out.releases)
+
+  for i = 1, BAND_COUNT do
+    local b, s = out.wobBands[i], a.wobBands[i]
+    b.steady = b.steady + s.steady
+    b.wobble = b.wobble + s.wobble
+  end
+  addMean(out, "wobbleHz", a.wobbleHz, wobbleSamples(a.wobBands), wobbleSamples(out.wobBands))
 end
 
 -- One axis (1 roll, 2 pitch, 3 yaw) over the newest flights on the newest
@@ -495,6 +477,7 @@ function tuneHistory.aggregate(flights, axis)
   local out = newAxis()
   local newest = flights[#flights] and flights[#flights].axes[axis]
   if not newest then return out, 0, 0 end
+  out.hash = newest.hash
   for _, k in ipairs(TUNE_KEYS) do out[k] = newest[k] end
 
   local used, seconds = 0, 0
@@ -521,7 +504,7 @@ function tuneHistory.aggregate(flights, axis)
       addFlight(out, a)
     end
   end
-  out.ffLagMs = math.floor(out.ffLagMs + 0.5)
+  out.turnLagMs = math.floor(out.turnLagMs + 0.5)
   return out, used, seconds
 end
 

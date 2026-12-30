@@ -87,7 +87,6 @@ local DEFAULTS = {
     -- (tasks/tune_history.lua, some 15 s after a disarm). On by default: until
     -- then the data is only in the flight controller's RAM, and unplugging the
     -- pack loses it, so this is the pilot's cue that the pack can come out.
-    -- Not on the settings page while the Tune Advisor is off the menu.
     tune_saved = true,
     pid_profile = true,
     rate_profile = true,

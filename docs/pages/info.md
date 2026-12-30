@@ -26,7 +26,7 @@ If a lower level was saved on *Info* and that level hides the menu screen *Info*
 
 | Setting | What it does |
 | --- | --- |
-| *User level* | How much of the menu shows. *Beginner* shows what is needed to set up and fly a plane: the setup wizard, the board, radio, mixer, servo and power basics, modes and failsafe, *Rates* and *Flight Feel*. *Intermediate* adds *PIDs*, the sensor, GPS, port and telemetry pages, *ESC & Motors*, the governor and the less used settings. *Advanced* shows everything. Takes effect with *Save*, like any other setting; *Back* with an unsaved level asks first. The same choice is under [*System* → *Settings* → *General*](settings/settings_general.md). |
+| *User level* | How much of the menu shows. *Beginner* shows what is needed to set up and fly a plane: the setup wizard, the board, radio, mixer, servo and power basics, modes and failsafe, *Rates*, *Flight Feel* and the *Tune Advisor*. *Intermediate* adds *PIDs*, the sensor, GPS, port and telemetry pages, *ESC & Motors*, the governor and the less used settings. *Advanced* shows everything. Takes effect with *Save*, like any other setting; *Back* with an unsaved level asks first. The same choice is under [*System* → *Settings* → *General*](settings/settings_general.md). |
 
 ## Connection
 

@@ -176,11 +176,8 @@ local function referenceRead(mcuId)
   local FIELDS, HEADER, AXIS_NAMES = tuneHistory.FIELDS, tuneHistory.HEADER, tuneHistory.AXIS_NAMES
   local MARK_PATTERN = "^" .. tuneHistory.MARK .. ",([^,]*),([^,]*)$"
   local function newAxis()
-    local a = {spBands = {}, thrBands = {}}
-    for i = 1, 3 do
-      a.spBands[i] = {gain = 0, count = 0}
-      a.thrBands[i] = {gain = 0, count = 0}
-    end
+    local a = {wobBands = {}}
+    for i = 1, 3 do a.wobBands[i] = {steady = 0, wobble = 0} end
     for _, f in ipairs(FIELDS) do
       if not f.band then a[f[2]] = 0 end
     end
@@ -271,7 +268,7 @@ local function fixtureReplies(seconds, f)
     replies[axis].seconds = seconds
     local a = replies[axis].a
     a.pidProfile, a.rateProfile = 1, 1
-    a.ffCount = a.ffCount + f
+    a.turnCount = a.turnCount + f
   end
   return replies
 end
@@ -292,7 +289,7 @@ local function bigRecord()
   while bytes < 16 * 1024 - 64 do
     i = i + 1
     local line = string.format("2026-12-01 10:%02d:%02d,%s,%s,%d,%d", (i // 60) % 60, i % 60,
-      ({"roll", "pitch", "yaw"})[i % 3 + 1], ({"P", "F", "rcRate", "relax"})[i % 4 + 1], 40 + i % 30, 41 + i % 30)
+      ({"roll", "pitch", "yaw"})[i % 3 + 1], ({"P", "D", "authority", "stickRate"})[i % 4 + 1], 40 + i % 30, 41 + i % 30)
     out[#out + 1] = line
     bytes = bytes + #line + 1
   end
@@ -347,7 +344,7 @@ do
   local full = tuneHistory.readChanges(MCU)
   local differs, asked = nil, 0
   for axis = 1, 3 do
-    for _, key in ipairs({"P", "F", "rcRate", "relax", "B"}) do
+    for _, key in ipairs({"P", "D", "authority", "stickRate"}) do
       for value = 35, 75 do
         asked = asked + 1
         local want = tuneHistory.pilotValue(full, axis, key, value)
@@ -511,6 +508,22 @@ do
   check("each wakeup stays under " .. WAKE_BUDGET .. " instructions", worst < WAKE_BUDGET, worst)
   check("the advice is shown once read", shows(DATA) and not shows(LOADING))
   check("one probe is sent once the capture ends", probes == 1, probes)
+  cleanupFn()
+end
+
+print("Firmware that still measures RATE needs an update")
+do
+  freshBus()
+  local request = nil
+  bus.subscribe("msp.request", function(msg) request = msg end)
+  bus.publish("session.update", snapshot(MCU))
+  openPage()
+  wakeUntilLoaded()
+  local old = {2}
+  for i = 2, 48 do old[i] = 0 end
+  request.processReply(request, old)
+  wakeupFn()
+  check("its reply shows Needs newer firmware", shows("@i18n(app.modules.tune_advisor.unsupported)@"))
   cleanupFn()
 end
 

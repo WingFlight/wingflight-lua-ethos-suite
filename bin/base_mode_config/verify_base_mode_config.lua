@@ -167,8 +167,6 @@ check("version 4 reply has no DAMPED lock", data.has_lock == false)
 local shortV5 = {}
 for i = 1, 14 do shortV5[i] = V5_REPLY[i] end
 check("validReply refuses a 14-byte version 5 reply", codec.validReply(codec.decode(shortV5)) == false)
-check("configKeys ignores the DAMPED lock",
-  select(2, codec.configKeys(v5Data)) == select(2, codec.configKeys(data)))
 
 -- ---------------------------------------------------------------------------
 print("case 3: short and wrong-version replies are refused")
@@ -248,9 +246,9 @@ check("Rates page has no separate read-only full-stick row",
   not contains(ratesPage, "full_stick_fmt"))
 check("Rates page does not show the full-stick rate",
   not contains(ratesPage, "rate_modes") and not contains(ratesPage, '"rcRate"'))
-check("Trim Capture and the Tune Advisor are off the menu",
+check("Trim Capture is off the menu, the Tune Advisor on it",
   menuData ~= nil and not contains(menuData, 'script = "app/pages/trim_capture.lua"')
-  and not contains(menuData, 'script = "app/pages/tune_advisor.lua"'))
+  and contains(menuData, 'script = "app/pages/tune_advisor.lua"'))
 check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
 check("Axis Feel page exposes gyro_authority per axis",
@@ -325,60 +323,6 @@ end
 local enSounds = readFile(ROOT .. "/bin/sound-generator/json/en.json")
 check("Sound manifest declares rate.wav and damped.wav",
   contains(enSounds, "events/mode/rate.wav") and contains(enSounds, "events/mode/damped.wav"))
-
--- ---------------------------------------------------------------------------
-print("case 6: configKeys encodes the firmware's tune identity inputs")
-
-local throwKey, axisKey = codec.configKeys(data)
-check("configKeys returns the base-101 throw config key",
-  throwKey == 617150, throwKey)
-check("configKeys returns the base-101 axis config key",
-  axisKey == 531290269225, axisKey)
-
-local function keysWith(field, value)
-  local d = {}
-  for k, v in pairs(data) do d[k] = v end
-  d[field] = value
-  return codec.configKeys(d)
-end
-
-local sameThrow, sameAxis = codec.configKeys(codec.decode(copy(REPLY)))
-check("identical replies give identical keys",
-  sameThrow == throwKey and sameAxis == axisKey,
-  string.format("%s/%s vs %s/%s", tostring(sameThrow), tostring(sameAxis),
-    tostring(throwKey), tostring(axisKey)))
-
-for _, field in ipairs({
-  "roll_throw", "pitch_throw", "yaw_throw",
-}) do
-  local changedThrow, changedAxis = keysWith(field, data[field] + 1)
-  check("changing " .. field .. " changes only the throw key",
-    changedThrow ~= throwKey and changedAxis == axisKey,
-    string.format("%s/%s", tostring(changedThrow), tostring(changedAxis)))
-end
-
-for _, field in ipairs({
-  "roll_gyro_authority", "pitch_gyro_authority", "yaw_gyro_authority",
-  "roll_iterm_stick_limit", "pitch_iterm_stick_limit", "yaw_iterm_stick_limit",
-}) do
-  local changedThrow, changedAxis = keysWith(field, data[field] + 1)
-  check("changing " .. field .. " changes only the axis key",
-    changedThrow == throwKey and changedAxis ~= axisKey,
-    string.format("%s/%s", tostring(changedThrow), tostring(changedAxis)))
-end
-
-local shortThrow, shortAxis = codec.configKeys(shortData)
-check("configKeys returns nil for an incomplete reply",
-  shortThrow == nil and shortAxis == nil,
-  string.format("%s/%s", tostring(shortThrow), tostring(shortAxis)))
-local versionThrow, versionAxis = codec.configKeys(codec.decode(copy(wrongVersion)))
-check("configKeys returns nil for a wrong payload version",
-  versionThrow == nil and versionAxis == nil,
-  string.format("%s/%s", tostring(versionThrow), tostring(versionAxis)))
-local nilThrow, nilAxis = codec.configKeys(nil)
-check("configKeys returns nil for a nil reply",
-  nilThrow == nil and nilAxis == nil,
-  string.format("%s/%s", tostring(nilThrow), tostring(nilAxis)))
 
 -- ---------------------------------------------------------------------------
 print("")

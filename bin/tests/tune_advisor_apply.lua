@@ -1,12 +1,12 @@
 -- Run from the repository root with Lua 5.3+: lua bin/tests/tune_advisor_apply.lua
 -- Drives the real app/pages/tune_advisor.lua Apply (header Save) against a
--- mocked FC that answers MSP_PID_TUNING, MSP_PID_PROFILE and MSP_RC_TUNING
--- with the real codecs. Pins what reaches the FC: only the advised fields
+-- mocked FC that answers MSP_PID_TUNING and MSP2_WING_BASE_MODE_CONFIG with
+-- the real codecs. Pins what reaches the FC: only the advised fields
 -- change, and nothing is written unless every read is complete, the FC still
 -- holds the tune the flights were flown on, and the model is disarmed; a
 -- failed write never reaches EEPROM; advice that would leave a setting's
--- range is not offered; a full-stick RC Rate cut is one 20% step; P is
--- raised at most 50% above the pilot's own P (from changes.csv). Also pins
+-- range is not offered; and the advice rules for the wobble, the stops and
+-- the stick, with their bounds around the pilot's own values. Also pins
 -- that each stage is shown, and that the active profiles are asked of the FC
 -- (MSP_STATUS) before the reads, before each write, before the EEPROM commit
 -- and after the read-back, so a profile switch part way stops it
@@ -87,31 +87,30 @@ local requireModule = package.loaded["wfsuite.lib.require"]
 local tuneAdvisor = requireModule("lib/msp_tune_advisor.lua")
 local tuneHistory = requireModule("lib/tune_history.lua")
 local baseModeConfig = requireModule("lib/msp_base_mode_config.lua")
+local BASE_CONFIG = baseModeConfig.READ_COMMAND
+local BASE_WRITE = baseModeConfig.WRITE_COMMAND
 local codecs = {
   [112] = requireModule("lib/msp_pid_tuning.lua"),
-  [94] = requireModule("lib/msp_pid_profile.lua"),
-  [111] = requireModule("lib/msp_rc_tuning.lua"),
+  [BASE_CONFIG] = baseModeConfig,
 }
-local WRITE_TO_READ = {[202] = 112, [95] = 94, [204] = 111}
-local EEPROM = 250
-local STATUS = 101
-local BASE_CONFIG = baseModeConfig.READ_COMMAND
-local statusMsp = requireModule("lib/msp_status.lua")
-local baseOverride = nil          -- fields overriding the base mode config reply
-local function baseReply(msg)
+local WRITE_TO_READ = {[202] = 112, [BASE_WRITE] = BASE_CONFIG}
+-- The base mode config's reply has a version and a status byte its write lacks
+local function replyOf(cmd, payload)
   local buf = {}
-  for i, b in ipairs(msg.simulatorResponse) do buf[i] = b end
-  if baseOverride then
-    local data = baseModeConfig.decode(buf)
-    for k, v in pairs(baseOverride) do data[k] = v end
-    local payload = baseModeConfig.encode(data)
-    for i = 1, #payload do buf[i + 1] = payload[i] end
+  for i, b in ipairs(payload) do buf[i] = b end
+  if cmd == BASE_CONFIG then
+    table.insert(buf, 10, 0)
+    table.insert(buf, 1, baseModeConfig.PAYLOAD_VERSION)
   end
   return buf
 end
+local EEPROM = 250
+local STATUS = 101
+local statusMsp = requireModule("lib/msp_status.lua")
+local fcHash = nil                -- the tune hash the FC answers with; nil: as flown
 
 -- The saved flights: one flight from the advisor's simulator fixture, whose
--- tune is the other codecs' fixtures. Roll: F 65 -> 52, RC Rate 18 -> 23.
+-- tune is the other codecs' fixtures. Roll: P 105 -> 126, stick rate 0 -> 310.
 local flightRoll = nil            -- fields overriding the fixture's roll axis when set
 local function fixtureFlights()
   local axes = {}
@@ -205,17 +204,18 @@ local function pump(reply)
       m.processReply(nil, custom)
     elseif WRITE_TO_READ[m.command] then
       local r = WRITE_TO_READ[m.command]
-      local buf = {}
-      for i, b in ipairs(m.payload) do buf[i] = b end
-      fc[r] = codecs[r].decode(buf)
+      fc[r] = codecs[r].decode(replyOf(r, m.payload))
       m.processReply(nil, {})
     elseif codecs[m.command] then
-      m.processReply(nil, codecs[m.command].encode(fc[m.command]))
-    elseif m.command == BASE_CONFIG then
-      m.processReply(nil, baseReply(m))
+      m.processReply(nil, replyOf(m.command, codecs[m.command].encode(fc[m.command])))
     elseif m.command == STATUS then
       m.processReply(nil, statusReply())
-    elseif m.command ~= tuneAdvisor.READ_COMMAND then
+    elseif m.command == tuneAdvisor.READ_COMMAND then
+      local buf = {}
+      for i, b in ipairs(m.simulatorResponse) do buf[i] = b end
+      if fcHash then buf[5], buf[6] = fcHash % 256, fcHash // 256 end
+      m.processReply(nil, buf)
+    else
       m.processReply(nil, {})
     end
     wakeup()
@@ -274,28 +274,28 @@ do
   for _ in confirm.message:gmatch("[^\n]+") do lines = lines + 1 end
   check("the confirm dialog lists both changes and asks", lines == 3
     and confirm.message:find("tune_advisor.apply_prompt", 1, true) ~= nil, confirm.message)
-  check("roll F and RC Rate reach the FC", fc[112].roll_f == 52 and fc[111].rcRates_1 == 23,
-    "F " .. tostring(fc[112].roll_f) .. ", RC Rate " .. tostring(fc[111].rcRates_1))
-  check("no other field changes", changedFields(before) == "rcRates_1,roll_f", changedFields(before))
-  check("only the messages holding a change are written", has(sent, 202) and has(sent, 204)
-    and not has(sent, 95), table.concat(sent, ","))
-  check("the write is committed, then read back", has(sent, EEPROM) and sent[#sent - 1] == 111,
+  check("roll P and stick rate reach the FC", fc[112].roll_p == 126 and fc[BASE_CONFIG].roll_stick_rate == 310,
+    "P " .. tostring(fc[112].roll_p) .. ", stick rate " .. tostring(fc[BASE_CONFIG].roll_stick_rate))
+  check("no other field changes", changedFields(before) == "roll_p,roll_stick_rate", changedFields(before))
+  check("both messages are written", has(sent, 202) and has(sent, BASE_WRITE), table.concat(sent, ","))
+  check("the write is committed, then read back", has(sent, EEPROM) and sent[#sent - 1] == BASE_CONFIG,
     table.concat(sent, ","))
   check("the profiles are asked before the reads, each write, the commit and after the read-back",
-    table.concat(sent, ",") == "101,112,94,111,101,202,101,204,101,250,112,94,111,101", table.concat(sent, ","))
+    table.concat(sent, ",") == table.concat({101, 112, BASE_CONFIG, 101, tuneAdvisor.READ_COMMAND,
+      101, 202, 101, BASE_WRITE, 101, 250, 112, BASE_CONFIG, 101}, ","), table.concat(sent, ","))
   local stages = table.concat(progress.msgs, ",")
   check("each stage is shown", stages:find("stage_read", 1, true) and stages:find("stage_write", 1, true)
     and stages:find("stage_save", 1, true) and stages:find("stage_verify", 1, true), stages)
   check("the progress dialog closes", progress.closed)
   check("success is reported", lastMessage():find("tune_advisor.applied", 1, true) ~= nil, lastMessage())
   check("the change is logged with its old value", #logged == 1 and logged[1].axis == 1
-    and logged[1].changes[1].from == 65 and logged[1].changes[1].to == 52)
+    and logged[1].changes[1].from == 105 and logged[1].changes[1].to == 126)
   check("Save is disabled once applied", saveEnabled == false)
 end
 
 print("A tune changed since the flights is never overwritten")
 do
-  openPage()                      -- the same flights, but the FC holds F 52 now
+  openPage()                      -- the same flights, but the FC holds P 126 now
   pump()
   local before = snapshot()
   local sent = applyNow()
@@ -304,30 +304,17 @@ do
   check("the pilot is told why", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil, lastMessage())
 end
 
-print("Throws or PID axis settings changed since the flights stop Apply")
+print("Another setting of that axis changed since the flights stops Apply")
 do
-  local sim = {}
-  for i, b in ipairs(baseModeConfig.buildReadMessage(function() end).simulatorResponse) do sim[i] = b end
-  local tc, ac = baseModeConfig.configKeys(baseModeConfig.decode(sim))
   resetFc()
-  flightRoll = {throwConfig = tc, axisConfig = ac}
-  openPage()
-  pump()
-  local sent = applyNow()
-  check("(control) unchanged config: Apply reads it and commits",
-    sent ~= nil and has(sent, BASE_CONFIG) and has(sent, EEPROM), sent and table.concat(sent, ",") or "no Apply")
-
-  resetFc()
-  baseOverride = {roll_throw = 50}
+  fcHash = 7                      -- a throw, say: not a setting the page writes
   openPage()
   pump()
   local before = snapshot()
-  sent = applyNow()
-  baseOverride = nil
-  flightRoll = nil
-  check("a changed throw stops Apply before any write",
-    sent ~= nil and not has(sent, 202) and not has(sent, EEPROM) and changedFields(before) == "",
-    sent and table.concat(sent, ",") or "no Apply")
+  local sent = applyNow()
+  fcHash = nil
+  check("nothing is written", not has(sent, 202) and not has(sent, EEPROM) and changedFields(before) == "",
+    table.concat(sent, ","))
   check("the pilot is told why", lastMessage():find("tune_advisor.err_changed", 1, true) ~= nil, lastMessage())
 end
 
@@ -338,7 +325,7 @@ do
   pump()
   local before = snapshot()
   local sent = applyNow(function(m)
-    if m.command == 111 then
+    if m.command == BASE_CONFIG then
       session.pidProfile = 2
       subs["session.update"](session)
     end
@@ -434,7 +421,7 @@ do
   openPage()
   pump()
   local before = snapshot()
-  local sent = applyNow(function(m) if m.command == 111 then return "error" end end)
+  local sent = applyNow(function(m) if m.command == BASE_CONFIG then return "error" end end)
   check("a read error writes nothing", changedFields(before) == "" and not has(sent, 202), table.concat(sent, ","))
   check("a read error is reported", lastMessage():find("tune_advisor.err_read", 1, true) ~= nil, lastMessage())
 
@@ -461,7 +448,7 @@ do
   logged = {}
   local sent = applyNow(switchOn(202))
   fcProfile.pid = nil
-  check("the next write and the commit are not sent", has(sent, 202) and not has(sent, 204)
+  check("the next write and the commit are not sent", has(sent, 202) and not has(sent, BASE_WRITE)
     and not has(sent, EEPROM), table.concat(sent, ","))
   check("the pilot is told the profile changed while writing",
     lastMessage():find("tune_advisor.err_switched", 1, true) ~= nil, lastMessage())
@@ -473,9 +460,9 @@ do
   resetFc()
   openPage()
   pump()
-  local sent = applyNow(switchOn(204))
+  local sent = applyNow(switchOn(BASE_WRITE))
   fcProfile.pid = nil
-  check("no EEPROM commit", has(sent, 204) and not has(sent, EEPROM), table.concat(sent, ","))
+  check("no EEPROM commit", has(sent, BASE_WRITE) and not has(sent, EEPROM), table.concat(sent, ","))
   check("reported as a switch while writing", lastMessage():find("tune_advisor.err_switched", 1, true) ~= nil,
     lastMessage())
 end
@@ -487,7 +474,7 @@ do
   pump()
   local sent = applyNow(function(m) if m.command == 202 then fcProfile.rate = 2 end end)
   fcProfile.rate = nil
-  check("the rates are not written to the other profile", not has(sent, 204) and not has(sent, EEPROM),
+  check("the base mode config is not written to the other profile", not has(sent, BASE_WRITE) and not has(sent, EEPROM),
     table.concat(sent, ","))
 end
 
@@ -512,7 +499,7 @@ do
   openPage()
   pump()
   local before = snapshot()
-  local sent = applyNow(switchOn(111))
+  local sent = applyNow(switchOn(BASE_CONFIG))
   fcProfile.pid = nil
   check("nothing is written", changedFields(before) == "" and not has(sent, 202) and not has(sent, EEPROM),
     table.concat(sent, ","))
@@ -548,9 +535,7 @@ end
 -- The FC applies a write whose reply is then lost
 local function applyWrite(m)
   local r = WRITE_TO_READ[m.command]
-  local buf = {}
-  for i, b in ipairs(m.payload) do buf[i] = b end
-  fc[r] = codecs[r].decode(buf)
+  fc[r] = codecs[r].decode(replyOf(r, m.payload))
 end
 
 print("Each write leaves the queue once, and is resent after the profiles are checked again")
@@ -571,7 +556,7 @@ do
   local queueRetries = true
   for _, r in ipairs(retries) do if r ~= 0 then queueRetries = false end end
   check("the queue does not resend a write", #retries > 0 and queueRetries, #retries .. " writes")
-  check("a lost reply is resent after a status check", table.concat(sent, ","):find("202,101,202,101,204", 1, true)
+  check("a lost reply is resent after a status check", table.concat(sent, ","):find("202,101,202,101," .. BASE_WRITE, 1, true)
     ~= nil, table.concat(sent, ","))
   check("the Apply completes", lastMessage():find("tune_advisor.applied", 1, true) ~= nil, lastMessage())
 end
@@ -591,7 +576,7 @@ do
     end
   end)
   fcProfile.pid = nil
-  check("the write is not resent, and nothing else is written", writes == 1 and not has(sent, 204)
+  check("the write is not resent, and nothing else is written", writes == 1 and not has(sent, BASE_WRITE)
     and not has(sent, EEPROM), table.concat(sent, ","))
   check("reported as a switch while writing", lastMessage():find("tune_advisor.err_switched", 1, true) ~= nil,
     lastMessage())
@@ -603,7 +588,7 @@ do
   openPage()
   pump()
   local writes = 0
-  local sent = applyNow(function(m) if m.command == 204 then writes = writes + 1 return "error" end end)
+  local sent = applyNow(function(m) if m.command == BASE_WRITE then writes = writes + 1 return "error" end end)
   check("tried a bounded number of times", writes == 6 and not has(sent, EEPROM), writes .. " attempts")
   check("reported as a failed write", lastMessage():find("tune_advisor.err_write", 1, true) ~= nil, lastMessage())
 end
@@ -673,7 +658,7 @@ do
   resetFc()
   openPage()
   pump()
-  local sent = applyNow(function(m) if m.command == 204 then return "error" end end)
+  local sent = applyNow(function(m) if m.command == BASE_WRITE then return "error" end end)
   check("no EEPROM commit after a failed write", not has(sent, EEPROM), table.concat(sent, ","))
   check("the failed write is reported", lastMessage():find("tune_advisor.err_write", 1, true) ~= nil, lastMessage())
 end
@@ -732,142 +717,120 @@ do
   check("a failed read leaves Save available on the saved flights", saveEnabled == true)
 end
 
-print("Advice past a setting's limit is not given")
-do
-  -- F 190 -> 228 is past the firmware's F maximum of 200
+-- Opens the page on `roll` (fields overriding a roll flight with nothing to change) with the FC
+-- on the same tune, and returns what it shows. The keys of the texts are matched.
+local QUIET = {turnCount = 2000, turnRate = 300, turnCorr = 0.95, stickLoss = 0.02, releases = 20,
+  bigRebounds = 0, cappedStops = 0, meanRebound = 0.05, wobbleHz = 0,
+  wobBands = {{steady = 1000, wobble = 0}, {steady = 1000, wobble = 0}, {steady = 1000, wobble = 0}}}
+local function advice(roll, log)
+  flightRoll = {}
+  for k, v in pairs(QUIET) do flightRoll[k] = v end
+  for k, v in pairs(roll) do flightRoll[k] = v end
+  changeLog = log or {}
   resetFc()
-  fc[112].roll_f = 190
-  flightRoll = {F = 190, ffGain = 0.8}
+  fc[112].roll_p = flightRoll.P or fc[112].roll_p
+  fc[112].roll_d = flightRoll.D or fc[112].roll_d
+  fc[BASE_CONFIG].roll_gyro_authority = flightRoll.authority or fc[BASE_CONFIG].roll_gyro_authority
+  fc[BASE_CONFIG].roll_stick_rate = flightRoll.stickRate or fc[BASE_CONFIG].roll_stick_rate
   openPage()
   pump()
-  check("neither F nor RC Rate is offered past the F maximum", saveEnabled == false)
-
-  -- F can be lowered down to 0: F 60 -> 48 is now accepted
-  resetFc()
-  fc[112].roll_f = 60
-  flightRoll = {F = 60}
-  openPage()
-  pump()
-  check("an F step below the old minimum of 50 is offered", saveEnabled == true)
-
-  -- RC Rate 170 -> 213 is past the firmware's 200
-  resetFc()
-  fc[111].rcRates_1 = 170
-  flightRoll = {rcRate = 170}
-  openPage()
-  pump()
-  check("neither F nor RC Rate is offered past the RC Rate maximum", saveEnabled == false)
-  flightRoll = nil
+  local out, real = {}, lcd.drawText
+  lcd.drawText = function(_, _, text) out[#out + 1] = tostring(text) end
+  paintFn()
+  lcd.drawText = real
+  local text = table.concat(out, "\n")
+  return function(key) return text:find("tune_advisor." .. key .. ")@", 1, true) ~= nil end, text
 end
-
-print("A full-stick RC Rate cut is limited to one step")
-do
-  -- The response matches, but full stick reaches 30 of the 90 deg/s asked:
-  -- RC Rate comes down 20%, not to 30 deg/s
-  resetFc()
-  flightRoll = {ffGain = 1.0, fullCount = 200, fullSatCount = 200, fullMaxRate = 30}
-  openPage()
-  pump()
-  applyNow()
-  check("RC Rate drops by 20%", fc[111].rcRates_1 == 14, tostring(fc[111].rcRates_1))
-  check("F is left alone", fc[112].roll_f == 65, tostring(fc[112].roll_f))
-  flightRoll = nil
-end
-
-print("F is not offered when its RC Rate rounds back to the same value")
-do
-  -- RC Rate 1: x1.25 rounds to 1 again
-  resetFc()
-  fc[111].rcRates_1 = 1
-  flightRoll = {rcRate = 1}
-  openPage()
-  pump()
-  check("no F change without an RC Rate change", saveEnabled == false)
-  flightRoll = nil
-end
-
-print("F and the RC Rate it moves stay within reach of the pilot's own values (rfsuite #2788)")
-do
-  -- The fixture's roll runs hot: F 65 -> 52, with RC Rate raised by 65 / 52
-  local function shown()
-    local out = {}
-    lcd.drawText = function(_, _, text) out[#out + 1] = tostring(text) end
-    paintFn()
-    lcd.drawText = nil
-    return table.concat(out, "\n")
-  end
-
-  -- The page already lowered the pilot's F 110 twice: 52 would be past 60% of 110
-  resetFc()
-  changeLog = {{axis = 1, key = "F", from = 110, to = 85}, {axis = 1, key = "F", from = 85, to = 65}}
-  openPage()
-  pump()
-  local text = shown()
-  check("no F step past 60% of the pilot's own F", saveEnabled == false
-    and text:find("act_f_fmt", 1, true) == nil, tostring(saveEnabled))
-  check("the reasons say how far F already is", text:find("why_f_below_fmt", 1, true) ~= nil, text)
-
-  -- Within the bound: own F 80, 52 is 65% of it
-  resetFc()
-  changeLog = {{axis = 1, key = "F", from = 80, to = 65}}
-  openPage()
-  pump()
-  check("an F step within the bound is given", saveEnabled == true)
-
-  -- A step back toward the pilot's own value is never held back
-  resetFc()
-  changeLog = {{axis = 1, key = "F", from = 30, to = 65}}
-  openPage()
-  pump()
-  check("a step back toward the pilot's own F is given", saveEnabled == true)
-
-  -- RC Rate: the page raised the pilot's 12 to 18; 23 would be past 167% of 12
-  resetFc()
-  changeLog = {{axis = 1, key = "rcRate", from = 12, to = 18}}
-  openPage()
-  pump()
-  text = shown()
-  check("no F step whose RC Rate goes past 167% of the pilot's own", saveEnabled == false, tostring(saveEnabled))
-  check("the reasons say how far RC Rate already is", text:find("why_rates_above_fmt", 1, true) ~= nil, text)
-  changeLog = {}
-end
-
-print("P is raised at most 50% above the pilot's own P")
-do
-  -- The response matches and stops bounce back 20% with no I-term push: more P
-  local bouncy = {ffGain = 1.0, fullCount = 0, releases = 20, meanRebound = 0.2, meanIterm = 0}
-
-  resetFc()
-  flightRoll = bouncy
-  changeLog = {}
-  openPage()
-  pump()
+-- Saves the advice and returns the fields it changed
+local function save()
   local before = snapshot()
   applyNow()
-  check("with no Apply record, P 105 -> 126", fc[112].roll_p == 126 and changedFields(before) == "roll_p",
-    tostring(fc[112].roll_p) .. " " .. changedFields(before))
-
-  -- The page raised the pilot's 75 twice already: 126 would be past 112
-  resetFc()
-  changeLog = {{axis = 1, key = "P", from = 75, to = 90}, {axis = 2, key = "P", from = 75, to = 90},
-    {axis = 1, key = "P", from = 90, to = 105}}
-  openPage()
-  pump()
-  check("no more P past 1.5x the pilot's own", saveEnabled == false)
-
-  -- The pilot set 105 by hand after the page's 75 -> 90: 105 is the pilot's own
-  resetFc()
-  changeLog = {{axis = 1, key = "P", from = 75, to = 90}}
-  openPage()
-  pump()
-  check("a P set by hand starts again from that P", saveEnabled == true)
-  changeLog = {}
-  flightRoll = nil
+  return changedFields(before)
 end
+local function wobbling(low, mid, high)
+  return {{steady = 1000, wobble = low}, {steady = 1000, wobble = mid}, {steady = 1000, wobble = high}}
+end
+
+print("Nothing to change, or not enough to tell")
+do
+  local shows, text = advice({})
+  check("a good flight: no change", saveEnabled == false and shows("act_none") and shows("why_ok")
+    and shows("wobble_none"), text)
+  shows, text = advice({releases = 3})
+  check("too few stops: fly more", saveEnabled == false and shows("act_fly_roll") and shows("why_more")
+    and not shows("why_ok"), text)
+  shows, text = advice({releases = 3, stickLoss = 0.3})
+  check("a finding is shown though other data is short", saveEnabled == true and not shows("act_fly_roll"), text)
+end
+
+print("Wobble: less gain, before anything else")
+do
+  local bouncy = {wobBands = wobbling(100, 100, 100), wobbleHz = 5, D = 20, meanRebound = 0.3}
+  local shows, text = advice(bouncy)
+  check("a wobble is named, with nothing more for the stops", shows("wobble_fmt") and shows("why_wobble_fmt")
+    and not shows("why_brake_fmt") and not shows("why_wobble_high"), text)
+  local fields = save()
+  check("P and D come down by a fifth, nothing else", fields == "roll_d,roll_p" and fc[112].roll_p == 84
+    and fc[112].roll_d == 16, fields)
+  shows, text = advice({wobBands = wobbling(0, 0, 400), wobbleHz = 5})
+  check("mostly at high throttle: said so", shows("why_wobble_high"), text)
+  check("D 0 is left alone", save() == "roll_p")
+  shows, text = advice({wobBands = wobbling(20, 20, 20), wobbleHz = 5})
+  check("a rare wobble is no reason to change", saveEnabled == false and shows("wobble_none"), text)
+  shows, text = advice({wobBands = wobbling(100, 100, 100), wobbleHz = 5, P = 60},
+    {{axis = 1, key = "P", from = 105, to = 84}, {axis = 1, key = "P", from = 84, to = 60}})
+  check("P is not lowered past half the pilot's own", saveEnabled == false and shows("why_p_min_fmt"), text)
+end
+
+print("Stops: more damping")
+do
+  local bouncy = {meanRebound = 0.2}
+  local shows, text = advice(bouncy)
+  check("a bounce asks for more P", shows("act_p_fmt") and shows("why_brake_fmt"), text)
+  check("P 105 -> 126", save() == "roll_p" and fc[112].roll_p == 126, tostring(fc[112].roll_p))
+
+  shows, text = advice(bouncy, {{axis = 1, key = "P", from = 75, to = 90},
+    {axis = 2, key = "P", from = 75, to = 90}, {axis = 1, key = "P", from = 90, to = 105}})
+  check("no more P past 1.5x the pilot's own", saveEnabled == false and shows("why_p_max_fmt"), text)
+  advice(bouncy, {{axis = 1, key = "P", from = 75, to = 90}})
+  check("a P set by hand starts again from that P", saveEnabled == true)
+
+  shows, text = advice(bouncy, {{axis = 1, key = "P", from = 131, to = 105}})
+  check("P lowered for a wobble is not raised again", saveEnabled == false and shows("why_lowered"), text)
+  shows, text = advice({meanRebound = 0.2, P = 900})
+  check("no P past the FC's limit", saveEnabled == false and shows("why_limit"), text)
+
+  local capped = {meanRebound = 0.2, cappedStops = 10}
+  shows, text = advice(capped)
+  check("the gyro at its limit: gyro authority, not P", shows("act_authority_fmt") and shows("why_capped_fmt")
+    and not shows("act_p_fmt"), text)
+  check("authority 40 -> 50", save() == "roll_gyro_authority" and fc[BASE_CONFIG].roll_gyro_authority == 50)
+  shows, text = advice({meanRebound = 0.2, cappedStops = 10, authority = 60}, {{axis = 1, key = "authority", from = 48, to = 60}})
+  check("no more authority past 1.5x the pilot's own", saveEnabled == false and shows("why_authority_max_fmt"), text)
+  shows, text = advice({meanRebound = 0.2, cappedStops = 10, authority = 90})
+  check("no authority past 100%", saveEnabled == false and shows("why_limit"), text)
+end
+
+print("Stick: the gyro is told how fast the model turns")
+do
+  local shows, text = advice({stickLoss = 0.3, turnRate = 304})
+  check("the gyro taking stick is named", shows("act_stick_fmt") and shows("why_stick_fmt"), text)
+  check("the stick rate is set to the turn measured", save() == "roll_stick_rate"
+    and fc[BASE_CONFIG].roll_stick_rate == 300, tostring(fc[BASE_CONFIG].roll_stick_rate))
+  shows, text = advice({stickLoss = 0.3, turnRate = 304, turnCorr = 0.6})
+  check("too uneven to judge: no change", saveEnabled == false and shows("resp_uneven") and shows("why_uneven"), text)
+  advice({stickLoss = 0.12, turnRate = 304, stickRate = 280})
+  check("set already, close to the turn: left alone", saveEnabled == false)
+  advice({stickLoss = 0.2, turnRate = 304, stickRate = 200})
+  check("the model turns faster than it is set to: raised", saveEnabled == true)
+  advice({stickLoss = 0.2, turnRate = 2500})
+  check("nothing past the FC's limit", saveEnabled == false)
+end
+flightRoll, changeLog = nil, {}
 
 print("pilotValue follows only an unbroken chain of Apply changes")
 do
-  local log = {{axis = 1, key = "P", from = 40, to = 48}, {axis = 1, key = "F", from = 100, to = 80},
+  local log = {{axis = 1, key = "P", from = 40, to = 48}, {axis = 1, key = "D", from = 100, to = 80},
     {axis = 1, key = "P", from = 48, to = 58}}
   check("follows the chain back", tuneHistory.pilotValue(log, 1, "P", 58) == 40)
   check("a different current value is the pilot's", tuneHistory.pilotValue(log, 1, "P", 65) == 65)

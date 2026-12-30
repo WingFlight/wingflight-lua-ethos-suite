@@ -160,23 +160,6 @@ function msp_base_mode_config.decode(buf)
   return data
 end
 
--- The firmware hashes throwConfig_t and pidAxisConfig_t into its tune identity,
--- so changing either restarts its statistics. Encode those settings into two
--- integers (base 101) so the radio can compare saved flights. Returns nil when
--- the reply is not a complete version 3, 4 or 5. The DAMPED lock is not part
--- of the firmware's tune identity, so it is left out.
-function msp_base_mode_config.configKeys(data)
-  if not msp_base_mode_config.validReply(data) then return nil, nil end
-  local function code(values)
-    local v = 0
-    for i = 1, #values do v = v * 101 + (values[i] or 0) end
-    return v
-  end
-  return code({data.roll_throw, data.pitch_throw, data.yaw_throw}),
-    code({data.roll_gyro_authority, data.pitch_gyro_authority, data.yaw_gyro_authority,
-      data.roll_iterm_stick_limit, data.pitch_iterm_stick_limit, data.yaw_iterm_stick_limit})
-end
-
 function msp_base_mode_config.encode(data)
   local payload = {}
   if data.version == LEGACY_PAYLOAD_VERSION then

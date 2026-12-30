@@ -40,11 +40,8 @@ local BAND_COUNT = 3
 
 -- Every FIELDS entry is set from the row, so only the band tables are built here
 local function newAxis()
-  local a = {spBands = {}, thrBands = {}}
-  for i = 1, BAND_COUNT do
-    a.spBands[i] = {}
-    a.thrBands[i] = {}
-  end
+  local a = {wobBands = {}}
+  for i = 1, BAND_COUNT do a.wobBands[i] = {} end
   return a
 end
 
