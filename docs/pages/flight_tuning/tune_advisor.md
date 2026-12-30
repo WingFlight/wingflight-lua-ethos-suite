@@ -79,7 +79,8 @@ The suggestions follow these rules:
 - **A P that was lowered for a wobble is not raised again.** If stops still bounce back then, no gain cures both:
   check the mechanics.
 - **The gyro takes 10% or more of your stick in turns**: *Save* tells the gyro how fast the model turns at full
-  stick, so it no longer works against the turn you ask for. There is nothing to set by hand.
+  stick, so it no longer works against the turn you ask for. It sets half of what it measured first, and all of it if
+  the next flights still show the gyro taking your stick. There is nothing to set by hand.
 - **A change would go past a setting's limit**: the page does not suggest it and says so.
 
 A wobble comes first: while there is one, the page gives no advice on the stops. *Your own value* is the last one

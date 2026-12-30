@@ -23,8 +23,10 @@
 --   this page lowered for a wobble is not raised again: no gain fits both.
 -- - Stick: the gyro damps the turn the stick asks for too, unless
 --   damped_stick_rate tells it how fast the model turns. Where it takes a
---   tenth of the stick or more, that is set to the turn measured. It is in deg/s,
---   which pilots are not asked to understand, so the page shows no number.
+--   tenth of the stick or more, that is set to half the turn measured, and to all
+--   of it if the next flights still show a loss: set too high, the model feels
+--   loose. It is in deg/s, which pilots are not asked to understand, so the
+--   page shows no number.
 -- - A change whose new value is outside the range the FC accepts is not
 --   given at all: clamping would give a different change from the one the data
 --   asks for. The reasons then say a setting is at its limit.
@@ -174,6 +176,7 @@ local TURN_MIN_CORR = 0.85
 local STICK_LOSS_BAD = 0.1
 local STICK_RATE_SLACK = 0.85   -- set already, and within 15% of the turn: left alone
 local STICK_RATE_STEP = 10      -- deg/s
+local STICK_RATE_FIRST = 0.5    -- share of the turn set first
 
 -- Stick releases
 local STOPS_MIN = 10
@@ -352,11 +355,13 @@ local function advise(a, axis, name, own, actions, whys, changes)
     local loss = round(a.stickLoss * 100)
     stick = string.format(T.stickLossFmt, loss)
     if a.stickLoss >= STICK_LOSS_BAD then
-      local new = round(a.turnRate / STICK_RATE_STEP) * STICK_RATE_STEP
+      local turn = round(a.turnRate / STICK_RATE_STEP) * STICK_RATE_STEP
+      local new = round(STICK_RATE_FIRST * turn / STICK_RATE_STEP) * STICK_RATE_STEP
+      if a.stickRate >= STICK_RATE_SLACK * new then new = turn end
       if a.turnCorr < TURN_MIN_CORR then
         stick = T.uneven
         uneven = true
-      elseif a.stickRate < STICK_RATE_SLACK * new and inRange("stickRate", axis, new) then
+      elseif a.stickRate < STICK_RATE_SLACK * new and inRange("stickRate", axis, turn) then
         change(string.format(T.actStickFmt, name), "stickRate", a.stickRate, new)
         why(string.format(T.whyStickFmt, loss))
       end

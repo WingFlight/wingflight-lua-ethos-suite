@@ -110,7 +110,7 @@ local statusMsp = requireModule("lib/msp_status.lua")
 local fcHash = nil                -- the tune hash the FC answers with; nil: as flown
 
 -- The saved flights: one flight from the advisor's simulator fixture, whose
--- tune is the other codecs' fixtures. Roll: P 105 -> 126, stick rate 0 -> 310.
+-- tune is the other codecs' fixtures. Roll: P 105 -> 126, stick rate 0 -> 160, half the 310 it turns.
 local flightRoll = nil            -- fields overriding the fixture's roll axis when set
 local function fixtureFlights()
   local axes = {}
@@ -274,7 +274,7 @@ do
   for _ in confirm.message:gmatch("[^\n]+") do lines = lines + 1 end
   check("the confirm dialog lists both changes and asks", lines == 3
     and confirm.message:find("tune_advisor.apply_prompt", 1, true) ~= nil, confirm.message)
-  check("roll P and stick rate reach the FC", fc[112].roll_p == 126 and fc[BASE_CONFIG].roll_stick_rate == 310,
+  check("roll P and stick rate reach the FC", fc[112].roll_p == 126 and fc[BASE_CONFIG].roll_stick_rate == 160,
     "P " .. tostring(fc[112].roll_p) .. ", stick rate " .. tostring(fc[BASE_CONFIG].roll_stick_rate))
   check("no other field changes", changedFields(before) == "roll_p,roll_stick_rate", changedFields(before))
   check("both messages are written", has(sent, 202) and has(sent, BASE_WRITE), table.concat(sent, ","))
@@ -815,8 +815,13 @@ print("Stick: the gyro is told how fast the model turns")
 do
   local shows, text = advice({stickLoss = 0.3, turnRate = 304})
   check("the gyro taking stick is named", shows("act_stick_fmt") and shows("why_stick_fmt"), text)
-  check("the stick rate is set to the turn measured", save() == "roll_stick_rate"
+  check("half the turn measured first", save() == "roll_stick_rate"
+    and fc[BASE_CONFIG].roll_stick_rate == 150, tostring(fc[BASE_CONFIG].roll_stick_rate))
+  advice({stickLoss = 0.2, turnRate = 304, stickRate = 150})
+  check("still taking stick: all of it", save() == "roll_stick_rate"
     and fc[BASE_CONFIG].roll_stick_rate == 300, tostring(fc[BASE_CONFIG].roll_stick_rate))
+  advice({stickLoss = 0.05, turnRate = 304, stickRate = 150})
+  check("half is enough: left alone", saveEnabled == false)
   shows, text = advice({stickLoss = 0.3, turnRate = 304, turnCorr = 0.6})
   check("too uneven to judge: no change", saveEnabled == false and shows("resp_uneven") and shows("why_uneven"), text)
   advice({stickLoss = 0.12, turnRate = 304, stickRate = 280})

@@ -253,8 +253,8 @@ check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
 check("Axis Feel page exposes gyro_authority per axis",
   contains(baseModePage, '"_gyro_authority"') and contains(baseModePage, "gyroColumns"))
-check("Axis Feel page exposes the stick rate per axis",
-  contains(baseModePage, '"_stick_rate"') and contains(baseModePage, "stickRateColumns"))
+check("Axis Feel page does not show the stick rate",
+  not contains(baseModePage, "_stick_rate") and not contains(baseModePage, "stickRateColumns"))
 check("Axis Feel page exposes iterm_stick_limit per axis",
   contains(baseModePage, '"_iterm_stick_limit"') and contains(baseModePage, "itermColumns"))
 for _, axis in ipairs({"roll", "pitch", "yaw"}) do
