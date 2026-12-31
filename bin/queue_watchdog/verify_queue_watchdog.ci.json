@@ -1,0 +1,7 @@
+{
+  "id": "queue-watchdog",
+  "name": "Check the background task's stall watchdog and revival",
+  "step": "Check the background task's stall watchdog and revival",
+  "script": "bin/queue_watchdog/verify_queue_watchdog.lua",
+  "rationale": "An error ahead of the heartbeat skips it on every tick, and the task then stays alive and silent. The harness also pins the bus subscriptions the task makes. It existed without this file, so CI never ran it."
+}

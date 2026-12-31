@@ -1,9 +1,11 @@
 -- Switch-driven telemetry value callouts.
 --
--- bus/settingsStore are the instances tasks/background.lua already loaded
--- for itself, passed in as this chunk's args rather than loadfile()'d again
--- here -- see the equivalent note atop tasks/session.lua for why.
-local bus, settingsStore = ...
+-- Loaded by tasks/background.lua through requireModule(), without arguments, and only while the
+-- settings ask for it (`OPTIONAL` there). The arguments are for the checks under bin/.
+local argBus, argSettingsStore = ...
+local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local bus = argBus or requireModule("lib/bus.lua")
+local settingsStore = argSettingsStore or requireModule("lib/settings_store.lua")
 
 local audio_switches = {}
 
@@ -32,12 +34,10 @@ local SWITCH_UNITS = {
   smartfuel = UNIT_PERCENT,
 }
 
+-- The rule lives in lib/settings_store.lua, which the background task asks too.
 local function parseSwitch(value)
-  if type(value) ~= "string" then return nil end
-  local category, member = value:match("([^,]+),([^,]+)")
-  category = tonumber(category)
-  member = tonumber(member)
-  if not category or not member then return nil end
+  local category, member = settingsStore.parseAudioSwitch(value)
+  if not category then return nil end
   return {category = category, member = member}
 end
 

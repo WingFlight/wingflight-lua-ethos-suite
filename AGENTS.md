@@ -34,6 +34,8 @@ Keep behavior correct while minimizing runtime memory churn and CPU load on Etho
   anything for the current menu system.
 
 Reference docs:
+- `docs/heap-budget.md` -- the CI heap budget check: reading a failure,
+  recalibrating a budget.
 - `docs/memory-and-module-lifecycle.md` -- loadfile() caching, why eager
   subsystem registration beats lazy proxies, subscription cleanup, and
   why not to reach for collectgarbage(). See also the documentation
@@ -231,10 +233,12 @@ firmware) rather than rotorflight (helicopter firmware). Status:
   retained-RAM growth, not better -- porting a feature built on the
   premise that conditional loading helps RAM would fight the rewrite's
   own measured design decision. The `toolbox` widget this system used to
-  gate no longer exists in this architecture at all. ActiveLook already
-  has an arguably better gate: `main.lua` only loads it when
-  `system.registerGlassesWidget` exists (an automatic hardware/firmware
-  capability check), not a manual preference.
+  gate no longer exists in this architecture at all. What is loaded
+  conditionally is decided once at boot and only for things a pilot has
+  switched off: `main.lua` loads ActiveLook only when
+  `system.registerGlassesWidget` exists and a glasses switch is on, and
+  `tasks/background.lua` loads logging, audio switches and status toasts
+  only when they are used.
 - **i18n sources reconciled**: `bin/i18n/json/` had drifted from
   `src/wfsuite/i18n/` during the migration (src had newer keys and
   English; bin had translations src never received), so for a while src

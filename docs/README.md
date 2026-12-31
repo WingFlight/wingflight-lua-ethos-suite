@@ -13,6 +13,7 @@ The dashboard widget's toolbar and info panel are described in
 - [System architecture](system-architecture.md)
 - [Menu structure](menu-structure.md)
 - [Memory and module lifecycle](memory-and-module-lifecycle.md)
+- [Heap budget check](heap-budget.md)
 - [Locale workflow](i18n-locales.md)
 - [Dashboard themes](dashboard-themes.md)
 - [Dashboard objects](dashboard-objects.md)

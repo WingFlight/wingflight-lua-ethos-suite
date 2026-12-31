@@ -1563,6 +1563,65 @@ local function batteryPickerEvent(widget, category, value, x, y)
   return true
 end
 
+-- Freeing the dashboard while a tool is open (#2973). The tool and the dashboard
+-- must not be in memory at once, so app/tool.lua publishes "tool.opening" before
+-- the tool loads, whichever way it was opened (toolbar, system menu, an Ethos tile).
+-- The next wakeup after the tool closes rebuilds the dashboard step by step
+-- (warmDashboardStep()) behind the splash (paint()).
+
+-- Every dashboard widget that is open, so that each one rebuilds. Weak keys: a
+-- widget Ethos dropped without close() is not kept alive by this table.
+local liveWidgets = setmetatable({}, {__mode = "k"})
+local function rememberWidget(widget)
+  liveWidgets[widget] = true
+  return widget
+end
+
+-- Cheap, and done first: if the release below is cut short (Ethos's instruction
+-- limit in the tool's create()), the widget still rebuilds behind the splash.
+local function markForRebuild(widget)
+  widget.dashboardWarm = false
+  widget.dashboardShowLoading = true
+  -- The prewarm of the other flight states ran against the engine that is freed
+  -- below; it starts over, and only after the first frame (see wakeup()).
+  widget.dashboardEverPainted = false
+  resetDashboardPrewarm(widget)
+  -- A partial frame's retry cursor points into the engine that is freed below; the
+  -- new engine starts at the first box, as after requestThemeReload().
+  resetDashboardPaintRetry(widget)
+  widget.loadingLogo = nil
+  requestPaint(widget)
+end
+
+-- The modules are dropped from package.loaded as well, otherwise requireModule()
+-- hands back the same tables. Theme modules load under keys like
+-- "wfsuite.SCRIPTS:.wfsuite.widgets.dashboard.themes.<t>.common" (their paths start
+-- with SCRIPTS:/), so the key is searched, plain, not matched at its start.
+-- Every key of this suite starts with its name; another suite's modules stay loaded.
+local function releaseDashboardModules()
+  clearThemeCache()
+  dashboardContext = nil
+  dashboardEngine = nil
+  local find = string.find
+  -- As app/tool.lua does for the modules it unloads: the ownership record goes with them.
+  local requireCapture = package.loaded["wfsuite.lib.require_capture"]
+  local forget = requireCapture and requireCapture.forget
+  for key in pairs(package.loaded) do
+    if type(key) == "string" and find(key, "wfsuite.", 1, true) == 1
+      and (find(key, "widgets.dashboard.", 1, true) or find(key, "wfsuite.dashboard.", 1, true) == 1) then
+      package.loaded[key] = nil
+      if forget then forget(key) end
+    end
+  end
+end
+
+bus.subscribe("tool.opening", function()
+  for widget in pairs(liveWidgets) do markForRebuild(widget) end
+  releaseDashboardModules()
+end, true)
+
+-- target: a jump for the tool to open (see lib/tool_target.lua), or nil for its root.
+-- The dashboard is freed by the "tool.opening" event the tool publishes, not here.
 local function launchSystemTool(widget, target)
   if not canOpenSystemTool() then return end
   setToolbarVisible(widget, false)
@@ -1597,7 +1656,9 @@ local function activateToolbarItem(widget, item)
 end
 
 local function create()
-  return {
+  return rememberWidget({
+    -- The splash shows until the first frame is drawn (see paint()).
+    dashboardShowLoading = true,
     connected = false,
     isArmed = nil,
     craftName = nil,
@@ -1688,7 +1749,7 @@ local function create()
     gestureConsumeStartedAt = 0,
     isSliding = false,
     isSlidingStart = 0,
-  }
+  })
 end
 
 local function update(widget, snapshot)
@@ -1821,24 +1882,27 @@ end
 -- tick (load = true) and paint() waits until none is left (load = false).
 -- Each one caches itself only once it completes, so a step cut short by the
 -- limit runs again on the next tick.
+local WARM_STAGES = 4
+-- The first of the four cold loads still missing (1 context, 2 engine, 3 theme,
+-- 4 state), or WARM_STAGES + 1 once all are there. The splash's bar reads it too.
+local function missingWarmStage(theme, state)
+  if not dashboardContext then return 1 end
+  if not dashboardEngine then return 2 end
+  if not themeDefs[theme] then return 3 end
+  if not stateDefs[theme .. ":" .. tostring(state)] then return 4 end
+  return WARM_STAGES + 1
+end
+
 local function warmDashboardStep(widget, theme, state, load)
-  if not dashboardContext then
-    if load then ensureDashboardContext() end
-    return false
+  local stage = missingWarmStage(theme, state)
+  if stage > WARM_STAGES then return true end
+  if load then
+    if stage == 1 then ensureDashboardContext()
+    elseif stage == 2 then ensureDashboardEngine()
+    elseif stage == 3 then loadThemeDef(theme)
+    else loadStateDef(theme, state) end
   end
-  if not dashboardEngine then
-    if load then ensureDashboardEngine() end
-    return false
-  end
-  if not themeDefs[theme] then
-    if load then loadThemeDef(theme) end
-    return false
-  end
-  if not stateDefs[theme .. ":" .. tostring(state)] then
-    if load then loadStateDef(theme, state) end
-    return false
-  end
-  return true
+  return false
 end
 
 local function warmDashboard(widget)
@@ -2000,6 +2064,81 @@ end
 -- exclusive already (widget.connected requires the background task to be
 -- alive), but keeping an explicit order costs nothing and avoids ever
 -- drawing both at once.
+-- The FC status alert in the footer (lib/status_alert.lua). True when a banner was drawn.
+local function drawStatusAlert(widget, w, h)
+  if widget.connected ~= true then return false end
+  local alerts = ensureStatusAlert()
+  if alerts.toastAvailable() then return false end
+  local alert = alerts.current(widget)
+  if alert == nil then return false end
+  if alert.critical then
+    drawFooterBanner(w, h, alert.text, FOOTER_ALERT_BG, FOOTER_ALERT_TEXT)
+  else
+    drawFooterBanner(w, h, alert.text, FOOTER_WARNING_BG, FOOTER_WARNING_TEXT)
+  end
+  return true
+end
+
+-- The footer banner with a fill to the left: the progress of the Lua pass (#2977).
+local FOOTER_PROGRESS_FILL = lcd.RGB(200, 120, 0, 1)
+local function drawFooterProgress(w, h, text, fraction)
+  lcd.font(w <= 640 and FONT_XS or FONT_S)
+  local _, textH = lcd.getTextSize(text)
+  local bannerH = textH + (w <= 640 and 8 or 12)
+  local bannerY = h - bannerH
+  fraction = math.max(0, math.min(1, fraction))
+  lcd.color(FOOTER_WARNING_BG)
+  lcd.drawFilledRectangle(0, bannerY, w, bannerH)
+  lcd.color(FOOTER_PROGRESS_FILL)
+  lcd.drawFilledRectangle(0, bannerY, math.floor(w * fraction), bannerH)
+  lcd.color(FOOTER_WARNING_TEXT)
+  lcd.drawText(w * 0.5, bannerY + (bannerH - textH) * 0.5, text, CENTERED)
+end
+
+-- The Lua pass (#2977): progress while it compiles, and a restart notice once it has finished.
+-- Nothing shows while the pass waits, for example while the model is armed.
+local function drawLuacNotice(widget, w, h)
+  local notice = widget.luacNotice
+  if notice == nil or notice.notice == nil then return end
+  if notice.notice == "progress" then
+    local total = notice.total or 0
+    local fraction = total > 0 and (notice.processed or 0) / total or 0
+    local text = "@i18n(app.msg_luac_progress)@  " .. tostring(notice.processed or 0) .. " / " .. tostring(total)
+    drawFooterProgress(w, h, text, fraction)
+  else
+    drawFooterBanner(w, h, "@i18n(app.msg_luac_restart)@", FOOTER_WARNING_BG, FOOTER_WARNING_TEXT)
+  end
+end
+
+-- The splash while the dashboard (re)builds (#2973) lives in its own module, loaded
+-- only while it shows: its code and the logo bitmap are not held in between.
+local SPLASH_PATH = "widgets/dashboard/splash.lua"
+local SPLASH_KEY = "wfsuite.widgets.dashboard.splash"
+
+local function drawLoadingScreen(widget, w, h)
+  -- The theme is only needed once the context is loaded: before that the share is 0.
+  local done = 0
+  if dashboardContext then
+    local state = dashboardState(widget)
+    done = missingWarmStage(selectedThemeForState(widget, state), state) - 1
+  end
+  local ok, splash = pcall(requireModule, SPLASH_PATH)
+  if ok and type(splash) == "table" and splash.draw then
+    splash.draw(widget, w, h, done / WARM_STAGES)
+  end
+end
+
+-- After the first frame: drop the splash module and its logo until the next rebuild.
+local function releaseSplash(widget)
+  widget.loadingLogo = nil
+  widget.loadingLogoDark = nil
+  if package.loaded[SPLASH_KEY] ~= nil then
+    package.loaded[SPLASH_KEY] = nil
+    local requireCapture = package.loaded["wfsuite.lib.require_capture"]
+    if requireCapture and requireCapture.forget then requireCapture.forget(SPLASH_KEY) end
+  end
+end
+
 local function drawFooterAlert(widget, w, h)
   if not widget then return end
   if not isBackgroundTaskRunning(widget) then
@@ -2012,16 +2151,8 @@ local function drawFooterAlert(widget, w, h)
   -- order (lib/status_alert.lua). With system.toast (Ethos 26.2+) the
   -- background task shows them as toasts on every screen
   -- (tasks/status_toasts.lua), so the banner would only repeat them.
-  if widget.connected ~= true then return end
-  local alerts = ensureStatusAlert()
-  if alerts.toastAvailable() then return end
-  local alert = alerts.current(widget)
-  if alert == nil then return end
-  if alert.critical then
-    drawFooterBanner(w, h, alert.text, FOOTER_ALERT_BG, FOOTER_ALERT_TEXT)
-  else
-    drawFooterBanner(w, h, alert.text, FOOTER_WARNING_BG, FOOTER_WARNING_TEXT)
-  end
+  if drawStatusAlert(widget, w, h) then return end
+  drawLuacNotice(widget, w, h)
 end
 
 -- Focus frame: shows which widget receives the rotary and PAGE keys. paint()
@@ -2050,10 +2181,28 @@ local function paint(widget)
   -- (bin/perf/measure_dashboard_instructions.lua). Boxes not yet woken paint
   -- their placeholder shell until wakeup() reaches them.
   if paintDashboard(widget, w, h) == false then
-    drawFocusFrame(w, h)
+    -- Until the first frame after a (re)build is drawn, the splash stays: the bar can be
+    -- full while the engine's first pass still runs, and that gap was blank before.
+    -- Not over a partial frame: when the theme's paint stopped at the instruction limit,
+    -- the engine continues from that box on the next paint and skips what it already
+    -- drew, so the splash must not erase it in between.
+    if widget.dashboardShowLoading == true and widget.dashboardPaintRetryPending ~= true then
+      drawLoadingScreen(widget, w, h)
+      drawFocusFrame(w, h)
+      -- The armed bar and the footer warning do not wait for the theme (#2973): they
+      -- need only the widget's own state, and draw over the splash as over a theme.
+      drawArmedWarning(widget, w, h)
+      drawFooterAlert(widget, w, h)
+    else
+      drawFocusFrame(w, h)
+    end
     requestPaint(widget)
     invalidateWidgetGlobal(widget)
     return
+  end
+  if widget.dashboardShowLoading then
+    widget.dashboardShowLoading = false
+    releaseSplash(widget)
   end
   if widget.toolbarVisible then dimDashboard(w, h) end
   drawToolbar(widget, w, h)
@@ -2290,6 +2439,14 @@ local function wakeup(widget)
     bus.subscribe("task.status", widget.taskHandler, true)
   end
 
+  if not widget.luacHandler then
+    widget.luacHandler = function(state)
+      widget.luacNotice = state
+      requestPaint(widget)
+    end
+    bus.subscribe("luac.progress", widget.luacHandler, true)
+  end
+
   if not widget.settingsHandler then
     widget.settingsHandler = function(snapshot)
       widget.settingsSnapshot = settingsStore.clone(snapshot)
@@ -2497,6 +2654,8 @@ local function write(widget)
 end
 
 local function close(widget)
+  -- Ethos also calls destroy with no widget, while it reads a model at boot.
+  if widget == nil then return end
   if widget.handler then
     bus.unsubscribe("session.update", widget.handler)
     widget.handler = nil
@@ -2508,6 +2667,10 @@ local function close(widget)
   if widget.taskHandler then
     bus.unsubscribe("task.status", widget.taskHandler)
     widget.taskHandler = nil
+  end
+  if widget.luacHandler then
+    bus.unsubscribe("luac.progress", widget.luacHandler)
+    widget.luacHandler = nil
   end
   widget.dashboardPrefsSnapshot = nil
   widget.dashboardPrefsTheme = nil
@@ -2524,6 +2687,8 @@ local function close(widget)
   widget.toolbarItemsSource = nil
   widget.toolbarLabelCache = nil
   setInfoPanelVisible(widget, false)
+  liveWidgets[widget] = nil
+  releaseSplash(widget)
   clearThemeCache()
 end
 
@@ -2538,6 +2703,8 @@ local widget = {
   read = read,
   write = write,
   close = close,
+  -- Ethos calls destroy when the widget is deleted or replaced (issue #3002); close is not called then.
+  destroy = close,
   title = false,
 }
 

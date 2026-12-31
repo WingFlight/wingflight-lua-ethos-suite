@@ -142,9 +142,11 @@ do
       and background:find("  registerSubtasks()", 1, true) ~= nil
       and select(2, background:gsub("\n  registerSubtasks()", "")) == 3,
     select(2, background:gsub("\n  registerSubtasks()", "")) .. " call sites")
-  check("the two bus subscriptions are still there, by name",
+  check("the bus subscriptions are still there, by name",
     background:find("bus.subscribe(\"settings.update\"", 1, true) ~= nil
-      and background:find("bus.subscribe(\"msp.request\"", 1, true) ~= nil)
+      and background:find("bus.subscribe(\"msp.request\"", 1, true) ~= nil
+      -- The bytecode pass (#2977) listens to it, to know whether the model is armed.
+      and background:find("bus.subscribe(\"session.update\"", 1, true) ~= nil)
   check("sim_sensors is still loaded only in the simulator",
     orderPin(background, "if system.getVersion().simulation == true then",
              "simSensors = simSensors or requireModule(\"tasks/sim_sensors.lua\")"))

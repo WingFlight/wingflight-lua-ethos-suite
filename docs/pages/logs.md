@@ -37,6 +37,10 @@ Two things still end a log and start a new one:
 The flight timer and the flight count in the model statistics follow the same
 rule, so a flight that briefly loses the link is counted once.
 
+Switching the telemetry logging off in *Settings* → *General* → *Integration* stops
+the record at once, and nothing is written until it is switched on again. Switching it
+on again during the same flight starts a new log, as after a gap.
+
 ## When the card cannot be written
 
 Samples are buffered on the radio and written out every few seconds. If the

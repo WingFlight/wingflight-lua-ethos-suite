@@ -9241,6 +9241,13 @@
           "reverse_text": false,
           "translation": "Sync model name"
         },
+        "txt_telemetry_logging": {
+          "english": "Telemetry logging",
+          "max_length": 17,
+          "needs_translation": true,
+          "reverse_text": false,
+          "translation": "Rejestrowanie telemetrii"
+        },
         "user_level": {
           "english": "User level",
           "max_length": 10,
@@ -13234,6 +13241,20 @@
       "needs_translation": false,
       "reverse_text": false,
       "translation": "Ladowanie data from flight controller..."
+    },
+    "msg_luac_progress": {
+      "english": "Preparing Lua files",
+      "max_length": 19,
+      "needs_translation": true,
+      "reverse_text": false,
+      "translation": "Preparing Lua files"
+    },
+    "msg_luac_restart": {
+      "english": "Restart the radio to use the prepared Lua files",
+      "max_length": 47,
+      "needs_translation": true,
+      "reverse_text": false,
+      "translation": "Restart the radio to use the prepared Lua files"
     },
     "msg_main_power_lost_banner": {
       "english": "MAIN POWER LOST",

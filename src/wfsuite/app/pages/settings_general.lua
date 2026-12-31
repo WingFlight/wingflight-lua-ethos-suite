@@ -233,6 +233,19 @@ local function open(opts)
   local integrationPanel = form.addExpansionPanel("@i18n(app.modules.settings.panel_integration)@")
   integrationPanel:open(false)
 
+  -- On by default: the telemetry log (CSV, LOGS:/wfsuite/telemetry) is written unless the pilot
+  -- switches it off (#2976).
+  form.addBooleanField(integrationPanel:addLine("@i18n(app.modules.settings.txt_telemetry_logging)@"), nil,
+    function()
+      return settings and settings.general and settings.general.telemetry_logging ~= false
+    end,
+    function(value)
+      if not settings then return end
+      settings.general = settings.general or {}
+      settings.general.telemetry_logging = value == true
+      updateSaveEnabled()
+    end)
+
   form.addBooleanField(integrationPanel:addLine("@i18n(app.modules.settings.txt_syncname)@"), nil,
     function()
       return settings and settings.general and settings.general.syncname == true

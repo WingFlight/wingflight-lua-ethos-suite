@@ -861,6 +861,42 @@ The measurements and the full-page-tour result are in the upstream PR and the
 rotorflight section of this document; this suite carries the same shared
 tool/page machinery under the `wfsuite.` namespace.
 
+### 13.2 The dashboard is freed while the tool is open (#2973)
+
+§13.1 is about what the tool itself leaves behind. The dashboard is the other
+half of the scene in #2965: with a tool open it only paused, and its theme,
+`engine.lua`, `context.lua` and the objects stayed loaded under the tool.
+
+- **When.** `app/tool.lua` publishes `tool.opening` at the start of `create()`,
+  before `captureAppOn()` and before `createSession()`. Every way into the tool
+  goes through `create()`: the toolbar, the system menu and an Ethos tile. The
+  dashboard's handler is subscribed `uncaptured`, and the event comes before the
+  tool's capture is on, so nothing it does is attributed to the tool.
+- **Order.** The handler first marks every open dashboard widget for a rebuild
+  (`markForRebuild()`: not warm, splash on, prewarm reset), then frees
+  (`releaseDashboardModules()`). If Ethos's instruction limit cuts the release
+  short, the widget still rebuilds behind the splash. The handler costs about
+  2,200 instructions; `create()` including it about 12,800 of 20,000 (desktop).
+- **What is freed.** `clearThemeCache()`, the references to the context and the
+  engine, and every `package.loaded` key that contains `widgets.dashboard.`,
+  each followed by `require_capture.forget()` as in §13.1. The key is searched,
+  not matched at its start: theme modules load through `SCRIPTS:/` paths, so
+  their keys read `wfsuite.SCRIPTS:.wfsuite.widgets.dashboard.themes.<t>.common`.
+  Dropping only the keys frees nothing (measured: 0.4 kB); the memory is held by
+  the widget's own references, so both have to go.
+- **Rebuild.** After the tool closes, `wakeup()` runs `warmDashboardStep()` one
+  cold load per tick, in the order of `missingWarmStage()`: context, engine,
+  theme, state. Until the first frame, `paint()` draws the splash from
+  `widgets/dashboard/splash.lua`. That module and its logo bitmap are loaded
+  only while the splash shows and are dropped after the first frame, when a
+  tool opens and in `close()`.
+- **State that must survive** lives on the widget, not in a module that is
+  released: the last flight time and total flight time (`flightTimeLast`,
+  `totalFlightLast`) were module-level values in `objects/time/flight.lua` and
+  `total.lua`, which a release reset to zero.
+- **Measured** (desktop Lua 5.4.6, `bin/heap_budget`): the tool over the
+  dashboard 1248.1 to 977.2 kB.
+
 ---
 
 ## Quick reference
