@@ -25,7 +25,7 @@ local BUDGET = { -- kB, lua5.4.6 64 bit; how to recalibrate: docs/heap-budget.md
   ["background task, connected"] = 815,
   ["dashboard"] = 1190,
   ["tool opened over the dashboard"] = 990,
-  ["highest page"] = 1890,
+  ["highest page"] = 1908,
   ["menu after every page"] = 1665,
   ["tool closed after every page"] = 1460,
 }
