@@ -42,6 +42,12 @@ choose the Full-Screen layout and assign Wingflight ActiveLook. If the startup
 read of the setting fails, registration is skipped for that run and the rest of
 the suite starts normally.
 
+The suite loads its glasses widget at startup only while this switch or the
+**Wingflight ActiveLook** display switch is on, so a pilot who uses neither does
+not carry its code in memory. A change of either switch takes effect after the
+transmitter restarts. Where the menu switch is not shown (ETHOS before 26.2.0),
+or when the startup read of the settings fails, the widget loads as before.
+
 ## Flight phases and statistics
 
 The widget starts in preflight. A fresh disarmed-to-armed transition starts in
