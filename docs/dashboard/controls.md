@@ -27,6 +27,19 @@ Choose what each position opens in [Settings → Dashboard → Toolbar](../pages
 Erase and Battery write to the flight controller, so both are greyed out while the
 model is armed and do nothing when tapped. Arming also closes an open battery picker.
 
+## Loading splash
+
+While a tool is open, for example from the **Setup** tile or the Ethos system menu, the
+dashboard frees its theme, so that the tool has the Lua memory to itself. When you return,
+the dashboard loads its theme again. Until it has drawn its first frame, it shows the
+Wingflight logo in the middle and a thin bar along the bottom that fills as it loads. The
+same splash shows after the radio starts, before the dashboard has drawn for the first time.
+The logo follows the light or dark mode of Ethos.
+
+The flight time and the total flight time keep their last values across this. The audio
+announcements are not affected: the background task plays them, and it keeps running while
+the tool is open.
+
 ## Focus frame
 
 While the dashboard widget has focus, a 3 px yellow frame runs around it. Focus
@@ -142,3 +155,9 @@ POWER LOST, then "unsupported firmware", then the status banners above. MAIN
 POWER LOST does not depend on the System Status or System Config sensors. With older firmware, or without either
 of those sensors, there is no status banner, and the rest of the dashboard works
 as before.
+
+## Lua preparation
+
+The first time the suite runs, and after an update, it prepares its Lua files in the background, one file per step, while the model is disarmed. While it compiles, a banner across the bottom of the dashboard shows the progress: *Preparing Lua files* with the count of files done. When it has finished and new files were written, the banner asks you to restart the radio: *Restart the radio to use the prepared Lua files*. The banner stays until you restart.
+
+Until the restart the suite keeps running from its source files. Only the speed and the memory change. While the model is armed the preparation waits and shows nothing. An interrupted preparation starts again.
