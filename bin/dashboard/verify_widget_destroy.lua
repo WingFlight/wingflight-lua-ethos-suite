@@ -36,6 +36,9 @@ if def then
   check("the registration has destroy", type(def.destroy) == "function")
   check("destroy releases what close releases", def.destroy == def.close)
 
+  -- Ethos also calls it with no widget, while it reads a model at boot (seen in the simulator).
+  check("destroy without a widget raises nothing", (pcall(def.destroy, nil)))
+
   local widget = def.create()
   -- The subscriptions are made by the first wakeup, as on the radio.
   def.wakeup(widget)
