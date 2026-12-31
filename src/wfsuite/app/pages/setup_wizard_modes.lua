@@ -47,6 +47,8 @@ local T = {
 local MODES = {
   {id = 0, names = {"ARM"}, required = true, help = "@i18n(app.modules.setup_wizard.mod_help_arm)@"},
   {id = 59, names = {"MANUAL", "GYRO OFF"}, help = "@i18n(app.modules.setup_wizard.mod_help_manual)@"},
+  -- In-flight trim capture (flight/trim_capture.c).
+  {id = 60, names = {"TRIM CAPTURE", "AUTO TRIM"}, help = "@i18n(app.modules.setup_wizard.mod_help_trim_capture)@"},
   {id = 6, names = {"ATT HOLD"}, help = "@i18n(app.modules.setup_wizard.mod_help_att_hold)@"},
   {id = 47, names = {"TRAINER"}, help = "@i18n(app.modules.setup_wizard.mod_help_trainer)@"},
   {id = 12, names = {"PASSTHROUGH", "SETUP"}, help = "@i18n(app.modules.setup_wizard.mod_help_passthrough)@"},

@@ -48,6 +48,13 @@ systemStatus.BATTERY = { -- batteryState_e
   INIT = 4,
 }
 
+systemStatus.TRIM_CAPTURE = { -- trimCaptureState_e
+  IDLE = 0,
+  CAPTURING = 1,
+  CAPTURED = 2,
+  REFUSED = 3,  -- the request was not allowed, or the captured trim was too large
+}
+
 local LOGIC_CONDITION_COUNT = 4
 
 local function toInt(raw)
@@ -95,8 +102,10 @@ function systemStatus.decodeStatus(raw)
     accNotCalibrated = flag(value, 19),
     overrideActive = flag(value, 20),
     assistHolding = flag(value, 21),
-    -- Bits 22-23 and 29 are spare (were the removed Trim Capture state).
+    trimCapture = field(value, 22, 0x3),
     blackboxLogging = flag(value, 24),
+    trimSaved = flag(value, 29), -- with CAPTURED: a ground save, written to EEPROM
+    trimOverLimit = flag(value, 30), -- with REFUSED: the captured trim was too large
     logic = logic, -- logic conditions 1-4
   }
 end

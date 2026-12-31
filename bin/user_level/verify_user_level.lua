@@ -395,7 +395,7 @@ do
     return found
   end
   local pins = {
-    {"app/pages/setup_wizard.lua", 1}, {"app/pages/rates.lua", 1},
+    {"app/pages/setup_wizard.lua", 1}, {"app/pages/rates.lua", 1}, {"app/pages/trim_capture.lua", 1},
     {"app/pages/tune_advisor.lua", 1}, {"app/pages/master_gains.lua", 1}, {"app/pages/pids.lua", 2},
     {"app/pages/gps_nav_config.lua", 2}, {"app/pages/filters.lua", 3}, {"app/pages/mixer_rules.lua", 3},
     {"app/pages/motor_override.lua", 3},

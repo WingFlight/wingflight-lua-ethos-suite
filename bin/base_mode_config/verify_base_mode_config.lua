@@ -246,8 +246,8 @@ check("Rates page has no separate read-only full-stick row",
   not contains(ratesPage, "full_stick_fmt"))
 check("Rates page does not show the full-stick rate",
   not contains(ratesPage, "rate_modes") and not contains(ratesPage, '"rcRate"'))
-check("Trim Capture is off the menu, the Tune Advisor on it",
-  menuData ~= nil and not contains(menuData, 'script = "app/pages/trim_capture.lua"')
+check("Trim Capture and the Tune Advisor are on the menu",
+  menuData ~= nil and contains(menuData, 'script = "app/pages/trim_capture.lua"')
   and contains(menuData, 'script = "app/pages/tune_advisor.lua"'))
 check("Axis Feel page has no rate_default row",
   not contains(baseModePage, '"rate_default"'))
@@ -285,15 +285,18 @@ check("F gain field meta is 0-200, default 65",
 print("case 5: DAMPED modes, callouts and dashboard")
 
 local modesPage = readFile(SUITE .. "/app/pages/modes.lua")
-check("Modes has fallback name RATE for box 66", contains(modesPage, '[66] = "RATE"'))
+check("Modes has fallback names TRIM CAPTURE (60) and RATE (66)",
+  contains(modesPage, '[60] = "TRIM CAPTURE"') and contains(modesPage, '[66] = "RATE"'))
 check("Modes no longer lists TRADITIONAL at box 65", not contains(modesPage, '[65]'))
 
 local setupModes = readFile(SUITE .. "/app/pages/setup_wizard_modes.lua")
-check("Setup Wizard does not offer RATE or TRIM CAPTURE",
-  not contains(setupModes, '"RATE"') and not contains(setupModes, '"TRIM CAPTURE"'))
+check("Setup Wizard offers TRIM CAPTURE (box 60) and not RATE",
+  contains(setupModes, 'id = 60, names = {"TRIM CAPTURE", "AUTO TRIM"}')
+  and not contains(setupModes, '"RATE"'))
 
 local audio = readFile(SUITE .. "/tasks/audio_events.lua")
 check("Audio still names RATE on bit 15 (older firmware)", contains(audio, '{bit = 15, file = "rate.wav"}'))
+check("Audio announces Trim Capture from its state", contains(audio, "announceTrimCapture()"))
 check("Audio falls back to DAMPED", contains(audio, 'return "damped.wav"'))
 check("Audio has no TRADITIONAL special case",
   not contains(audio, "TRADITIONAL_MODE_BIT") and not contains(audio, 'playFlightMode("traditional.wav")'))
@@ -301,6 +304,8 @@ check("Audio has no TRADITIONAL special case",
 local dashboard = readFile(SUITE .. "/widgets/dashboard.lua")
 check("Dashboard still names RATE on bit 15 (older firmware)",
   contains(dashboard, '{bit = 15, name = "@i18n(widgets.dashboard.mode_rate)@"}'))
+check("Dashboard names TRIM CAPTURE on bit 11",
+  contains(dashboard, '{bit = 11, name = "@i18n(widgets.dashboard.mode_trim_capture)@"}'))
 check("Dashboard falls back to DAMPED",
   contains(dashboard, "@i18n(widgets.dashboard.mode_damped)@"))
 
@@ -311,8 +316,8 @@ check("English locale has Base Mode and Rates sections",
   contains(enI18n, '"base_mode"') and contains(enI18n, '"rates"'))
 check("English locale has no removed rate_default label",
   not contains(enI18n, '"rate_default"'))
-check("English locale has no Rate row label or Trim Capture section",
-  not contains(enI18n, '"rate_modes"') and not contains(enI18n, '"trim_capture"'))
+check("English locale has the Trim Capture section and no Rate row label",
+  contains(enI18n, '"trim_capture"') and not contains(enI18n, '"rate_modes"'))
 
 for _, variant in ipairs({"default", "us", "gb"}) do
   check("English " .. variant .. " pack has rate.wav",
