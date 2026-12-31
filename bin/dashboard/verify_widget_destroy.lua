@@ -34,6 +34,13 @@ end
 check("the dashboard widget is registered", def ~= nil)
 if def then
   check("the registration has destroy", type(def.destroy) == "function")
+  -- Ethos can call any handler with no widget: when create() failed, and at times during a
+  -- script reload (FrSkyRC/ETHOS-Feedback-Community#6526).
+  for _, name in ipairs({"read", "write", "configure", "wakeup", "paint", "event", "close"}) do
+    local called, result = pcall(def[name], nil)
+    check(name .. " without a widget raises nothing" .. (called and "" or (": " .. tostring(result))), called)
+  end
+  check("event without a widget is not consumed", select(2, pcall(def.event, nil)) == false)
   check("destroy releases what close releases", def.destroy == def.close)
 
   -- Ethos also calls it with no widget, while it reads a model at boot (seen in the simulator).
