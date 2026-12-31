@@ -66,16 +66,16 @@ local MODE_NAME_BY_ID = {
   [57] = "GOVERNOR BYPASS",
   [58] = "AUTO HOVER",
   [59] = "MANUAL",
-  [60] = "TRIM CAPTURE", -- firmware before it was removed
+  [60] = "TRIM CAPTURE",
   [61] = "GPS LOITER",
   [62] = "GPS RTH",
   [63] = "THRUST VECTOR",
   [64] = "THRUST VECTOR ATTITUDE HOLD",
   [66] = "RATE", -- firmware before it was removed
 }
--- Older firmware still reports these, but they are no longer offered: every model
+-- Older firmware still reports RATE, but it is no longer offered: every model
 -- flies DAMPED. One already on a switch stays listed, so it can be removed.
-local REMOVED_MODE_IDS = {[60] = true, [66] = true}
+local REMOVED_MODE_IDS = {[66] = true}
 local AUX_CHANNEL_COUNT = 20
 local RANGE_MIN = 875
 local RANGE_MAX = 2125

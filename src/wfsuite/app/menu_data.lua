@@ -67,7 +67,7 @@ local ROOT_ENTRIES = {
 --
 -- Beginner is what a pilot needs to set up and fly a plane: the setup wizard,
 -- the board/radio/mixer/servo/power basics, modes and failsafe, Rates,
--- Flight Feel and the Tune Advisor. Intermediate adds the PIDs, the
+-- Flight Feel, Trim Capture and the Tune Advisor. Intermediate adds the PIDs, the
 -- sensor, GPS, port and telemetry pages, ESC & Motors, the governor and the less
 -- used settings. Advanced adds the controller internals (Flight Tuning's
 -- Advanced group, autolevel and thrust vectoring), mixer rules and curves,
@@ -300,6 +300,9 @@ local MENUS = {
       -- I-term Relax) and Axis Feel (gyro authority, I-term stick limit), the
       -- Configurator's Flight Feel and Axis feel sections of its Profiles tab.
       {title = "@i18n(app.modules.master_gains.name)@", icon = "app/gfx/master_gains.png", menuId = "flight_feel_menu", group = "@i18n(app.menu_section_flight_tuning)@"},
+      -- Saved Trim Capture trim; its Tool button saves the trim on the ground
+      -- without the TRIM CAPTURE switch, or clears it.
+      {title = "@i18n(app.modules.trim_capture.name)@", icon = "app/gfx/autolevel.png", script = "app/pages/trim_capture.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Reads what the FC measured in flight and suggests changes to the pages above.
       {title = "@i18n(app.modules.tune_advisor.name)@", icon = "app/gfx/tune_advisor.png", script = "app/pages/tune_advisor.lua", group = "@i18n(app.menu_section_flight_tuning)@"},
       -- Advanced used to be a submenu of its own; it is now a group on this
