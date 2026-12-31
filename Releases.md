@@ -1,3 +1,17 @@
+# 0.0.48
+
+Use with the 0.0.48 firmware (MSP API 22.17, unchanged).
+Reduce memory use: after an install or update the suite compiles itself while disarmed, with a banner on the dashboard, and then asks for a restart. The full saving applies after that restart. The dashboard is also unloaded while the tool is open.
+Load ActiveLook, audio switches, alerts and telemetry logging only when they are used, and add a Telemetry logging switch to Settings > General (on by default).
+Remove RATE mode and the stick rates in deg/s: every model flies DAMPED, and Rates shows Throw and Expo. The stored rates are kept.
+Remove the XA flying style from the Setup Wizard; it differed from 3D only in its rates.
+Rebuild the Tune Advisor for DAMPED: it advises on P, D, gyro authority and how the gyro follows the stick. It needs the 0.0.48 firmware and does not use flights saved in RATE. Not flight tested yet, so treat its advice with care.
+Fix the Tune Advisor reading saved flights while a new one is still being read off the flight controller.
+Add a DAMPED lock knob to the Setup Wizard's Gain step: off fully down, 50% centered, 100% fully up. Axis Feel shows the strength in force and the knob's channel.
+Say why Trim Capture refused a trim when the model was moving or the trim was over the limit.
+Remove the servo balance curves from the Curves page. Mixer and gain curves stay.
+Fix a deleted or replaced dashboard widget still running in the background, and Lua errors when Ethos calls the dashboard without its widget.
+
 # 0.0.47
 
 Use with the 0.0.47 firmware (MSP API 22.17); older firmware is refused. Before you update a model, read https://doc.wingflight.org/getting-started/upgrading-to-damped/.
