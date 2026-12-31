@@ -1,0 +1,7 @@
+{
+  "id": "luac-arming-gate",
+  "name": "Check that the bytecode pass waits while the model is armed",
+  "step": "Check that the bytecode pass waits while the model is armed",
+  "script": "bin/luac_pass/verify_arming_gate.lua",
+  "rationale": "The background task tells the bytecode pass whether the model is armed, from the session.update topic. The port of the pass first lost that subscription, and every harness that CI ran stayed green while the pass would have compiled in flight."
+}

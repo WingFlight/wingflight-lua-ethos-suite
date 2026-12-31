@@ -17,6 +17,14 @@ local pass = dofile("./src/wfsuite/lib/luac_pass.lua")
 local loader = dofile("./src/wfsuite/lib/luac_loader.lua")
 
 local checks, failures = 0, 0
+-- The card keeps what was written, not the pass's live list.
+local function snapshot(list)
+  if list == nil then return nil end
+  local copy = {}
+  for k, v in pairs(list) do copy[k] = v end
+  return copy
+end
+
 local function check(label, ok, detail)
   checks = checks + 1
   if not ok then failures = failures + 1 end
@@ -48,7 +56,7 @@ local function card(opts)
       if opts.writeFails then return false end
       if opts.writeFailsFirst and not c.failedOnce then c.failedOnce = true return false end
       c.stored = identity
-      c.storedFailed = failed
+      c.storedFailed = snapshot(failed)
       c.writes[#c.writes + 1] = identity
     end,
     isIdle = opts.isIdle or function() return true end,
@@ -62,7 +70,7 @@ local function card(opts)
         c.clearFailed = true
         return false
       end
-      if identity == nil then c.progressData = nil else c.progressData = {identity, index, failed} end
+      if identity == nil then c.progressData = nil else c.progressData = {identity, index, snapshot(failed)} end
       return true
     end,
   }

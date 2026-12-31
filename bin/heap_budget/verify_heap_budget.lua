@@ -230,6 +230,10 @@ local function sortedKeys(set)
   return keys
 end
 local perVisit = false
+local function measurePage(script)
+  local kb = heap() - base
+  if kb > highest then highest, highestPage = kb, script end
+end
 local function visit(entries, menus)
   local list = visible(entries)
   for i, e in ipairs(list) do
@@ -246,8 +250,7 @@ local function visit(entries, menus)
         opened = opened + 1
         openedSeen[e.script] = true
         ticks(60, true)
-        local kb = heap() - base
-        if kb > highest then highest, highestPage = kb, e.script end
+        measurePage(e.script)
         if SELF_TEST and e.script == "app/pages/pids.lua" then
           LEAK = LEAK or {}
           for k = 1, 10 do LEAK[#LEAK + 1] = {k} end -- about 1 kB a visit, one page
@@ -266,6 +269,7 @@ local function visit(entries, menus)
           end
           call(entry.press)
           ticks(60, true)
+          measurePage(e.script)
           if SELF_TEST and e.script == "app/pages/pids.lua" then for k = 1, 10 do LEAK[#LEAK + 1] = {k} end end
           call(tool.event, {}, EVT_CLOSE, 0, 0, 0)
           ticks(3, true)
@@ -320,9 +324,6 @@ for s in pairs(NOT_IN_MENU) do
 end
 check("every listed page matches the tour", #stale == 0,
   #stale > 0 and ("no longer matches: " .. table.concat(sorted(stale), ", ")) or "all lists match")
-results["highest page"] = highest
-if REPORT then out(string.format("        %-46s %7.1f kB  %s", "highest page", highest, highestPage))
-else check("highest page", highest <= BUDGET["highest page"], string.format("%7.1f of %d kB  %s", highest, BUDGET["highest page"], highestPage)) end
 scene("menu after every page")
 local function closeTool() call(tool.close, {}) form.clear() ticks(300) end
 closeTool()
@@ -333,6 +334,10 @@ ticks(20, true)
 perVisit = true
 tour()
 closeTool()
+-- After both tours, so that a page which needs more on a later visit counts too.
+results["highest page"] = highest
+if REPORT then out(string.format("        %-46s %7.1f kB  %s", "highest page", highest, highestPage))
+else check("highest page", highest <= BUDGET["highest page"], string.format("%7.1f of %d kB  %s", highest, BUDGET["highest page"], highestPage)) end
 local lostPages = sortedKeys(lost)
 check("each page is found again on every visit", #lostPages == 0,
   #lostPages > 0 and ("not found again: " .. table.concat(lostPages, ", ")) or "every page's button is there each time")

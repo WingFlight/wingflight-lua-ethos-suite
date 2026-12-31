@@ -644,6 +644,8 @@ local function startTask()
   bus = requireModule("lib/bus.lua")
   bus.subscribe("msp.request", onMspRequestReceived)
   bus.subscribe("app.state", onAppState)
+  -- The bytecode pass must know when the model is armed.
+  bus.subscribe("session.update", onSessionForLuac)
   -- Re-sends timed bench overrides (servo/mode) so they lapse on the FC if
   -- the radio goes away. Idle (one next() check) when nothing is held.
   overrideKeepalive = requireModule("lib/override_keepalive.lua")

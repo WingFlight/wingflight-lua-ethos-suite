@@ -1,0 +1,7 @@
+{
+  "id": "queue-callback-guard",
+  "name": "Check the error isolation of the MSP queue",
+  "step": "Check the error isolation of the MSP queue",
+  "script": "bin/msp_queue/verify_queue_callback_guard.lua",
+  "rationale": "A page callback that raises runs inside the background task's wakeup and would skip the rest of that tick: audio alerts, session and flight record. It existed without this file, so CI never ran it."
+}
