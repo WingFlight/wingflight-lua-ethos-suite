@@ -234,7 +234,7 @@ local function open(opts)
   integrationPanel:open(false)
 
   -- On by default: the telemetry log (CSV, LOGS:/wfsuite/telemetry) is written unless the pilot
-  -- switches it off (#2976). Not Tools > Flight Log, which has its own switch.
+  -- switches it off (#2976).
   form.addBooleanField(integrationPanel:addLine("@i18n(app.modules.settings.txt_telemetry_logging)@"), nil,
     function()
       return settings and settings.general and settings.general.telemetry_logging ~= false
