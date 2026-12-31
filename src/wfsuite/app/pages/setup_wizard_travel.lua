@@ -14,9 +14,6 @@
 -- furthest it has gone on this visit (a thin mark), so trying the stick
 -- corners leaves something to see. The last is the radio's own: the
 -- configurator shows only the live dot.
---
--- Differences from the configurator: the servo balance curve is not
--- included in the reach yet (see lib/setup_wizard_surfaces.lua).
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
 local ui = requireModule("app/setup_wizard_ui.lua")

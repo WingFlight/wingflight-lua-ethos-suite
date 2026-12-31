@@ -11,14 +11,12 @@
 --   * a surface's axes are a table keyed by axis, plus `axisOrder` (the axes
 --     in the order their rules came), which stands in for the JS object's key
 --     order wherever that order matters (primaryAxis()).
---   * travelReach() leaves out the servo balance curve for now; the Travel
---     step adds it when it is ported.
 --
 -- Mirrors the firmware signal chain (wingflight-firmware flight/mixer.c
 -- mixerUpdateRules() and flight/servos.c servoUpdate()):
 --
 --   input (+-1) * axis throw -> rule weight (input >= 0) / weightNeg (< 0)
---   -> sum on the output -> balance curve -> servo reverse
+--   -> sum on the output -> servo reverse
 --   -> scale rpos/rneg (us) -> min/max
 
 if package.loaded["wfsuite.lib.setup_wizard_surfaces"] then
