@@ -6,6 +6,7 @@
 -- per reported port before EEPROM_WRITE + reboot.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local bus = requireModule("lib/bus.lua")
 local header = requireModule("app/header.lua")
 local closeKey = requireModule("app/close_key.lua")
@@ -17,6 +18,13 @@ local reboot = requireModule("lib/msp_reboot.lua")
 local boardInfo = requireModule("lib/msp_board_info.lua")
 local portLabels = requireModule("lib/port_labels.lua")
 local leaveConfirm = requireModule("app/leave_confirm.lua")
+
+-- Modules this page loads for itself; released when it closes.
+local RELEASE_KEYS = {
+  "wfsuite.lib.msp_serial_config",
+  "wfsuite.lib.msp_board_info",
+  "wfsuite.lib.port_labels",
+}
 
 local PAGE_TITLE = "@i18n(app.modules.ports.name)@"
 local MSG_SAVE_TITLE = "@i18n(app.msg_save_settings)@"
@@ -375,9 +383,7 @@ local function open(opts)
     portsOriginal = {}
     portsWorking = {}
     fields = {}
-    package.loaded["wfsuite.lib.msp_serial_config"] = nil
-    package.loaded["wfsuite.lib.msp_board_info"] = nil
-    package.loaded["wfsuite.lib.port_labels"] = nil
+    pageModules.release(RELEASE_KEYS)
     memstats.print("ports disposed")
   end
 

@@ -73,6 +73,7 @@ local function open(opts)
     unloadPackageKeys = {
       "wfsuite.lib.msp_rc_tuning",
       "wfsuite.lib.msp_base_mode_config",
+      "wfsuite.lib.rate_curve_scale",
     },
     onLoaded = function()
       if buildFields then buildFields() end

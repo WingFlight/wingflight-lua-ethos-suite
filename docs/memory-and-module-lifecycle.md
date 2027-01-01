@@ -152,6 +152,14 @@ session package keys), `app/page_runtime.lua`'s per-page
 `self.unloadPackageKeys` (see `app/pages/telemetry.lua` for a page that
 sets this).
 
+Pages do not clear the keys themselves: every page release goes through
+`app/page_modules.lua`'s `release(keys)`. It keeps a key that
+`lib/require.lua` marks shared, and a key whose holder in its `HELD_BY` table
+is loaded, because dropping a codec that a loaded module still holds frees
+nothing and makes the next visit parse a second copy.
+`bin/page_modules/verify_page_modules.lua` checks `HELD_BY` against the sources.
+A page with a list and an editor releases its modules when the list is left.
+
 ## 7. Clear caches in place, don't replace the table
 
 When clearing a reusable cache/queue table, prefer wiping keys in place
@@ -254,6 +262,12 @@ that page builds a fresh set, while the old widget keeps the old one. So
 eviction converts a bounded, one-time pool into closure sets that grow
 linearly with the number of page visits, which is the exact thing §8's
 pooling exists to prevent.
+
+> **From Ethos 26.2.2 on (rotorflight-lua-ethos-suite#3006):** Ethos releases form
+> callbacks when a dialog or page closes, so the argument above does not hold
+> there. `app/tool.lua` releases the field cache when the tool closes, and only
+> then (`lib/ethos_version.lua`, `fieldCacheReleasable`). On 26.2.0 and 26.2.1
+> the argument holds and the cache is kept.
 
 Upstream measured this by replaying every page's real field inventory
 (rotorflight's page set, not wingflight's) through `app/field_layout.lua`
@@ -801,19 +815,21 @@ it resumes. On `close()` the tool:
   next open (`unloadTask()` does the same at the end of its unload);
 - clears its local references (`nav`, `menuContainer`, the guards, `memstats`,
   the menu tables) before collecting;
-- removes every `wfsuite.app.*` module except `wfsuite.app.tool`,
-  `wfsuite.app.field_layout` and `wfsuite.lib.esc_current_limit`, and every
+- removes every `wfsuite.app.*` module except `wfsuite.app.tool` and
+  `wfsuite.lib.esc_current_limit`, and `wfsuite.app.field_layout` from Ethos
+  26.2.2 on (kept before that or when the version cannot be read), and every
   captured `lib.*` module the task or dashboard did not ask for
   (`lib/require.lua` marks those shared); a shared key keeps its bookkeeping
   (`shared`, `loadedOwner`, `loadedBy`) so a later task unload cannot drop it;
   `esc_current_limit` is kept because
   `pendingLimit` waits for the session's next `session.update` to carry the MCU
   ID, and unloading it with its subscription would lose that figure (#2355);
-- collects, and leaves `field_layout`'s pool in place.
+- collects, and leaves `field_layout`'s pool in place before Ethos 26.2.2.
 
-`field_layout` is deliberately kept: its accessor pool is bounded by field
-shape, and evicting it per close is exactly the §8a regression (fresh closure
-sets per visit while retained Ethos widgets still hold the old ones). The
+`field_layout` is kept on Ethos before 26.2.2: its accessor pool is bounded by
+field shape, and evicting it per close is exactly the §8a regression (fresh
+closure sets per visit while retained Ethos widgets still hold the old ones).
+From 26.2.2 on it is released when the tool closes (§8a). The
 in-`close()` collect cannot free the modules until Ethos releases the form
 callbacks it still holds for the tool being torn down, so the `app.close (end)`
 line can read higher than the true post-close floor; a collect after the tool
@@ -915,7 +931,7 @@ half of the scene in #2965: with a tool open it only paused, and its theme,
 | A cache class grows across the whole session although a `clearCaches`-style option exists for it | The option is gated and no call site ever requests it -- a silent failure by construction | Request the option at the lifecycle call site, and bound the cache if its key space is open-ended (§7) |
 | RAM grows on menu/page rebuild despite everything above being clean | Likely Ethos's own `form` widget retention (§9) | Don't force `collectgarbage()` — it won't help; this needs a different kind of fix (or may be a platform limit) |
 | A tool open/close cycle seems to retain memory, and a forced collect cannot claw it back | Measured: no Lua object is retained; the ~30 kB is Ethos `form` retention, not a Lua reference | `bin/tool_ui/verify_tool_lifecycle_retention.lua` counts reachable objects — flat means it is the platform (§13) |
-| Closing the tool leaves its UI modules, page runtime or codecs in `package.loaded` | The open session loaded them and nothing released them | `app/tool.lua` captures and unloads the session in `close()` (§13.1); `field_layout` stays for its shared pool (§8a) |
+| Closing the tool leaves its UI modules, page runtime or codecs in `package.loaded` | The open session loaded them and nothing released them | `app/tool.lua` captures and unloads the session in `close()` (§13.1); `field_layout` stays for its shared pool before Ethos 26.2.2 (§8a) |
 | A widget or task keeps a module that a later tool session loads again (two copies, split state) | The session capture counted it as the tool's: a widget subscription was recorded during the open tool, or a lazy `app/tool.lua` local was not cleared in `close()` | Register widget handlers with `bus.subscribe(..., true)` (uncaptured), and set every lazy tool local to `nil` in `close()` (§13.1) |
 | The heap peaks past Ethos's limit before the collector starts reclaiming | The pause is 200, so a cycle only begins at twice the live heap (§9.1) | `main.lua` sets it to 120 and prints what it applied — judge it by the peak `lua=` (§9.4) |
 | The collector is running flat out on a radio | `collectgarbage("setpause")` was called without a value, which sets the pause to **0** (§9.2) | Print the applied value; never read it back — the setter returns the previous one |

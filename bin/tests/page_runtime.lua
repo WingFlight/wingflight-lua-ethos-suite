@@ -34,6 +34,7 @@ local function fixture(multi, armedGate, prefetched)
     ['lib/msp_reboot.lua']={},
     ['app/close_key.lua']={shouldHandleClose=function() return false end},
     ['app/leave_confirm.lua']=assert(loadfile('src/wfsuite/app/leave_confirm.lua'))(),
+    ['app/page_modules.lua']=assert(loadfile('src/wfsuite/app/page_modules.lua'))(),
     ['app/header.lua']={build=function(_,options)
       headerOptions=options
       return {setTitle=function() end,setSaveEnabled=function(value) enabled=value; enableCalls=enableCalls+1 end,

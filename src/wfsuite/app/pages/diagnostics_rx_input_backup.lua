@@ -54,6 +54,9 @@ local PROVIDER_NAMES = {
 }
 
 local REFRESH_INTERVAL_SECONDS = 0.3
+-- Codec only this page uses; released when the page is left
+-- (app/diagnostics_common.lua, on Back and in cleanup).
+local RELEASE_KEYS = {"wfsuite.lib.msp_rx_input_backup_status"}
 
 -- Up to 24 channels (a 24-channel F.Bus/F.Port2 backup; its two on/off
 -- channels 25-26 aren't shown) -- the channel row
@@ -165,7 +168,7 @@ local function open(opts)
         poll()
       end,
     }
-  end)
+  end, RELEASE_KEYS)
 end
 
 return {open = open}
