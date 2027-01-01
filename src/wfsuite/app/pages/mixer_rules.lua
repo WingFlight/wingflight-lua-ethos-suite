@@ -51,6 +51,7 @@
 -- fields rather than inherit that edge case here too.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local bus = requireModule("lib/bus.lua")
 local closeKey = requireModule("app/close_key.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
@@ -62,6 +63,18 @@ local eeprom = requireModule("lib/msp_eeprom.lua")
 local mixerRules = requireModule("lib/msp_mixer_rules.lua")
 local rxMapApi = requireModule("lib/msp_rx_map.lua")
 local servoNamesApi = requireModule("lib/msp_servo_names.lua")
+
+-- Loaded by this file at load time, so the page releases them when it is left, not
+-- only after an editor was opened (app/page_modules.lua).
+local PAGE_MODULE_KEYS = {
+  "wfsuite.lib.msp_mixer_rules",
+  "wfsuite.lib.msp_rx_map",
+  "wfsuite.lib.msp_servo_names",
+}
+
+local function releasePageModules()
+  pageModules.release(PAGE_MODULE_KEYS)
+end
 
 local PAGE_TITLE = "@i18n(app.modules.mixer_rules.name)@"
 local MSG_LOADING_TITLE = "@i18n(app.msg_loading)@"
@@ -375,7 +388,6 @@ local function openEditor(opts, listState, index)
       setCleanupHandler = opts.setCleanupHandler,
     },
     profileField = "none",
-    unloadPackageKeys = {"wfsuite.lib.msp_mixer_rules"},
     beforeSave = function(rt)
       listState.pool[index + 1] = cloneRule(rt.data)
     end,
@@ -399,13 +411,18 @@ local function openEditor(opts, listState, index)
 end
 
 openList = function(opts, listState)
+  local function leaveList()
+    releasePageModules()
+    if opts.onBack then opts.onBack() end
+  end
+
   form.clear()
-  local headerHandle = header.build(PAGE_TITLE, {onBack = opts.onBack})
+  local headerHandle = header.build(PAGE_TITLE, {onBack = leaveList})
 
   if opts.setEventHandler then
     opts.setEventHandler(function(category, value)
       if closeKey.shouldHandleClose(category, value) then
-        opts.onBack()
+        leaveList()
         return true
       end
       return false
@@ -513,6 +530,7 @@ local function open(opts)
   local function goBack()
     disposed = true
     closeDialog(true)
+    releasePageModules()
     if opts.onBack then opts.onBack() end
   end
 

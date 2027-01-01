@@ -5,6 +5,7 @@ if package.loaded["wfsuite.app.pages.esc_forward_vendor"] then
 end
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local pageRuntime = requireModule("app/page_runtime.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
 local fourWay = requireModule("lib/msp_4wif_esc_fwd_prog.lua")
@@ -141,9 +142,7 @@ function esc_forward_vendor.open(opts, config)
       if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
     end
     if unloadPackageKeys then
-      for _, key in ipairs(unloadPackageKeys) do
-        package.loaded[key] = nil
-      end
+      pageModules.release(unloadPackageKeys)
       unloadPackageKeys = nil
     end
     mspModule = nil
@@ -171,9 +170,7 @@ function esc_forward_vendor.open(opts, config)
       if opts.setCleanupHandler then opts.setCleanupHandler(nil) end
     end
     if unloadPackageKeys then
-      for _, key in ipairs(unloadPackageKeys) do
-        package.loaded[key] = nil
-      end
+      pageModules.release(unloadPackageKeys)
       unloadPackageKeys = nil
     end
     mspModule = nil

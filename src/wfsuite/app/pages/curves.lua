@@ -32,6 +32,7 @@
 -- feedback, never the editing surface itself.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local bus = requireModule("lib/bus.lua")
 local closeKey = requireModule("app/close_key.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
@@ -44,6 +45,19 @@ local curveSlotLabels = requireModule("app/curve_slot_labels.lua")
 local curvePoints = requireModule("lib/curve_points.lua")
 local mixerCurves = requireModule("lib/msp_mixer_curves.lua")
 local gainCurves = requireModule("lib/msp_gain_curves.lua")
+
+-- Loaded by this file at load time, so the page releases them when it is left, not
+-- only after an editor was opened (app/page_modules.lua).
+local PAGE_MODULE_KEYS = {
+  "wfsuite.lib.msp_mixer_curves",
+  "wfsuite.lib.msp_gain_curves",
+  "wfsuite.lib.curve_points",
+  "wfsuite.app.curves_visual",
+}
+
+local function releasePageModules()
+  pageModules.release(PAGE_MODULE_KEYS)
+end
 
 local PAGE_TITLE = "@i18n(app.modules.curves.name)@"
 local MSG_LOADING_TITLE = "@i18n(app.msg_loading)@"
@@ -132,7 +146,6 @@ local CATEGORIES = {
     slotIcon = mixerSlotIcon,
     xRange = rangeOf(mixerCurves.FIELD_META.x),
     yRange = rangeOf(mixerCurves.FIELD_META.y),
-    unloadKey = "wfsuite.lib.msp_mixer_curves",
   },
   gain = {
     key = "gain",
@@ -144,7 +157,6 @@ local CATEGORIES = {
     slotIcon = gainSlotIcon,
     xRange = rangeOf(gainCurves.FIELD_META.x),
     yRange = rangeOf(gainCurves.FIELD_META.y),
-    unloadKey = "wfsuite.lib.msp_gain_curves",
   },
 }
 
@@ -286,7 +298,6 @@ local function openEditor(opts, category, listState, index)
       setCleanupHandler = opts.setCleanupHandler,
     },
     profileField = "none",
-    unloadPackageKeys = {category.unloadKey},
     beforeSave = function(rt)
       listState.pool[index + 1] = unflatten(rt.data, pointCount)
     end,
@@ -536,13 +547,18 @@ local function openCategory(opts, category)
 end
 
 openCategoryMenu = function(opts)
+  local function leavePage()
+    releasePageModules()
+    if opts.onBack then opts.onBack() end
+  end
+
   form.clear()
-  local headerHandle = header.build(PAGE_TITLE, {onBack = opts.onBack})
+  local headerHandle = header.build(PAGE_TITLE, {onBack = leavePage})
 
   if opts.setEventHandler then
     opts.setEventHandler(function(evtCategory, value)
       if closeKey.shouldHandleClose(evtCategory, value) then
-        opts.onBack()
+        leavePage()
         return true
       end
       return false

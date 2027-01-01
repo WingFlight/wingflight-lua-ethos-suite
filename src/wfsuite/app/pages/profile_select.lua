@@ -1,6 +1,7 @@
 -- Tools -> Select Profile page.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local bus = requireModule("lib/bus.lua")
 local closeKey = requireModule("app/close_key.lua")
 local header = requireModule("app/header.lua")
@@ -18,9 +19,7 @@ local UNLOAD_PACKAGE_KEYS = {
   "wfsuite.lib.msp_tv_pid",
 }
 local function unloadPageModules()
-  for i = 1, #UNLOAD_PACKAGE_KEYS do
-    package.loaded[UNLOAD_PACKAGE_KEYS[i]] = nil
-  end
+  pageModules.release(UNLOAD_PACKAGE_KEYS)
 end
 
 local PAGE_TITLE = "@i18n(app.modules.profile_select.name)@"

@@ -259,8 +259,13 @@ local function visit(entries, menus)
       call(tool.event, {}, EVT_CLOSE, 0, 0, 0)
       ticks(3, true)
       if perVisit and e.script then
+        -- A table that settles at a new capacity adds up to about 1.5 kB once, and then stays there
+        -- (60 visits in a row were flat after the fourth). So growth over the limit has to show again
+        -- over the next four visits; a leak does, a step does not.
         local after
-        for n = 1, 6 do
+        local lastVisit = 6
+        for n = 1, 10 do
+          if n > lastVisit then break end
           local now, entry = visible(entries), nil
           for j, x in ipairs(now) do if x == e then entry = buttons[#buttons - #now + j] end end
           if not (entry and entry.press) then
@@ -274,7 +279,10 @@ local function visit(entries, menus)
           call(tool.event, {}, EVT_CLOSE, 0, 0, 0)
           ticks(3, true)
           if n == 2 then after = heap()
-          elseif n == 6 and heap() - after > MAX_GROWTH_PER_PAGE then
+          elseif n == 6 then
+            local now6 = heap()
+            if now6 - after > MAX_GROWTH_PER_PAGE then after, lastVisit = now6, 10 end
+          elseif n == 10 and heap() - after > MAX_GROWTH_PER_PAGE then
             growing[e.script] = string.format("%s %+.1f kB", e.script, heap() - after)
           end
         end

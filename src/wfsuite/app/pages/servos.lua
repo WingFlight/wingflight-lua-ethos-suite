@@ -23,6 +23,7 @@
 -- Configurator's Servos tab set it for the rest.
 
 local requireModule = package.loaded["wfsuite.lib.require"] or assert(loadfile("lib/require.lua"))()
+local pageModules = requireModule("app/page_modules.lua")
 local bus = requireModule("lib/bus.lua")
 local closeKey = requireModule("app/close_key.lua")
 local fieldLayout = requireModule("app/field_layout.lua")
@@ -36,6 +37,19 @@ local servoConfig = requireModule("lib/msp_servo_config.lua")
 local servoOverride = requireModule("lib/msp_servo_override.lua")
 local servoNames = requireModule("lib/msp_servo_names.lua")
 local status = requireModule("lib/msp_status.lua")
+
+-- Loaded by this file at load time, so the page releases them when it is left, not
+-- only after an editor was opened (app/page_modules.lua).
+local PAGE_MODULE_KEYS = {
+  "wfsuite.lib.msp_servo_center",
+  "wfsuite.lib.msp_servo_config",
+  "wfsuite.lib.msp_servo_names",
+  "wfsuite.lib.msp_servo_override",
+}
+
+local function releasePageModules()
+  pageModules.release(PAGE_MODULE_KEYS)
+end
 
 local PAGE_TITLE = "@i18n(app.modules.servos.name)@"
 local MSG_LOADING_TITLE = "@i18n(app.msg_loading)@"
@@ -154,12 +168,6 @@ local function openEditor(opts, listState, row)
       setCleanupHandler = opts.setCleanupHandler,
     },
     profileField = "none",
-    unloadPackageKeys = {
-      "wfsuite.lib.msp_servo_center",
-      "wfsuite.lib.msp_servo_config",
-      "wfsuite.lib.msp_servo_names",
-      "wfsuite.lib.msp_servo_override",
-    },
     onLoaded = function()
       unpackFlags(runtime.data)
       -- The name was read with the list; it rides in data so Save and Back see an
@@ -286,6 +294,7 @@ openList = function(opts, listState)
       listState.inOverride = false
       bus.publish("msp.request", eeprom.buildWriteMessage())
     end
+    releasePageModules()
     if opts.onBack then opts.onBack() end
   end
 
@@ -402,6 +411,7 @@ local function open(opts)
   local function goBack()
     disposed = true
     closeDialog(true)
+    releasePageModules()
     if opts.onBack then opts.onBack() end
   end
 

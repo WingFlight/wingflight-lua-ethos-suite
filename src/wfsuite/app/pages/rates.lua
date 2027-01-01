@@ -70,6 +70,9 @@ local function open(opts)
     -- The base-mode write is refused while armed, so gate the whole page
     -- save the same way Axis Feel does.
     isMspPage = true,
+    -- rate_curve_scale stays loaded: the field callbacks below hold it, and Ethos
+    -- before 26.2.2 can keep those after the page closes. Releasing it would leave
+    -- one more copy behind on every visit.
     unloadPackageKeys = {
       "wfsuite.lib.msp_rc_tuning",
       "wfsuite.lib.msp_base_mode_config",
