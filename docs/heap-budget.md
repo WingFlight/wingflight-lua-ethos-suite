@@ -1,6 +1,6 @@
 # Heap budget check
 
-`bin/heap_budget/verify_heap_budget.lua` runs as the CI job `heap-budget`. It measures how much Lua memory the suite keeps in each scene: the background task, the dashboard, the tool over the dashboard, the highest page, the menu after every page, and the tool after closing. It also checks that nothing is left behind: a second tour through all pages adds at most 8 kB, each page opened seven times in a row adds at most 1 kB over its last four visits, and ten open and close cycles add at most 2 kB.
+`bin/heap_budget/verify_heap_budget.lua` runs as the CI job `heap-budget`. It measures how much Lua memory the suite keeps in each scene: the background task, the dashboard, the tool over the dashboard, the highest page, the menu after every page, and the tool after closing. It also checks that nothing is left behind: a second tour through all pages adds at most 8 kB, each page opened seven times in a row adds at most 1 kB over its last four visits (a page over that is opened four more times and fails only if it adds more than 1 kB again, because a table that settles at a new capacity adds up to about 1.5 kB once), and ten open and close cycles add at most 2 kB.
 
 ## What the figures are
 
