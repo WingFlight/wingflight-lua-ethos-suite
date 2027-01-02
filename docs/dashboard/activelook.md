@@ -48,6 +48,11 @@ not carry its code in memory. A change of either switch takes effect after the
 transmitter restarts. Where the menu switch is not shown (ETHOS before 26.2.0),
 or when the startup read of the settings fails, the widget loads as before.
 
+While the widget is not loaded, an empty placeholder with the same name is
+registered in its place. A model that still has Wingflight ActiveLook on a
+glasses screen then shows nothing there, instead of ETHOS reporting the `wfalk`
+widget as missing.
+
 ## Flight phases and statistics
 
 The widget starts in preflight. A fresh disarmed-to-armed transition starts in
